@@ -318,8 +318,13 @@ def public_names(crate: Path, repo: Path) -> set[str]:
     except (OSError, RuntimeError):
         return names
 
+    visited: set[str] = set()
+
     def module_items(module: str) -> set[str]:
         """The names a module declares, following its own re-exports."""
+        if module in visited:
+            return set()
+        visited.add(module)
         found: set[str] = set()
         directory = root_file.parent / module
         sources = sorted(directory.rglob("*.rs")) if directory.is_dir() else []
