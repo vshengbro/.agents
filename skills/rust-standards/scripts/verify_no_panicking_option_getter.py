@@ -116,8 +116,15 @@ _BARE_OPT = re.compile(r"pub(?:\([^)]*\))?\s+(?P<fld>\w+)\s*:\s*Option<(?P<t>\w+
 _ATTR_LINE = re.compile(r"^\s*#!?\[")
 
 
+_COPY_TYPES_CACHE: dict[Path, set[str]] = {}
+
+
 def _copy_types(repo: Path) -> set[str]:
     """Every struct declared with `Copy`, plus the Copy primitives."""
+    resolved = repo.resolve()
+    cached = _COPY_TYPES_CACHE.get(resolved)
+    if cached is not None:
+        return cached
     out = set(PRIMITIVE_COPY)
     for path in repo.rglob("*.rs"):
         if "/target/" in str(path):
@@ -134,6 +141,7 @@ def _copy_types(repo: Path) -> set[str]:
                 d = _DERIVE_LINE.search(lines[j])
                 if d and "Copy" in d.group("d"):
                     out.add(m.group("name"))
+    _COPY_TYPES_CACHE[resolved] = out
     return out
 
 

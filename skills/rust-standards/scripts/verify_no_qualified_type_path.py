@@ -492,11 +492,18 @@ def iter_crate_files(root: Path) -> list[tuple]:
     return output
 
 
+_AUDIT_ONE_CRATE_CACHE: dict[
+    tuple[Path, Path, Path],
+    tuple[set[str], dict[str, set[tuple[str, ...]]], set[str], set[str], set[str]],
+] = {}
+
+
 def audit_one(path: Path) -> list[str]:
     """Single-file entry point for `staged_file_gate`.
 
-    Reads exactly the path it is handed and nothing else, so the gate's
-    before/after baselines compare.
+    Reads the target file directly while memoising immutable per-(crate, repo)
+    metadata so multi-hundred-file commits stay O(crates + files) instead of
+    O(files * crate_size).
     """
     root = find_repo_root(path)
     if root is None:
@@ -507,14 +514,20 @@ def audit_one(path: Path) -> list[str]:
     root_file = crate_root_file(crate)
     if root_file is None:
         return []
-    external = parse_cargo_toml(crate / "Cargo.toml")
-    if root is not None:
-        external -= in_repo_crates(root)
-    bindings = root_bindings(root_file)
     repo = root if root is not None else crate
-    own = public_names(crate, repo)
-    declared = owner_declared(root_file)
-    ambiguous = ambiguous_leaves(crate, external, bindings, own, declared)
+    cache_key = (crate.resolve(), root_file.resolve(), repo.resolve())
+    cached = _AUDIT_ONE_CRATE_CACHE.get(cache_key)
+    if cached is None:
+        external = parse_cargo_toml(crate / "Cargo.toml")
+        if root is not None:
+            external -= in_repo_crates(root)
+        bindings = root_bindings(root_file)
+        own = public_names(crate, repo)
+        declared = owner_declared(root_file)
+        ambiguous = ambiguous_leaves(crate, external, bindings, own, declared)
+        cached = (external, bindings, own, declared, ambiguous)
+        _AUDIT_ONE_CRATE_CACHE[cache_key] = cached
+    external, bindings, own, declared, ambiguous = cached
     return check_file(path, root_file, external, bindings, own, declared, ambiguous)
 
 def find_repo_root(path: Path) -> Path | None:
