@@ -56,16 +56,16 @@
       "sourceType": "local",
       "skillPath": "skills/euv/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-11-27T12:06:33.553Z",
-      "skillFolderHash": "ffe24292ef4d5ace6e033680d94c8efeb68e9541"
+      "updatedAt": "2026-12-03T19:39:47.655Z",
+      "skillFolderHash": "0e1ae1a6539ecc9e2d673424dac20995383bc054"
     },
     "euv-ui-standards": {
       "source": "local",
       "sourceType": "local",
       "skillPath": "skills/euv-ui-standards/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-11-18T14:46:42.943Z",
-      "skillFolderHash": "0f0730c83284f8a46ad725b5868bb8c1e54f19b9"
+      "updatedAt": "2026-12-03T20:55:50.204Z",
+      "skillFolderHash": "d98ad5c7d6b6fb2edf4d23dc8004ecb13ae4d34c"
     },
     "gh-pr-creation-workflow": {
       "source": "local",
@@ -104,8 +104,8 @@
       "sourceType": "local",
       "skillPath": "skills/hyperlane/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-11-27T02:25:56.210Z",
-      "skillFolderHash": "6c00c250b60f480b59f3338ab53915c4fb6f65a2"
+      "updatedAt": "2026-12-03T16:57:04.577Z",
+      "skillFolderHash": "21a7ff0fe80cfc4000ef039c634825ae152ed7c8"
     },
     "hyperlane-quick-start": {
       "source": "local",

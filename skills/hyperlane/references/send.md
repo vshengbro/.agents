@@ -1,36 +1,23 @@
----
-synced_from: docs-pages/src/hyperlane/usage-introduction/send.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
-
-
-<Share colorful />
 
 > [!warning]
 >
-> **Since `22.6.0`, prefer `ctx.build_response()` over `ctx.get_mut_response().build()`.**
-> `build_response()` is the HEAD-aware serializer: on a wire `HEAD` request it
-> writes the status line and headers only, with no body and no generated
-> `Content-Length`. `build()` always serializes the body.
-> The argument-less `#[send]` / `#[try_send]` macros already call
-> `build_response()`; only the explicit-argument form shown below sends
-> `get_mut_response().build()` verbatim.
-> See [Wire behaviour](wire-behaviour.md).
+> **HEAD-aware sending:** prefer `ctx.try_send_response(stream).await` or
+> `ctx.build_response()`. They use the original wire method, so middleware
+> rewrites do not turn HEAD into a body response. HEAD sends no body, but a
+> nonempty, non-SSE, unencoded representation may generate `Content-Length`.
+> `Response::build()` / `build_into()` also omit bodies for `1xx`, `204`, `205`,
+> and `304`. No-argument `#[send]` / `#[try_send]` call
+> `ctx.try_send_response(stream)`; explicit-argument forms send the expression
+> verbatim. See [Wire behaviour](wire-behaviour.md).
 
 > [!tip]
 >
 > `hyperlane` 框架提供了多种响应发送方法，支持完整 HTTP 响应发送、仅响应体发送，以及连接管理。
 >
-> - `stream.try_send` 和 `stream.send`: 发送完整 HTTP 响应并保留连接。
-> - `stream.try_send_list` 和 `stream.send_list`: 批量发送响应体。
+> - `stream.try_send` 和 `stream.send`: 发送调用者提供的字节（通常先调用 `Response::build()`）；是否保留连接由后续 keep-alive 判定。
+> - `stream.try_send_list` 和 `stream.send_list`: 按顺序批量发送字节片段，适用于 WebSocket 帧列表等场景。
 > - `stream.try_flush` 和 `stream.flush`: 刷新网络缓冲区。
 
 ## 发送完整 HTTP 响应
@@ -131,7 +118,7 @@ stream.flush().await;
 
 > [!tip]
 >
-> 自动在函数执行后发送响应。如果不传参数，默认从 `ctx` 构建响应并发送。
+> 自动在函数执行后发送响应。无参形式调用 `ctx.try_send_response(stream).await` 并丢弃 `Result`；需要可靠错误处理时显式调用 `stream.try_send(...).await`。
 
 ```rust
 use hyperlane::*;
@@ -170,7 +157,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 > [!tip]
 >
-> 自动在函数执行后发送响应，发送失败会 panic。如果不传参数，默认从 `ctx` 构建响应并发送。
+> 自动在函数执行后发送响应。无参形式首次失败后会尝试发送一个 NUL 字节，第二次失败才 panic；带参数形式直接发送表达式。
 
 ```rust
 use hyperlane::*;
@@ -235,7 +222,7 @@ impl ServerHook for CombinedRoute {
 
 > [!tip]
 >
-> 尝试刷新网络缓冲区，确保数据立即发送。返回 Result 类型，可以进行错误处理。
+> 尝试刷新网络缓冲区。宏展开为 `let _: Result<(), ResponseError> = stream.try_flush().await;`，结果被丢弃；需要处理错误时显式调用 `stream.try_flush().await`。
 
 ```rust
 use hyperlane::*;
@@ -284,5 +271,3 @@ impl ServerHook for FlushRoute {
     }
 }
 ```
-
-<Bottom />

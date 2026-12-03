@@ -1,14 +1,34 @@
-# euv-docs full pub API
+Source: `docs/src/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Curated public-API inventory, not an exhaustive rustdoc dump. Names were checked
+in source; cfg-gated signatures and runtime behavior require compiler/device verification.
 
-Source: `docs/src/` at `origin/master` (`aac1c450d6e8317c50c01dd6225dea7a29265495`, version 0.39.1), extracted from
-`pub` declarations.
-Re-verified against `origin/master` (`6ccb8599`, euv 0.43.0) on 2026-11-27: every declared API name below still resolves in that tree.
+The docs crate combines a native viewer, static-site generator, and
+multi-locale zero-JS/zero-CSS WASM builder (details below).
 
-The docs crate is a **native euv application** plus a static-site generator:
-`parser` reads Markdown into a `DocSite`, `generator` renders HTML, `viewer`
-mounts the same pages as a native/wasm window. There is no `build.rs`, no
-locale table and no mermaid engine any more — the old multi-locale
-`docs/build.rs` pipeline was removed with the rewrite.
+
+## Current architecture and minimal usage
+
+`euv-docs` is a native viewer plus static HTML/SVG generator and multi-locale
+zero-JS/zero-CSS WASM site builder. `codec` handles compressed documentation
+bundles; `bundle` (non-wasm host) provides compressed multi-locale site output.
+
+- `DocSiteConfig` and locale configuration live in `model/struct.rs`.
+- `load_site_config(src_dir)` reads site configuration; parser APIs load locale
+  trees and catalogs.
+- `build_multilocale_wasm_site(...)` builds the multi-locale WASM site;
+  `build_docs_bundle(...)` remains the static/bundle entry point.
+
+```sh
+cargo run -p euv-docs -- docs/docs/en --out dist/docs
+cargo run -p euv-docs -- docs/docs/en --out dist/docs --static-html
+cargo run -p euv-docs -- --headless
+```
+
+`SRC_DIR` may be positional. `--generate` remains supported as a legacy entry
+point and can consume `SRC_DIR` and `OUT_DIR` positionally; `--out` remains the
+explicit output flag. `bundle` is host-only
+(`#[cfg(not(target_arch = "wasm32"))]`); codec/model/parser/generator/viewer are
+re-exported on every target.
 
 ### generator
 - (fn) pub fn build_docs_bundle( src_dir: &Path, out_dir: &Path, options: &DocsBuildOptions, ) -> io::Result<GeneratedSiteReport> {
@@ -20,7 +40,8 @@ locale table and no mermaid engine any more — the old multi-locale
 - (struct) pub struct DocsBuildOptions {
 
 ### crate root
-- (lib) pub use {generator::*, model::*, parser::*, viewer::*};
+- (lib) #[cfg(not(target_arch = "wasm32"))] pub use bundle::*;
+- (lib) pub use {codec::*, generator::*, model::*, parser::*, viewer::*};
 
 ### model
 - (const) pub const DEFAULT_DOC_TITLE: &str = "Untitled Document";

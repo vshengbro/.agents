@@ -1,13 +1,24 @@
-# euv-automation full pub API
-
-Source: `automation/src/` at `origin/master` (`aac1c450d6e8317c50c01dd6225dea7a29265495`, version 0.39.1),
-extracted from `pub` declarations.
-Re-verified against `origin/master` (`6ccb8599`, euv 0.43.0) on 2026-11-27: every declared API name below still resolves in that tree.
+Source: `automation/src/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Curated public-API inventory, not an exhaustive rustdoc dump. Names were checked
+in source; cfg-gated signatures and runtime behavior require compiler/device verification.
 
 Dev-only: every hook compiles to a no-op outside `debug_assertions`
 (`#[cfg(not(debug_assertions))]`), so release builds carry no automation code.
 The `euv.ai.schema.v1` protocol (`AiSchemaProtocol`) exposes snapshot, a11y
 tree, node query, hit-test, action and script ops over a local dev bridge.
+
+
+## Automation modules and protocols
+
+The public modules are `anomaly`, `dev_gate`, `driver`, `e2e`, `fixture`,
+`schema`, and `selector`. AI Schema v1 and v2 (`euv.ai.schema.v1` /
+`euv.ai.schema.v2`) coexist; `euv.ui-e2e.v1` is the recorder/replayer contract.
+
+Representative API: `UiAnomalyAuditor`, `UiE2eRecorder`, `UiE2eReplayer`,
+`LivePlatformAiSession`, `AiCrossPlatformParityVerifier`, fixture loaders and
+verdict/report types. `DevAutomationBridge` hooks are zero-cost no-ops in
+release. Live device sessions and cross-platform parity require target/device
+verification.
 
 ### dev_gate
 - (const) pub const DEV_AI_INSPECTOR_ADDR: &str = "127.0.0.1:4174";
@@ -65,11 +76,11 @@ tree, node query, hit-test, action and script ops over a local dev bridge.
 - (struct) pub struct UiAutomator<'a> {
 
 ### crate root
-- (lib) pub use {dev_gate::*, driver::*, schema::*, selector::*};
+- (lib) pub use {anomaly::*, dev_gate::*, driver::*, e2e::*, fixture::*, schema::*, selector::*, serde_json::Value};
 
 ### schema
 - (const) pub const AI_SCHEMA_PROTOCOL_VERSION: &str = "euv.ai.schema.v1";
-- (const) pub const AI_SCHEMA_JSON_SPEC: &str = r#"{
+- (const) pub const AI_SCHEMA_JSON_SPEC: &str; // complete literal: automation/src/schema/const.rs
 - (enum) pub enum AiAnomalyKind {
 - (enum) pub enum AiGestureKind {
 - (enum) pub enum AiAction {
@@ -124,13 +135,11 @@ tree, node query, hit-test, action and script ops over a local dev bridge.
 - (struct) pub struct AiHitTestResult {
 - (struct) pub struct AiSchemaResponse {
 - (struct) pub struct AiSchemaProtocol;
-- (type) pub type AiJsonValue = Value;
-- (type) pub type AiRouteGetter = Rc<dyn Fn() -> String>;
-- (type) pub type AiSchemeGetter = Rc<dyn Fn() -> String>;
-- (type) pub type AiGameStatsGetter = Rc<dyn Fn() -> Value>;
 - (type) pub type AiNavigateHandler = Rc<RefCell<dyn FnMut(&str) -> Result<(), String>>>;
 - (type) pub type AiThemeHandler = Rc<RefCell<dyn FnMut(Option<&str>, Option<&str>) -> Result<(), String>>>;
 - (type) pub type AiGameControlHandler = Rc<RefCell<dyn FnMut(&str, &Value) -> Result<Value, String>>>;
+- (type) pub type AiConfigHandler = Rc<RefCell<dyn FnMut(&str, &Value) -> Result<Value, String>>>;
+- (type) pub type AiConfigReader = Rc<RefCell<dyn FnMut(&[String]) -> Value>>;
 
 ### selector
 - (enum) pub enum UiSelector {

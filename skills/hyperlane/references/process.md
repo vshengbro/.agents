@@ -1,103 +1,74 @@
----
-synced_from: docs-pages/src/hyperlane/usage-introduction/process.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+# Request processing pipeline
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
+> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
 
-
-<Share colorful />
-
-> [!tip]
->
-> `hyperlane` 框架时序图如下
+The current pipeline is `CompiledPipeline::run_request` in `core/src/protocol/inline/impl.rs`.
 
 ```mermaid
 sequenceDiagram
-    participant Client as "客户端"
-    participant TcpListener as "TcpListener"
+    participant Client as "Client"
+    participant Listener as "TcpListener"
     participant Server as "Server"
     participant Stream as "Stream"
     participant Context as "Context"
-    participant ReqMW as "Request Middleware"
-    participant RouteMatcher as "Route Matcher"
-    participant RouteHandler as "Route Handler"
-    participant RespMW as "Response Middleware"
+    participant Pipeline as "CompiledPipeline"
+    participant ReqMW as "Request middleware"
+    participant Route as "Route hook"
+    participant RespMW as "Response middleware"
 
-    Client->>TcpListener: "TCP 连接请求"
-    TcpListener-->>Server: "accept() → TcpStream"
+    Client->>Listener: TCP connect
+    Listener-->>Server: accepted TcpStream
+    Server->>Stream: from_transport / new
+    Server->>Context: take_pooled_context
+    Server->>Pipeline: from_server
 
-    Server->>Server: "configure_stream() 设置 TCP_NODELAY / TTL"
-    Server->>Stream: "Stream::new(stream, request_config, false)"
-    Server->>Context: "Context::default()"
-    Server->>Server: "spawn(task_handler)"
-
-    Note over Server: "Tokio 异步任务启动"
-
-    Server->>Stream: "try_get_http_request()"
-
-    alt "解析成功"
-        Stream-->>Server: "Ok(request)"
-        Server->>Server: "handle_http_requests(stream, ctx, request)"
-        Server->>Server: "request_hook(stream, ctx, request)"
-
-        Server->>Context: "重置 Context（request / response / route_params / attributes）"
-        Note over Context: "keep_alive = request.is_enable_keep_alive()"
-
-        Server->>ReqMW: "handle_request_middleware(stream, ctx)"
-        ReqMW->>Context: "处理请求 / 可调用 stream.set_closed(true)"
-        ReqMW-->>Server: "返回 Status"
-
-        alt "Status = Reject"
-            Server->>Stream: "is_keep_alive(keep_alive)"
-            Stream-->>Server: "返回 keep_alive 状态"
-        else "Status = Continue"
-            Server->>RouteMatcher: "handle_route_matcher(stream, ctx, path)"
-            RouteMatcher->>RouteHandler: "执行匹配的路由处理器"
-            RouteHandler->>Context: "构建响应数据"
-            RouteHandler-->>Server: "返回 Status"
-
-            alt "Status = Reject"
-                Server->>Stream: "is_keep_alive(keep_alive)"
-            else "Status = Continue"
-                Server->>RespMW: "handle_response_middleware(stream, ctx)"
-                RespMW->>Stream: "stream.try_send(data) 发送响应"
-                RespMW->>Client: "HTTP 响应"
-                RespMW-->>Server: "返回 Status"
-                Server->>Stream: "is_keep_alive(keep_alive)"
-            end
-        end
-
-        alt "keep_alive = true && !closed"
-            loop "Keep-Alive 循环"
-                Server->>Stream: "try_get_http_request()"
-                alt "读取成功"
-                    Stream-->>Server: "Ok(new_request)"
-                    Server->>Server: "request_hook(stream, ctx, new_request)"
-                else "读取失败"
-                    Stream-->>Server: "Err(error)"
-                    Server->>Server: "handle_request_error(stream, ctx, error)"
-                    Note over Server: "退出循环，回收 Context / Stream"
+    loop Keep-alive requests
+        Server->>Stream: try_fill_http_request(ctx.get_mut_request())
+        alt Parse success
+            Stream-->>Server: Ok(())
+            Server->>Pipeline: run_request(stream, ctx, target)
+            Pipeline->>Context: record original HEAD
+            Pipeline->>Context: reset response, route params, attributes, target
+            Pipeline->>Stream: set_closed(false)
+            Pipeline->>ReqMW: run request middleware
+            ReqMW-->>Pipeline: Status
+            alt Request middleware Reject
+                Pipeline->>Stream: is_keep_alive(response_allows_keep_alive(...))
+            else Continue
+                Pipeline->>Pipeline: resolve_route(path)
+                alt Route matched
+                    Pipeline->>Route: hook.call(stream, ctx)
+                    Route-->>Pipeline: Status
+                else No route
+                    Note over Pipeline: No route hook runs; response middleware still runs
+                end
+                alt Route Reject
+                    Pipeline->>Stream: is_keep_alive(response_allows_keep_alive(...))
+                else Continue or no route
+                    Pipeline->>RespMW: run response middleware
+                    RespMW-->>Pipeline: Status
+                    Pipeline->>Stream: is_keep_alive(response_allows_keep_alive(...))
                 end
             end
-        else "keep_alive = false || closed = true"
-            Note over Server: "退出循环，回收 Context / Stream"
+            alt Keep alive
+                Note over Server: Parse the next request on the same connection
+            else Close
+                Server->>Stream: try_flush_write_buffer()
+                Note over Server: Return context to pool and finish connection
+            end
+        else Parse error
+            Stream-->>Server: Err(RequestError)
+            Server->>Context: reset request-local state
+            Server->>Server: reply_to_request_error(...)
+            Note over Server: Request-error hooks or default error reply, then flush and finish
         end
-
-    else "解析失败"
-        Stream-->>Server: "Err(RequestError)"
-        Server->>Context: "set_request_error_data(error)"
-        Server->>Server: "handle_request_error(stream, ctx, error)"
-        Note over Server: "执行 request_error hooks 后回收 Context / Stream"
     end
-
-    Note over Stream: "Box::from_raw 回收堆上内存"
 ```
 
-<Bottom />
+## Contract details
+
+- `run_request` is asynchronous and returns whether the connection should remain open.
+- Original HEAD is recorded before request middleware, so method rewrites do not turn a wire HEAD into a body response.
+- A missing route is not a parse error and does not invoke request-error hooks. With no writing response middleware, it produces zero bytes; with a sender, the default response may be `200`.
+- `Status::Reject` stops later hooks. Connection closure depends on request keep-alive, `stream.closed`, and the response `Connection` policy.
+- HTTP/2 and HTTP/3 populate the context first, then call `run_protocol_lifecycle_in_place`, which uses the same `run_request` pipeline.

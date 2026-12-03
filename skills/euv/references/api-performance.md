@@ -1,18 +1,40 @@
-# euv-performance full pub API
+Source: `performance/src/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Curated public-API inventory, not an exhaustive rustdoc dump. Names were checked
+in source; cfg-gated signatures and runtime behavior require compiler/device verification.
 
-Source: `performance/src/` at `origin/master` (`aac1c450d6e8317c50c01dd6225dea7a29265495`, version 0.39.1),
-extracted from `pub` declarations.
-Re-verified against `origin/master` (`6ccb8599`, euv 0.43.0) on 2026-11-27: every declared API name below still resolves in that tree.
-
-`performance` is a workspace member but is **excluded from the published
-package** (the root `exclude` list names it), and it is built as its own
-manifest (`--manifest-path performance/Cargo.toml`) in CI. Its suite covers
+`performance` is a workspace member with its own manifest
+(`--manifest-path performance/Cargo.toml`). The root `euv` package excludes the
+directory from its published archive; `euv-performance` itself sets
+`publish = true`. Its suite covers
 reactivity, the layout cache, both rasterizers, the glyph atlas, the game
 ECS/physics/particles paths, the 3D PBR/BVH path and the stress scenarios
 (100k list, 2000-node layout, 1000 bulk signals, wasm hot-swap, 4x HiDPI).
 
+
+## CLI and 0.50.0 reports
+
+The binary supports `--filter=<name>`, `--json`, `--ttff`, `--stress-matrix`,
+and `--observability-json[=<path>]` (`performance/src/main.rs`). The ordinary
+benchmark suite contains **29 cases** (`suite/fn.rs`); the stress matrix pushes
+**14 entries** (`stress/fn.rs`), including 240/360/480Hz, TUI diff, partial
+damage, game 2D/3D, resize and TTFF scenarios.
+
+Allocation tracking uses `CountingAllocator` as `#[global_allocator]`.
+Public reports include `ColdStartTtffReport`, `StressMatrixReport`, and
+`ObservabilityReportV1`; schema output is `report-v1.schema.json`.
+`run_filtered_benchmark_suite`, `run_filtered_stress_matrix`,
+`run_cold_start_ttff_report`, and `emit_stress_observability_report` expose the
+corresponding library paths.
+
+```sh
+cargo run --manifest-path performance/Cargo.toml -- --json
+cargo run --manifest-path performance/Cargo.toml -- --ttff --json
+cargo run --manifest-path performance/Cargo.toml -- --stress-matrix --json
+cargo run --manifest-path performance/Cargo.toml -- --observability-json=observability.json
+```
+
 ### crate root
-- (lib) pub use suite::*;
+- (lib) pub use {allocator::*, observability::*, stress::*, suite::*, ttff::*};
 
 ### suite
 - (const) pub const BENCH_FLAG_JSON: &str = "--json";

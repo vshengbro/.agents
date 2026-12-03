@@ -1,53 +1,20 @@
----
-synced_from: docs-pages/src/hyperlane-plugin-websocket/README.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+# hyperlane-plugin-websocket
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
+> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
 
+Source: `plugin/websocket/`. The crate provides `WebSocket`, `WebSocketConfig`, broadcast types, and an opt-in `WebSocketPlugin` hook. It integrates with the workspace's `tokio-broadcast` dependency.
 
-<Share colorful />
+`WebSocketConfig::new` takes both the stream and context:
 
-[GITHUB 地址](https://github.com/hyperlane-dev/hyperlane-plugin-websocket)
-
-<center>
-
-[![](https://img.shields.io/crates/v/hyperlane-plugin-websocket.svg)](https://crates.io/crates/hyperlane-plugin-websocket)
-[![](https://img.shields.io/crates/d/hyperlane-plugin-websocket.svg)](https://img.shields.io/crates/d/hyperlane-plugin-websocket.svg)
-[![](https://docs.rs/hyperlane-plugin-websocket/badge.svg)](https://docs.rs/hyperlane-plugin-websocket)
-[![](https://github.com/hyperlane-dev/hyperlane-plugin-websocket/workflows/Rust/badge.svg)](https://github.com/hyperlane-dev/hyperlane-plugin-websocket/actions?query=workflow:Rust)
-[![](https://img.shields.io/crates/l/hyperlane-plugin-websocket.svg)](./LICENSE)
-
-</center>
-
-[API 文档](https://docs.rs/hyperlane-plugin-websocket/latest/)
-
-> hyperlane 框架的 websocket 插件，提供强大的 websocket 通信功能，并与 hyperlane-broadcast 集成以实现高效的消息传播。
-
-## 安装
-
-使用以下命令添加此依赖：
-
-```shell
-cargo add hyperlane-plugin-websocket
+```rust
+let config = WebSocketConfig::new(&mut stream, &mut ctx);
 ```
 
-## 许可证
+Hooks use the current `ServerHook` signature:
 
-本项目使用 MIT 协议，详情请参见 [LICENSE](https://ltpp.vip/zh/hyperlane-plugin-websocket/LICENSE.html) 文件。
+```rust
+async fn new(stream: &mut Stream, ctx: &mut Context) -> Self;
+async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status;
+```
 
-## 贡献
-
-欢迎贡献代码！请提交 issue 或 pull request。
-
-## 联系方式
-
-如有任何问题，请联系作者 [root@ltpp.vip](mailto:root@ltpp.vip)。
-
-<Bottom />
+Install with `cargo add hyperlane-plugin-websocket`. See [plugins](plugins.md) for attachment and initialization contracts.

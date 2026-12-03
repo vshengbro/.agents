@@ -1,77 +1,54 @@
-# http-compress complete pub API
+# http-compress public API
 
-Source: `compress/src/` — auto-extracted from `pub` declarations.
+> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
 
-Crate name: `http-compress`. Provides Brotli / Deflate / Gzip codecs.
+Crate name: `http-compress` (directory `compress/`). The crate root publicly exports only `Compress` and `XxHash3_64`; `brotli`, `gzip`, and `deflate` are private implementation modules.
 
-### `xx_hash3_64::const`
+## `Compress`
 
-- `const` **`HASH_PREFIX_CAPACITY`** — `pub(crate) const HASH_PREFIX_CAPACITY: usize = 128;`
+```rust
+pub enum Compress { Gzip, Deflate, Br, Unknown }
+```
 
-### `xx_hash3_64::struct`
+Public methods:
 
-- `struct` **`XxHash3_64`** — `pub struct XxHash3_64 {`
+```text
+pub fn is_unknown(&self) -> bool
+pub fn as_str(&self) -> &'static str
+pub fn from(header: &HashMap<String, String, BuildHasherDefault<XxHash3_64>>) -> Self
+pub fn from_accept_encoding<H>(header: H) -> Option<Self> where H: AsRef<str>
+pub fn decode<'a>(&self, data: &'a [u8], buffer_size: usize) -> Cow<'a, [u8]>
+pub fn encode<'a>(&self, data: &'a [u8], buffer_size: usize) -> Cow<'a, [u8]>
+pub fn encode_into(&self, data: &[u8], out: &mut Vec<u8>) -> bool
+```
 
-`XxHash3_64` keeps the hash secret on the stack. Since the hot-path work it
-now holds an `Option<RawHasher<...>>` streaming state (initialized only when
-an input outgrows the short prefix) plus a `HASH_PREFIX_CAPACITY` (128 byte)
-`MaybeUninit` prefix buffer and its initialized length. The struct is
-`Clone`; the clone copies only the initialized prefix bytes.
+`encode_into` appends to `out` and avoids a new allocation when capacity suffices. It returns `false` when the selected codec fails; `Unknown` copies the input and returns `true`.
 
-### `brotli::fn`
+```rust
+use http_compress::Compress;
 
-- `fn` **`encode`** — `pub fn encode(data: &'_ [u8], buffer_size: usize) -> Cow<'_, [u8]> {...}`
-- `fn` **`decode`** — `pub fn decode(data: &'_ [u8], buffer_size: usize) -> Cow<'_, [u8]> {...}`
+let mut wire: Vec<u8> = Vec::new();
+let ok: bool = Compress::Gzip.encode_into(b"hello", &mut wire);
+assert!(ok);
+```
 
-### `compress::enum`
+`from_accept_encoding` selects among `gzip`, `deflate`, and `br`; `from` reads a `Content-Encoding` response header map for decoding. They are separate directions.
 
-- `enum` **`Compress`** — `pub enum Compress {`
+## `XxHash3_64`
 
-### `compress::impl`
+`XxHash3_64` is the crate's `Hasher` implementation. It keeps the hash secret and short-input state in the value, is `Clone`, and implements `Default`.
 
-- `fn` **`is_unknown`** — `pub fn is_unknown(&self) -> bool {...}`
-- `fn` **`as_str`** — `pub fn as_str(&self) -> &'static str {...}`
-- `fn` **`from`** — `pub fn from(header: &HashMap<String, String, BuildHasherDefault<XxHash3_64>>) -> Self {...}`
-- `fn` **`from_accept_encoding`** — `pub fn from_accept_encoding<H>(header: H) -> Option<Self> where H: AsRef<str> {...}`
-- `fn` **`decode`** — `pub fn decode<'a>(&self, data: &'a [u8], buffer_size: usize) -> Cow<'a, [u8]> {...}`
-- `fn` **`encode`** — `pub fn encode<'a>(&self, data: &'a [u8], buffer_size: usize) -> Cow<'a, [u8]> {...}`
+```rust
+use http_compress::XxHash3_64;
+use std::hash::Hasher;
 
-### `deflate::fn`
+let mut hasher: XxHash3_64 = XxHash3_64::default();
+hasher.write(b"connection");
+let hash: u64 = hasher.finish();
+```
 
-- `fn` **`encode`** — `pub fn encode(data: &'_ [u8], buffer_size: usize) -> Cow<'_, [u8]> {...}`
-- `fn` **`decode`** — `pub fn decode(data: &'_ [u8], buffer_size: usize) -> Cow<'_, [u8]> {...}`
+## Limits and visibility
 
-### `gzip::fn`
-
-- `fn` **`encode`** — `pub fn encode(data: &'_ [u8], buffer_size: usize) -> Cow<'_, [u8]> {...}`
-- `fn` **`decode`** — `pub fn decode(data: &'_ [u8], buffer_size: usize) -> Cow<'_, [u8]> {...}`
-
-## Accept-Encoding negotiation
-
-`Compress::as_str` renders the coding as its `Content-Encoding` field token —
-`gzip`, `deflate`, `br`, and the empty string for `Compress::Unknown`. It is
-the token to write on a response, and `Display` now delegates to it.
-
-`Compress::from_accept_encoding` picks the best coding **this crate
-implements** out of one `Accept-Encoding` field value. It is generic over
-`H: AsRef<str>`, parses without allocating, and returns `None` when the client
-accepts none of the three codings. Locked by the tests in
-`compress/tests/compress/fn.rs`:
-
-| Rule | Behaviour |
-|---|---|
-| Quality order | `gzip;q=0.5, br` → `br`; `br;q=0.5, gzip` → `gzip`; the highest `q` wins |
-| Absent quality | counts as `1.0` (`DEFAULT_QUALITY`) |
-| Tie-break | equal qualities resolve toward the smaller output: `br` > `gzip` > `deflate`, whatever order the field lists them in |
-| `q=0` | refuses the coding outright (`br;q=0` → `None`; `br;q=0, gzip` → `gzip`) |
-| `*` | stands for every supported coding the field does not name, at the quality the `*` carries (`*` → `br`; `gzip, *;q=0` → `gzip`; `*;q=0` → `None`) |
-| Unknown codings | ignored — `zstd`, `identity` and a coding the crate does not implement never win |
-| Case | the coding name and the parameter name are matched case-insensitively (`BR;Q=1.0` → `br`) |
-| Whitespace | trimmed around the coding, the parameter name and the value (`"  gzip ; q = 0.9  "` → `gzip`) |
-| Unknown parameters | ignored (`gzip;version=2` → `gzip`), so a parameter list may hold more than `q` |
-| Bad quality | a `q` that is absent, non-numeric, or outside `0.0..=1.0` refuses that **entry**, not the whole field (`gzip;q=1.5` → `None`; `gzip;q=2, br;q=0.5` → `br`) |
-| Empty field | `""`, `"   "`, `","` and `";;"` → `None` |
-
-`Compress::from` is the older direction: it reads a `Content-Encoding`
-response header map and returns the coding to decode with. Negotiation and
-decoding are separate APIs — do not use `from` to answer a client.
+- Codec-internal `MAX_DECOMPRESSED_BYTES` is 64 MiB.
+- The compression plugin's default decoded-request cap is a separate 16 MiB; see [plugins](plugins.md#compression-and-negotiate-coexist).
+- Do not document or call `brotli::encode`, `gzip::*`, or `deflate::*` as consumer API: those modules are private.

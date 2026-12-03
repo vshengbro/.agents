@@ -1,7 +1,8 @@
 # Scene graph, ambient context and events
 
-Source: `core/src/scene/` at `origin/master` (`aac1c450d6e8317c50c01dd6225dea7a29265495`, version 0.39.1).
-Re-verified against `origin/master` (`6ccb8599`, euv 0.43.0) on 2026-11-27: every declared API name below still resolves in that tree.
+Source: `core/src/scene/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Verification: names/signatures checked against this source tree; runtime behavior requires target/device verification.
+
 
 There is **no virtual DOM**. `view!` emits `Context` calls that create
 nodes in a flat, retained scene graph; only the changed nodes are re-laid-out
@@ -37,8 +38,7 @@ Per-node state: `set_style`, `set_text`, `set_scroll_offset`,
 `set_virtual_scroll`, `node_screen_bounds`, `mark_dirty`, `is_node_visible`,
 `update_focus`, `attach_scope`, `collect_paint_damage`.
 
-Reactive bridges: `bind_text(node, producer) -> Effect`,
-`bind_style(node, producer) -> Effect`, `bind_children(parent, builder)`.
+Reactive bridges: `bind_children(parent, builder)`; `SceneHandle::bind_text(node, producer)` and `SceneHandle::bind_style(node, producer)` return `Effect`. `Context::bind_style` returns `()` — do not treat it as an effect handle.
 
 Threading helpers: `with_context(ctx, op)`, `has_context()`,
 `current_platform()`, `into_text(value)`.
@@ -81,9 +81,14 @@ for `EaseOutQuint` / `EaseOutCubic` and never an overshooting spring.
 
 ## Dynamic (OTA) slots
 
-`core/src/dynamic/` provides component-level and page-level live updates:
-`DynamicUpdateHub` with `routes_signal()`, the `WasmDynamicManager` /
-`RegistryWasmFetcher` / `WasmSandboxConfig` triple for hot-swapping wasm
-modules, and the `slot { id: "…" }` / `page_slot { route: "/…" }` elements that
-mount the current bundle with an optional `fallback` builder. The CLI's dev
-server publishes the matching manifest (`/__euv_ota/manifest.json`).
+`core/src/dynamic/` provides component-level and page-level live updates.
+Hyperlane v1 shares `ReleaseManifest`, pinning, verification and rollback across
+`DeliveryChannelMode::{WasmComponent, DeclarativeData}`; default tracks are
+`abi-v1-wasm` / `abi-v1-data`. `DynamicReleaseRuntime` consumes
+`UpdateClientConfig` and a `ReleaseTransport` (for example
+`HttpReleaseTransport`), stages `CandidateMailbox` entries, and persists
+`BusinessStateStore`. `WasmDynamicManager` / `RegistryWasmFetcher` /
+`WasmSandboxConfig` implement the executable track. The `slot { id: "…" }` /
+`page_slot { route: "/…" }` elements mount the active bundle with an optional
+`fallback`. The CLI dev server publishes `/__euv_ota/manifest.json`; production
+release endpoints are managed by `euv update`. See [Core API](api-core.md).

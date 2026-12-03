@@ -1,18 +1,5 @@
----
-synced_from: docs-pages/src/hyperlane/usage-introduction/request.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
-
-
-<Share colorful />
 
 > [!tip]
 >
@@ -23,7 +10,7 @@ script will leave it alone.
 >
 > **调用规律**
 >
-> - `request` 仅支持`get`，不支持`set`，框架保证请求信息不会被意外修改。
+> - `Context` 提供 `get_request` / `get_mut_request` 及生成的 setter；请求可修改，但 pipeline 会在 keep-alive 请求间重置请求状态。
 > - 原 `request` 的 `get` 方法的 `get` 名称后加 `request` 名称，中间使用\_拼接。
 
 ## 获取请求信息
@@ -419,5 +406,3 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 ```rust
 ctx.get_request().to_string();
 ```
-
-<Bottom />

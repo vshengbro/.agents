@@ -1,22 +1,14 @@
 # hyperlane-plugin-negotiate
 
-Source: `plugin/negotiate/src/` at `origin/master` (`04dee24`, workspace
-version `22.13.0`). The crate description: "A response negotiation plugin for
-the Hyperlane framework, answering with the content coding the client accepts
-and with 304 Not Modified while a validator still matches."
+> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
 
-Published with the workspace: it is a workspace member, carries `publish = true`
-and is named in `.github/workflows/rust.yml`'s `PACKAGES` array, so it ships at
-whatever version the workspace is at. The newest crates.io release confirmed
-while writing this page was `22.8.2`; the workspace has since moved to
-`22.13.0`. It depends on the `hyperlane` facade
-plus `http-compress`, so it compiles against workspace source, not against a
-released version. `cargo metadata --no-deps --format-version 1` is the
-authority for the member list; the root `hyperlane` package counts too.
+Source: `plugin/negotiate/src/` at the baseline above. The crate provides response coding negotiation and conditional `304` handling.
+
+It is a publishable workspace member and depends on the `hyperlane` facade plus `http-compress`. `cargo metadata --no-deps --format-version 1` is the authority for membership.
 
 ## Opt-in, not attribute-registered
 
-This is the plugin that breaks the "a plugin needs no registration call" rule.
+This is one of seven crates that break the "a plugin needs no registration call" rule.
 It ships **no** `#[hyperlane::request_middleware]` / `#[hyperlane::response_middleware]`
 attribute and therefore no `inventory::submit!`. Being a dependency does
 nothing. The application registers each middleware explicitly on the server:
@@ -27,7 +19,7 @@ use hyperlane_plugin_negotiate::{CompressMiddleware, ConditionalMiddleware};
 server
     .response_middleware::<CompressMiddleware>()
     .response_middleware::<ConditionalMiddleware>()
-    .response_middleware::<SendMiddleware>();
+    .response_middleware::<SenderMiddleware>();
 ```
 
 `Server::response_middleware::<S>()` where `S: ServerHook` is **synchronous**,
@@ -42,19 +34,11 @@ Register the coding middleware **before** the conditional middleware: the
 coding middleware declares `Vary: accept-encoding`, and the conditional
 middleware can then turn the answer into a `304` that keeps it.
 
-### The README example names a middleware the crate does not export
+### The application supplies the sender
 
-The crate README's snippet ends with `.response_middleware::<SendMiddleware>()`,
-but `plugin/negotiate/src/lib.rs` re-exports `struct::*` only —
-`CompressConfig`, `CompressMiddleware`, `ConditionalMiddleware` and `EntityTag`.
-There is **no `SendMiddleware` in this crate**; the only `SendMiddleware` in the
-workspace is the one `performance/src/bin/server/main.rs` defines for its own
-harness. The README block is `rust,ignore`, so nothing compiles it and the name
-never broke a build. Copying it verbatim fails to compile.
+The current README has no server-registration snippet. `plugin/negotiate/src/lib.rs` exports `CompressConfig`, `CompressMiddleware`, `ConditionalMiddleware`, and `EntityTag`; it does not export a sender middleware.
 
-The application supplies its own sender. `SenderMiddleware` in
-`plugin/negotiate/tests/negotiate/impl.rs` is the shape to copy — build the
-response, send it, keep going:
+Define a sender in the application and register it last:
 
 ```rust
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {

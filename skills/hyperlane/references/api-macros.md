@@ -1,22 +1,26 @@
 # hyperlane-macros complete proc_macro signatures (78)
 
-Source: `macros/src/lib.rs`. Verified against `origin/master` (`04dee24`,
-workspace version `22.13.0`).
+> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
 
-**`#[send]` and `#[try_send]` changed in `22.6.0`.** Without an attribute
-argument they now expand to `ctx.build_response()` instead of
-`ctx.get_mut_response().build()`, so a wire `HEAD` request gets the status
-line and headers only, with no body. With an attribute argument the
-expression is sent unchanged — an explicit raw write is not affected.
-The `Response::build_head` counterpart is public on `http-type`; see
-[Wire behaviour](wire-behaviour.md).
+Source: `macros/src/lib.rs`; 78 public proc macros at this baseline.
 
-**`expr_to_isize` accepts a negative integer literal since `02a26b8`.**
-`macros/src/common/fn.rs` now matches `Expr::Unary` with `UnOp::Neg` over an
-integer literal and emits `Some(-N)`, so `#[request_middleware(-120)]` and
-`#[response_middleware("-120")]` produce the same order. Before `02a26b8` a
-negative literal fell through to `None`. The error constant was also renamed
-`FAILED_TO_PARSE_MACRO_ATTRIBUTES` → `UNSUPPORTED_MACRO_FORMAT`.
+No-argument `#[try_send]` expands to:
+
+```rust
+let _: Result<(), ResponseError> = ctx.try_send_response(stream).await;
+```
+
+The `Result` is discarded. No-argument `#[send]` expands to:
+
+```rust
+if ctx.try_send_response(stream).await.is_err() {
+    stream.send(b"\0").await;
+}
+```
+
+Only the second send failure panics. With an attribute argument, `#[try_send(expr)]` discards `stream.try_send(expr).await`'s result and `#[send(expr)]` calls `stream.send(expr).await`; the expression is sent verbatim and is not made HEAD-aware. See [Wire behaviour](wire-behaviour.md).
+
+`expr_to_isize` accepts negative integer literals and string forms, so `#[request_middleware(-120)]` and `#[request_middleware("-120")]` produce the same order.
 
 ## Full list
 

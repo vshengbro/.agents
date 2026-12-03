@@ -1,18 +1,5 @@
----
-synced_from: docs-pages/src/hyperlane/usage-introduction/stream.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
-
-
-<Share colorful />
 
 > [!tip]
 >
@@ -133,7 +120,7 @@ stream.flush().await;
 
 > [!tip]
 >
-> 此方法会关闭 `TCP` 连接，不会终止当前的生命周期（当前生命周期结束不会进入下一次生命周期循环，需要重新建立 `TCP` 连接），当前生命周期内的代码正常执行，但是不会再发送响应。
+> 将 `Stream` 标记为已关闭；后续发送会返回 `ConnectionClosed`，pipeline 不会继续复用该连接。它不会立即 shutdown 底层 transport；需要显式关闭时调用 `stream.shutdown().await`。
 
 ```rust
 stream.set_closed(true);
@@ -159,7 +146,7 @@ let keep_alive: bool = stream.is_keep_alive(ctx.get_request().is_enable_keep_ali
 
 > [!tip]
 >
-> 自动在函数执行后发送响应。如果不传参数，默认从 `ctx` 构建响应并发送。
+> 自动在函数执行后发送响应。无参形式调用 `ctx.try_send_response(stream).await` 并丢弃 `Result`。
 
 ```rust
 use hyperlane::*;
@@ -185,7 +172,7 @@ impl ServerHook for TrySendRoute {
 
 > [!tip]
 >
-> 自动在函数执行后发送响应，发送失败会 panic。
+> 自动在函数执行后发送响应。无参形式首次失败后会尝试发送一个 NUL 字节，第二次失败才 panic。
 
 ```rust
 use hyperlane::*;
@@ -310,5 +297,3 @@ impl ServerHook for Websocket {
     }
 }
 ```
-
-<Bottom />

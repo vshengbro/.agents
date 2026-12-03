@@ -1,13 +1,56 @@
-# euv-cli full pub API
+Source: `cli/src/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Curated public-API inventory, not an exhaustive rustdoc dump. Names were checked
+in source; cfg-gated signatures and runtime behavior require compiler/device verification.
 
-Source: `cli/src/` at `origin/master` (`aac1c450d6e8317c50c01dd6225dea7a29265495`, version 0.39.1), extracted from
-`pub` declarations.
-Re-verified against `origin/master` (`6ccb8599`, euv 0.43.0) on 2026-11-27: every declared API name below still resolves in that tree.
+The current 13-command and 48/38/36-target model is documented below.
 
-Subcommands: `run`, `dev`, `docs`, `build`, `check`, `fmt`, `doctor`, `new`.
-The old `bundle` / `--all` / `--platforms` surface is gone: targets are now
-selected with `--target <web|android|ios|ipad|macos|windows|linux|native|all>`
-and every plan can be printed with `--plan` instead of executed.
+
+## Commands and target model
+
+Top-level `Commands` (13): `run`, `dev`, `docs`, `build`, `check`, `fmt`,
+`doctor`, `new`, `targets`, `clean`, `completions`, `inspect`, `update`.
+
+`TargetArg` has **48 variants/selectors**: 38 concrete targets plus the 10
+groups `desktop`, `mobile`, `apple`, `terminal`, `harmony-all`, `wearables`,
+`miniapps`, `quickapps`, `native`, and `all`. `euv targets --json` returns the
+38 concrete targets, including `ios-sim` and `ipad-sim`.
+`euv build --all --plan` / `--target all --plan` prints 36 production plans,
+excluding `ios-sim` and `ipad-sim` while retaining `wearable` and `harmony-pc`.
+Use repeatable/comma-separated `--target`; `--plan` does not execute. These
+counts differ from the 13 `PlatformKind` production values.
+
+`euv dev` supports `--hot-ota` and `--watch-ota`; it builds before swapping.
+
+## Hyperlane v1 update API
+
+`UpdateAction` has 14 subcommands: `serve`, `stage`, `publish`, `rollback`,
+`status`, `push`, `watch`, `init`, `keygen`, `build`, `dev`, `verify`, `diff`,
+`gc`. Shared `ReleaseManifest` / pin / rollback contracts cover
+`DeliveryChannelMode::{WasmComponent, DeclarativeData}` with default tracks
+`abi-v1-wasm` / `abi-v1-data`.
+
+Minimal local sequence (paths/keys are placeholders):
+
+```sh
+euv update init --store .euv-update --project demo --channel dev
+euv update keygen --json
+euv update push --store .euv-update --project demo --channel dev --file ui.json --signing-key-env EUV_UPDATE_KEY
+euv update verify --store .euv-update --project demo --channel dev --signing-key-env EUV_UPDATE_KEY
+euv update serve --store .euv-update --host 127.0.0.1 --port 8787 --plan
+```
+
+Omit `--plan` to bind the HTTP+SSE server. Prefer `--signing-key-env` over
+literal secrets. Device delivery, proxy auth, and rollback require
+platform-level verification.
+
+## Additional public modules
+
+`cli/src/lib.rs` re-exports `args`, `builder`, `command`, `config`, `dx`, `fmt`,
+`hot`, `platform`, and feature-gated `update_server`. `TargetArg`, `Commands`,
+`UpdateAction`, `Cli`, `TargetSpec`, `BuildPlan`, build/check resolution, config
+loading, diagnostics/formatting, and the Hyperlane server API are public.
+Feature-gated items require the corresponding Cargo feature; consult
+`cli/Cargo.toml` and compiler output rather than assuming default availability.
 
 ### args
 - (enum) pub enum TargetArg {
@@ -82,7 +125,7 @@ and every plan can be printed with `--plan` instead of executed.
 - (struct) pub struct DevServerHandle {
 
 ### crate root
-- (lib) pub use {args::*, command::*, hot::*, platform::*};
+- (lib) pub use {args::*, builder::*, command::*, config::*, dx::*, fmt::*, hot::*, platform::*, update_server::*};
 
 ### platform
 - (const) pub const TRIPLE_WEB: &str = "wasm32-unknown-unknown";

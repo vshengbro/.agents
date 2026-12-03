@@ -1,18 +1,5 @@
----
-synced_from: docs-pages/src/hyperlane-macros/filter.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
-
-
-<Share colorful />
 
 > [!tip]
 >
@@ -42,14 +29,14 @@ impl ServerHook for FilterRoute {
 }
 ```
 
-## reject（条件拒绝）
+## reject（条件跳过）
 
-当条件为 `true` 时拒绝请求（返回 `Status::Reject`）：
+当条件为 `true` 时跳过当前函数并返回 `Status::Continue`；条件为 `false` 时继续执行。它不会强制关闭连接：
 
 ```rust
 #[reject(ctx.get_request().get_method().is_post())]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // POST 请求会被拒绝，不会到达这里
+    // POST 请求会跳过当前函数，不会到达这里
     Status::Continue
 }
 ```
@@ -77,14 +64,14 @@ impl ServerHook for HostFilterRoute {
 }
 ```
 
-### reject_host — 拒绝匹配指定 Host
+### reject_host — 跳过匹配指定 Host 的当前函数
 
-当请求的 Host 头匹配指定值时拒绝请求：
+当请求的 Host 头匹配指定值时跳过当前函数并返回 `Status::Continue`：
 
 ```rust
 #[reject_host("blocked.com")]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // Host: blocked.com 的请求被拒绝
+    // Host: blocked.com 的请求会跳过当前函数
     Status::Continue
 }
 ```
@@ -112,14 +99,14 @@ impl ServerHook for RefererFilterRoute {
 }
 ```
 
-### reject_referer — 拒绝匹配指定 Referer
+### reject_referer — 跳过匹配指定 Referer 的当前函数
 
-当请求的 Referer 头匹配指定值时拒绝请求：
+当请求的 Referer 头匹配指定值时跳过当前函数并返回 `Status::Continue`：
 
 ```rust
 #[reject_referer("https://malicious.com")]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // 从 malicious.com 来的请求被拒绝
+    // 来自 malicious.com 的请求会跳过当前函数
     Status::Continue
 }
 ```
@@ -137,5 +124,3 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
     Status::Continue
 }
 ```
-
-<Bottom />

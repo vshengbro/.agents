@@ -1,18 +1,5 @@
----
-synced_from: docs-pages/src/hyperlane-macros/route-params.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
-
-
-<Share colorful />
 
 > [!tip]
 >
@@ -76,7 +63,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 ```rust
 #[route_params(params)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // params 类型为 RouteParams (HashMap<String, String>)
+    // params 类型为 &HashMapXxHash3_64<String, String>
     Status::Continue
 }
 ```
@@ -114,5 +101,3 @@ struct FileRoute;
 >
 > - `{key}` — 朴素动态路由，匹配一个路径段
 > - `{key:regex}` — 正则动态路由，在路径末尾时匹配后续所有路径段
-
-<Bottom />

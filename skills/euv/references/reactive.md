@@ -1,7 +1,8 @@
 # Reactivity: Signal, Memo, Effect, Scope, Selector, batch
 
-Source: `core/src/reactive/` at `origin/master` (`aac1c450d6e8317c50c01dd6225dea7a29265495`, version 0.39.1).
-Re-verified against `origin/master` (`6ccb8599`, euv 0.43.0) on 2026-11-27: every declared API name below still resolves in that tree.
+Source: `core/src/reactive/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Verification: names/signatures checked against this source tree; runtime behavior requires target/device verification.
+
 
 The runtime is an **arena of generation-indexed slots**; every handle is a
 `Copy` id plus a `PhantomData<fn() -> T>` marker. There is no `Rc<RefCell<…>>`
@@ -13,9 +14,11 @@ records the dependency automatically.
 
 | handle | construction | key methods |
 |---|---|---|
-| `Signal<T>` (`T: 'static`) | `Signal::new(v)`, `Signal::new_detached(v)` | `get`, `get_untracked`, `try_get`, `try_get_untracked`, `with`, `set`, `set_if_changed`, `update`, `track`, `id`, `dispose` |
+| `Signal<T>` (`T: 'static`) | `Signal::new(v)`, `Signal::new_detached(v)` | `get`, `get_untracked`, `try_get`, `try_get_untracked`, `with`, `set`, `set_if_changed`, `track`, `id`, `dispose` |
 | `Memo<T>` | `Memo::new(f)` / `computed!(…)` | `get`, `try_get`, `id`, `dispose` |
 | `Effect` | `Effect::new(f)` / `watch!(…)` | `id`, `dispose` |
+| `LocalState<T>` | `state!(init)` | `get`, `get_untracked`, `set`, `set_if_changed`, `dispose` |
+| `GlobalState<T>` | `state!(global Type [= init])` | `get`, `get_untracked`, `set`, `set_if_changed`, `dispose` |
 | `Scope` | `Scope::run(\|scope\| …)` → `(Scope, R)` | `enter`, `id`, `dispose` |
 | `Selector<K>` (`K: Clone + Eq + Hash`) | `Selector::new(source)` | `is_selected(key)`, `dispose` |
 
@@ -24,9 +27,10 @@ Rules that bite:
 - **`get` tracks, `get_untracked` does not.** Use `get_untracked` inside event
   handlers and one-shot reads (`state.get_route().get_untracked()`), otherwise a
   click handler re-runs forever.
-- `set` / `update` return `bool` — `true` when the value actually changed.
-  Bind with `let _: bool = sig.set_if_changed(v);` so the `#[must_use]`-style
-  contract is visible at the call site.
+- `set` returns `true` when the signal is alive and the write succeeds, even
+  when the replacement equals the previous value. `set_if_changed` returns
+  `true` only when the stored value actually changes. Bind the result with
+  `let _: bool = sig.set_if_changed(v);` when the caller needs that distinction.
 - `Signal::new_detached` creates a slot that no scope owns; it is **not**
   disposed with its parent scope.
 - `Selector<K>` notifies only the previously and newly selected keys — O(1)
@@ -46,12 +50,12 @@ Rules that bite:
 
 ## Binding scene nodes
 
-`Context` / `SceneHandle` expose the two reactive bridges:
+`SceneHandle` owns `bind_text` / `bind_style` (both return `Effect`); `Context::bind_style` returns `()`. Construct or retrieve a scene handle through the app, then use:
 
 ```rust
-ctx.bind_children(host, move || { /* rebuild subtree on dependency change */ });
-let _: Effect = ctx.bind_text(node_id, move || format!("{}", count.get()));
-let _: Effect = ctx.bind_style(node_id, move || if dark.get() { dark_style() } else { light_style() });
+scene.bind_children(host, move || { /* rebuild subtree on dependency change */ });
+let _: Effect = scene.bind_text(node_id, move || format!("{}", count.get()));
+let _: Effect = scene.bind_style(node_id, move || if dark.get() { dark_style() } else { light_style() });
 ```
 
 `view!`'s closure child form is sugar for `reactive_text`, and a `text { … }`

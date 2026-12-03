@@ -1,7 +1,8 @@
 # Rendering: modes, backends and parity
 
-Source: `core/src/render/` at `origin/master` (`aac1c450d6e8317c50c01dd6225dea7a29265495`, version 0.39.1).
-Re-verified against `origin/master` (`6ccb8599`, euv 0.43.0) on 2026-11-27: every declared API name below still resolves in that tree.
+Source: `core/src/render/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Verification: names/signatures checked against this source tree; runtime behavior requires target/device verification.
+
 
 `Renderer` owns one software, one hardware and one hybrid pipeline plus a
 reusable `DisplayList`, and resolves `RenderMode::Auto` to a concrete
@@ -47,12 +48,30 @@ software/readback is active).
 
 ## Pixel parity
 
-`frame_hash` is **bit-identical across all seven platforms** for the same
+`frame_hash` is **bit-identical across the supported software parity backends** for the same
 scene, which is what makes the headless path a real test: run
 `cargo run -p euv-example -- --headless --software` and compare hashes between
-platforms instead of eyeballing screenshots. `Renderer.compute_pixel_hash` is
+platforms instead of eyeballing screenshots. `Renderer::compute_pixel_hash` is
 enabled for headless parity runs. The showcase can also dump raw RGBA frames
 plus a manifest (`--capture-dir <dir>`).
+
+
+## GPU shader precompilation
+
+`ShaderProgramId` contains exactly four built-in programs: `UiUber`,
+`BackdropBlur`, `Engine3dPbr`, and `FluidOceanOptical`.
+
+```rust
+let report: ShaderPrecompileReport = precompile_shaders(GraphicsBackend::Metal);
+precompile_shaders_async(GraphicsBackend::Metal);
+```
+
+The synchronous call returns a report; the asynchronous call schedules work.
+`ShaderCompileState` records `Pending`, `Compiling`, `CompiledHardware`,
+`LoadedFromBinaryArchive`, `ValidatedFallback`, and failure states.
+`RoutePrewarmer` uses `PrewarmWorkKind::PipelineWarmup`; process-wide PSO caches
+and Apple Metal `MTLBinaryArchive` provide reuse. Physical GPU execution
+requires target/device verification.
 
 ## Custom drawing
 

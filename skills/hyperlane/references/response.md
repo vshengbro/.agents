@@ -1,34 +1,20 @@
----
-synced_from: docs-pages/src/hyperlane/usage-introduction/response.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
-
-
-<Share colorful />
 
 > [!warning]
 >
-> **Since `22.6.0`, prefer `ctx.build_response()` over `ctx.get_mut_response().build()`.**
-> `build_response()` is the HEAD-aware serializer: on a wire `HEAD` request it
-> writes the status line and headers only, with no body and no generated
-> `Content-Length`. `build()` always serializes the body.
-> The argument-less `#[send]` / `#[try_send]` macros already call
-> `build_response()`; only the explicit-argument form sends
-> `get_mut_response().build()` verbatim.
-> See [Wire behaviour](wire-behaviour.md).
+> **HEAD-aware sending:** prefer `ctx.try_send_response(stream).await` or
+> `ctx.build_response()`. They use the original wire method, so middleware
+> rewrites do not turn HEAD into a body response. HEAD sends no body, but a
+> nonempty, non-SSE, unencoded representation may generate `Content-Length`.
+> `Response::build()` / `build_into()` also omit bodies for `1xx`, `204`, `205`,
+> and `304`. No-argument `#[send]` / `#[try_send]` call
+> `ctx.try_send_response(stream)`; explicit-argument forms send the expression
+> verbatim. See [Wire behaviour](wire-behaviour.md).
 
 > [!tip]
 >
-> `hyperlane` 框架默认的 `Response` 会自动设置版本为 `Http1_1`、状态码为 `200`，发送响应前通过 `ctx` 中 `get_response` 获取的只是响应的初始化实例，里面其实没有数据，
-> 只有当用户发送响应时才会构建出完整 `http` 响应，此后再次 `get_response` 才能获取到响应内容。
+> `Response` 默认使用 `Http1_1` 和状态码 `200`。`ctx.get_response()` 返回当前响应状态；`ctx.get_mut_response()` 用于修改。`build()` / `build_into()` 或发送方法负责序列化为 wire bytes。
 
 > [!tip]
 >
@@ -320,5 +306,3 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 ```rust
 ctx.get_response().to_string();
 ```
-
-<Bottom />

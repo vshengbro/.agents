@@ -1,29 +1,16 @@
----
-synced_from: docs-pages/src/hyperlane-macros/send-flush.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
-
-
-<Share colorful />
 
 > [!warning]
 >
-> **Since `22.6.0`, prefer `ctx.build_response()` over `ctx.get_mut_response().build()`.**
-> `build_response()` is the HEAD-aware serializer: on a wire `HEAD` request it
-> writes the status line and headers only, with no body and no generated
-> `Content-Length`. `build()` always serializes the body.
-> The argument-less `#[send]` / `#[try_send]` macros already call
-> `build_response()`; only the explicit-argument form sends
-> `get_mut_response().build()` verbatim.
-> See [Wire behaviour](wire-behaviour.md).
+> **HEAD-aware sending:** prefer `ctx.try_send_response(stream).await` or
+> `ctx.build_response()`. They use the original wire method, so middleware
+> rewrites do not turn HEAD into a body response. HEAD sends no body, but a
+> nonempty, non-SSE, unencoded representation may generate `Content-Length`.
+> `Response::build()` / `build_into()` also omit bodies for `1xx`, `204`, `205`,
+> and `304`. No-argument `#[send]` / `#[try_send]` call
+> `ctx.try_send_response(stream)`; explicit-argument forms send the expression
+> verbatim. See [Wire behaviour](wire-behaviour.md).
 
 > [!tip]
 >
@@ -33,7 +20,7 @@ script will leave it alone.
 
 ### try_send（安全方式）
 
-自动在函数执行后发送响应，返回 `Result`，可由开发者自行处理错误。不传参数时默认从 `ctx` 构建响应并发送：
+自动在函数执行后发送响应。无参形式调用 `ctx.try_send_response(stream).await` 并丢弃 `Result`；需要处理错误时请显式调用该方法或 `stream.try_send(...).await`。不传参数时默认从 `ctx` 构建响应并发送：
 
 ```rust
 use hyperlane::*;
@@ -66,7 +53,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 ### send（失败时 panic）
 
-与 `try_send` 功能相同，但发送失败时会 **panic**：
+无参 `#[send]` 与 `#[try_send]` 一样调用 `ctx.try_send_response(stream).await`；首次失败后尝试发送一个 NUL 字节，只有第二次发送失败才 panic。带参数形式直接调用 `stream.send(expr).await`：
 
 ```rust
 #[response_body("Hello")]
@@ -89,7 +76,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 ### try_flush（安全方式）
 
-尝试刷新网络缓冲区，确保数据立即发送，返回 `Result`：
+尝试刷新网络缓冲区。宏展开为 `let _: Result<(), ResponseError> = stream.try_flush().await;`，结果被丢弃；需要处理错误时显式调用 `stream.try_flush().await`：
 
 ```rust
 use hyperlane::*;
@@ -213,5 +200,3 @@ impl ServerHook for WsRoute {
 > [!tip]
 >
 > `#[try_get_websocket_request]` 支持传变量名存储读取的数据；不传变量名时仅在成功读取后执行函数体。
-
-<Bottom />

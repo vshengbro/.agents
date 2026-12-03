@@ -1,18 +1,5 @@
----
-synced_from: docs-pages/src/hyperlane/middleware/cross.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
-
-
-<Share colorful />
 
 ### 跨域中间件
 
@@ -72,17 +59,15 @@ impl ServerHook for ResponseMiddleware {
 }
 
 #[tokio::main]
-async fn main() {
+async fn main() -> Result<(), Box<ServerError>> {
     let mut server: Server = Server::default();
     server
         .request_middleware::<CrossMiddleware>()
-        .await
         .response_middleware::<ResponseMiddleware>()
-        .await
-        .route::<IndexRoute>("/")
-        .await;
-    let server_control_hook: ServerControlHook = server.run().await.unwrap_or_default();
+        .route::<IndexRoute>("/");
+    let server_control_hook: ServerControlHook = server.run().await?;
     server_control_hook.wait().await;
+    Ok(())
 }
 ```
 
@@ -90,7 +75,7 @@ async fn main() {
 
 ```rust
 use hyperlane::*;
-use hyperlane_utils::*;
+use hyperlane_macros::*;
 
 #[request_middleware(1)]
 struct CrossMiddleware;
@@ -137,10 +122,9 @@ impl ServerHook for ResponseMiddleware {
 }
 
 #[tokio::main]
-async fn main() {
-    let server_control_hook: ServerControlHook = Server::default().run().await.unwrap_or_default();
+async fn main() -> Result<(), Box<ServerError>> {
+    let server_control_hook: ServerControlHook = Server::default().run().await?;
     server_control_hook.wait().await;
+    Ok(())
 }
 ```
-
-<Bottom />

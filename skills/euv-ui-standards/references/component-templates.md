@@ -1,230 +1,328 @@
-# euv component HTML templates
+# euv-ui 0.50.0 component and route templates
 
-Props are typed structs in `ui/src/component/<name>/view/struct.rs`; views are
-`ui/src/component/<name>/view/fn.rs`. Regenerate the real component list from
-source:
+> Baseline: euv-ui **0.50.0** / `cac868b59e1e540ffd4ca1eb53dd58764ef3571c`.
 
-```bash
-grep -rhoE 'pub fn euv_[a-z_0-9]+' ui/src/ | sort -u
-grep -rn 'pub struct Euv[A-Za-z]*Props' ui/src/component/ | sort
-```
+All examples use the current Rust component API. Props live in `ui/src/component/<module>/struct.rs`; behavior lives in the sibling `impl.rs` or `fn.rs`. Component roots mount into the ambient `Context` and return `NodeId`.
 
-`euv_button { variant: Primary | Outline, label, onclick }` is the only button.
-The component composes **three** classes — `c_euv_button` (the shared box:
-`inline-flex`, `nowrap`, `font-sm`, `radius-lg`) + a variant class
-(`c_euv_button_primary` / `_default` / `_secondary` / `_destructive` /
-`_outline` / `_ghost` / `_link`) + a size class (`c_euv_button_size_default` /
-`_small` / `_large` / `_icon` / `_xs` / `_icon_xs` / `_icon_sm` / `_icon_lg`).
-`Primary` → `c_euv_button_primary` (`background: primary`,
-`color: primary-foreground`, hover → `primary-hover`); `Outline` →
-`c_euv_button_outline` (`background: background`, `border: var!(border-width)
-solid var!(input)`, `box-shadow: var!(shadow-xs)`, hover → `accent` /
-`accent-foreground`). The size class owns the height: `c_euv_button_size_default`
-is `var!(control-height-sm)` (32px), `_large` is `var!(control-height)` (36px),
-`_small` is `calc(control-height-sm - space-xs)`. `:active` scales by
-`press-scale`, `:disabled` drops to `opacity: 0.5` + `pointer-events: none`.
+## 1. Macro and composition rules
 
-**Button variant rule:** default every button to `Primary`. Flip variant only
-inside a **mutually exclusive group** where exactly one button represents the
-current state (Resolve/Fail, Healthy/Panic) — exactly one `Primary` in the
-group. Action buttons (Refetch / Load / Submit) and escape actions (Reset,
-Cancel, Back) always stay `Primary`, even beside a flipping group. Never express
-hover via variant; that's CSS. Group buttons in `c_button_controls` (`flex;
-flex-wrap: wrap; gap: gap-element; margin-top/bottom: gap-component`).
-
-`euv_card { title }` renders `<div class=c_card>` with the title in a
-`c_euv_card_header` / `c_card_title` pair — and **only when the title is
-non-empty** (`if has_title`), so an untitled card has no empty header row.
-`c_card` is a real surface — a `var!(surface-border-width)` solid `var!(border)`
-edge, a `var!(card)` fill, `var!(radius-xl)` corners, `var!(shadow-sm)` and
-`var!(space-2xl)` padding. It is a `flex` column with `gap: var!(space-2xl)`,
-and it zeroes its children's `margin-block` through the `slot` and
-`[data-euv-dynamic-id]` boundaries, so the shell owns the rhythm. The block gap
-belongs to a **page-level** card only: `margin-top: "0px"` by default, and
-`margin-top: var(--page-block-gap)` (20px under 768px) under
-`:is(".c_page_container > .c_card, .c_page_container > slot > .c_card, .c_page_container > slot > slot > .c_card")`.
-A composed card inherits its parent's gap. `c_card_title` sets type and
-spacing, no edge of its own (its margin is `0px`). The heading level is a prop
-(`level: Option<EuvHeadingLevel>`, default `H3`).
-
-Form controls:
-
-- `euv_field` — label + input + error in one (see §3.B). Its props are
-  `id`, `name`, `label`, `input_type`, `placeholder`, `autocomplete`, `value:
-  Signal<String>`, `error: Option<Signal<String>>`, `oninput`.
-- `c_euv_input` — 100% width, `min-height: var!(control-height-sm)`,
-  `padding: 0 control-pad-inline`, `border: var!(border-width) solid var!(input)`;
-  hover/focus swap to `border-color: var!(ring)`. Error state is
-  `c_euv_input_error` — `border-color: var!(destructive)` on a
-  `var(--error-container)` fill, so the error **is** a colour here. Wrapper
-  `c_euv_input_wrapper`; inline row `c_inline_input_row` +
-  `c_inline_input_button_wrap` (a `flex-shrink: 0` spacer so the button keeps
-  its size when the input grows).
-- Textarea `c_textarea_input` (padding `space-md space-lg`, vertical resize,
-  word-wrap); counter `c_textarea_counter` / `c_textarea_counter_text`. The
-  component `euv_textarea` uses `c_euv_textarea` instead.
-- Select `c_select_input` matches the input look; draw the chevron yourself, do
-  not rely on the native appearance. The component `euv_select` uses
-  `c_euv_select_trigger` + `c_euv_select_panel` instead. There is no
-  `euv_native_select` in the shared kit's docs — it does exist in the crate.
-- `euv_checkbox` → `c_form_checkbox_row` + `c_form_checkbox` (`space-lg` square)
-  + `c_form_checkbox_indicator` / `_checked` + `c_form_checkbox_label`; label
-  class `c_form_label` (block, `margin-bottom: space-sm`, `font-base`/medium).
-
-`euv_badge` — `c_euv_badge` (the shared base: `inline-block`, `height: 20px`,
-padding `2px space-sm`, `font-xs`/`font-weight-semibold`, `radius-full`) plus a
-variant class — `c_euv_badge_default` (`background: var!(primary)`,
-`color: var!(primary-foreground)`) / `_secondary` / `_destructive` /
-`_outline` (`border-width solid var!(border)`, transparent bg, `color:
-foreground`) / `_ghost` / `_link`; a clickable badge adds `c_euv_badge_clickable`.
-`EuvBadgeVariant` carries all six, and the historical `outline: bool` prop
-still forces the outline variant. Row `c_badge_row` (`gap: gap-inline`, wrap),
-hint `c_badge_hint`. A badge is a wrapping atom — it uses the `inline-block`
-recipe, not `inline-flex` (§7).
-
-`euv_tag` — four variants `c_euv_tag_{solid,outline}_{black,white}` (all
-`font-weight: var!(font-weight-semibold)`, clickable, `radius-sm`; the solid
-black tag is `font-sm` with `background: var!(primary)` and
-`color: var!(primary-foreground)`, the other three are `font-xs`). **Must be
-`inline-block` + `vertical-align: middle` + `text-align: center` +
-`line-height: 1` + `box-sizing: border-box`** — see §7 and
-`euv-tag-wrap-recipe.md` (same directory).
-
-`euv_alert { variant }` → `AlertVariant` carries `Error` / `Success` /
-`Default` / `Destructive`; the first two map to `c_error_box` / `c_success_box`
-(`margin: gap-component 0`, `background: var(--destructive)` /
-`var(--success)` with the matching `-foreground`, `font-base`,
-`padding: space-sm space-lg`, `radius-sm`) and the last two to
-`c_euv_alert_default` / `c_euv_alert_destructive`. The two differ in colour
-**and** copy.
-
-`euv_info` — `c_info_row` with `c_info_label` (min-width 72, `font-sm`/medium,
-muted, `flex-shrink: 0`) and `c_info_value` (`flex:1`, monospace, `font-base`/
-semibold, ellipsis injected by `c_text_ellipsis`); link variant `c_info_link`.
-
-`euv_modal { title, onclick }` → `c_modal_overlay` (fixed, `var!(bg-overlay)`, z-index
-1000, `euv-fade-in`) wrapping `c_modal_content` (`max-width` 480,
-`euv-scale-in-modal` .3s `ease-bounce`; mobile `calc(100% - 32px)`,
-`max-height: 85%`, `overflow-y: auto`) with `c_modal_header` +
-`c_modal_title` + `c_modal_close_button` (opacity transition), `c_modal_body`.
-`c_modal_actions` is the action row, used by the example app's modal page.
-
-`euv_loading` — `c_loading_container` (`display:flex`) / `c_loading_text_col` /
-`c_loading_title` / `c_loading_subtitle`; spinner `c_spinner` (40px, `50%`,
-`euv-spin .8s linear infinite`); `c_loading_overlay(background: &str)` takes a
-background argument.
-
-`euv_logo` — `var(--primary)` square with `color: var(--primary-foreground)`;
-`c_euv_logo_nav` 32×32, `c_euv_logo_fab` 36→44 on mobile.
-
-Hand-rolled atoms — tabs, lists and progress have components, so prefer
-those: tabs (`euv_tabs` — its `c_euv_tabs_bar` carries the `var!(muted)`
-fill and `var!(radius-lg)` corners, and `c_euv_tab_item` is the row; the bare
-`c_tab_bar` is only a `var(--border-width)` `var(--border)` bottom border with
-`var(--gap-element)` gaps, `c_tab_item_active` / `_inactive` are
-`var!(radius-md)` pills), lists
-(`euv_list` — the bare `c_list_ul`, `c_list_item`, `c_list_item_text`,
-`c_list_item_button` max-width 120px),
-drag/drop zones (`c_event_drag_zone` → `c_event_drag_zone_active`, dashed 2px
-border, `space-xl` padding; the drop side is `c_event_drop_zone` →
-`c_event_drop_zone_active`), counter grid (`c_counter_row` 2-col → 1-col
-mobile, `c_counter_value`), progress (`c_progress_container`,
-`c_progress_bar_running` with `euv-progress`, `_stopped` static), animation
-classes (`c_anim_fade_in`, `c_anim_spin` / `_stopped`, `c_anim_pulse` /
-`_stopped`, `c_anim_scale_box`).
-`c_anim_scale_shrink` / `c_anim_scale_normal` are **page-local** classes
-(`example/src/style/class/application/fn.rs`), not shared kit: the shared scale
-effect is the `press-scale` transform on `:active`.
-
-Camera/canvas/game helpers live only in `example/src/style/class/application/fn.rs`
-and are named `c_<page>_<element>` (`c_game_stats_bar`, `c_game_canvas_wrapper`,
-`c_game_2d_canvas`, `c_game_3d_canvas`, `c_game_loading_overlay`,
-`c_keep_alive_tab_visible` / `_hidden`, `c_binding_slider_label_accent`,
-`c_binding_color_preview_bg(bg)`, `c_slider_value`, `c_canvas_pixelated`) so they
-never pollute the global ui package.
-
-
-## Site components
-
-Docs/site shells built on the same component style, props typed, class prefix
-`c_euv_<name>_*`:
-
-| Component | Key props | Behaviour worth knowing |
-|---|---|---|
-| `euv_navbar` | `route_signal`, `brand_*`, `items`, `drawer_open` | Fixed top bar; `http…` links auto-open in a new tab; `drawer_open` = `Some` renders the mobile ≡ button |
-| `euv_sidebar` | `route_signal`, `collapsed`, `items`, `on_navigate` | Recursive collapsible tree; group titles both toggle *and* navigate, and the inline `<a>` must carry its own handler because window-level delegation only reaches the innermost handler; `on_navigate` can keep the history stack consistent in a drawer |
-| `euv_toc` | `title`, `items` | Sticky anchor list; empty items render empty; indent past level 2 |
-| `euv_pagination` | `prev/next` labels + `Option` item | Card footer; the absent side renders a spacer to stay aligned |
-| `euv_dropdown` | `open`, `items`, `on_select` | Trigger via children; auto-closes on select; stays mounted (see below) |
-| `euv_drawer` | `open` | Left drawer + overlay; overlay click closes via the router's overlay stack |
-| `euv_hero` | `title`, `subtitle`, `actions` | Renders the `c_home_*` hero; empty subtitle/actions skipped |
-| `euv_feature_grid` | `features` | Borderless card grid; empty renders empty |
-| `euv_markdown` | `blocks` | md AST → `<article class="md-body">`; AST nodes are `Copy` and `&'static`-friendly; injects `euv_ui::EUV_MD_CSS` once at startup |
-| `euv_result` | `code`, `title`, `description` | Status/result page for 404/403/500; empty strings skipped |
-| `euv_doc_layout` | toc + pagination + footer | Three-column doc shell; empty toc drops the whole column, hidden below 1100px |
-
-Consuming these from a **non-workspace** project (crates.io dependency) needs a
-recent enough euv: `html!`'s component registry scans
-`$CARGO_HOME/registry/src/*/<name>-<version>/src` from that release onward.
-Earlier versions only scanned the current crate plus path dependencies, so a
-registry-sourced `euv_*` tag was treated as a native element and failed with an
-`AttrValueAdapter` trait error.
-
-**Overlays stay mounted.** `euv_dropdown` menus and `euv_drawer` mount once and
-toggle `c_*_open` / `c_*_closed` reactive classes. Do **not** wrap their children
-in a reactive `if`: `VirtualNode` is not `Copy`, so the `Vec` borrow escapes the
-branch and fails to compile (E0507). For drawer dismissal to work on the system
-back gesture, the app root must register the router's overlay history.
-
-
-## `class!` inheritance and site overrides
-
-A child block reuses a parent by calling it — `c_parent();` inside the child
-body. There is no `extends` keyword; same-name properties follow the CSS cascade
-(last wins).
-
-A consuming project overrides upstream styles with `Css::inject_css`:
+- Bind styles before `view!`; inline style blocks are compile errors.
+- `style!` is keyless and strongly typed: one rule per line, no semicolons.
+- Bind multi-statement handlers, painters, and reactive closures before `view!`.
+- Custom components use named props: `EuvButton { label: ... tokens: theme_tokens on_click: handler }`.
+- Child components and pre-mounted nodes can be placed directly in a parent `view!`; `NodeId` values can also be appended with context/scene APIs.
 
 ```rust
-Css::inject_css(r#"
-    html body .c_home_feature_grid .c_feature_card {
-        padding: 16px !important;
-        border: 1px solid var(--border) !important;
-        border-radius: var(--radius-xl) !important;
+let on_save = move |_: &UiEvent| {
+    validate();
+    save();
+};
+let save_button: NodeId = view! {
+    EuvButton {
+        label: "Save".to_string()
+        tokens: theme_tokens
+        on_click: on_save
     }
-"#);
+};
 ```
 
-- **Never open the raw string with `<`.** The stray `<` lands in the generated CSS
-  and the parser bails, killing *every* rule after the injection point —
-  including rules that previously worked.
-- **`html body` prefix raises specificity** so the override beats the upstream
-  class.
-- **Keep padding when restyling a card** — only change the border and radius, or
-  the content ends up flush against the edge.
-- **Relative selectors need the structured path.** The legacy runtime CSS
-  parser only recognises colon-leading nested rules, so a nested rule that
-  starts with a combinator (`>`, `+`, `~`) is now emitted structurally by the
-  `class!` macro instead of being parsed back. Lock a deep target with
-  `:nth-child()` or `html body …` so the rule survives either path.
+## 2. Buttons
 
-A sidebar's dashed child border should sit flush with each level's first
-character, so zero out the group padding and indent only the children container:
+`EuvButton` props: `label: String`, `tokens: ThemeTokens`, optional `variant`, `size`, `disabled`, `fill`, `style: Option<Style>`, and `on_click`.
 
-```css
-html body .c_nav_items_scroll .c_euv_sidebar_group { padding-left: 0 !important; }
-html body .c_nav_items_scroll .c_euv_sidebar_children {
-    margin-left: 20px !important;
-    width: calc(100% - 20px) !important;
+- Variants: `Primary` (default), `Secondary`, `Destructive`, `Outline`, `Ghost`, `Link`.
+- Sizes: `Small`, `Default` (default), `Large`, `Icon`.
+- Heights: 30, 36, 44, 36 px respectively.
+- Fluent helpers: `primary` is the default; `secondary()`, `destructive()`, `outline()`, `ghost()`, `link()`, `small()`, `large()`, `icon()`, `disabled(bool)`, `fill(bool)`.
+
+```rust
+let button: NodeId = view! {
+    EuvButton {
+        label: "Continue".to_string()
+        tokens: theme_tokens
+        outline()
+        small()
+        on_click: on_continue
+    }
+};
+```
+
+Only the six variants and four sizes listed above exist in this baseline.
+
+Evidence: `ui/src/component/button/struct.rs:3-41`, `ui/src/component/button/enum.rs:1-31`, `ui/src/component/button/impl.rs:15-198,295-355`.
+
+## 3. Cards, headers, and pages
+
+### `EuvCard`
+
+Props: `title: String`, `subtitle`, `tokens`, `children: Vec<NodeId>`, `style: Option<Style>`. Fluent helpers: `subtitle(...)`, `child(node)`. Empty title/subtitle values do not create empty header nodes. There is no heading-level prop; use `EuvHeader` or an explicit accessible text node when a different heading level is required.
+
+```rust
+let card: NodeId = view! {
+    EuvCard {
+        title: "Account".to_string()
+        subtitle: "Profile and security".to_string()
+        tokens: theme_tokens
+        style: Some(card_style)
+        column {
+            style: form_column_style
+            { field_node }
+        }
+    }
+};
+```
+
+### `EuvHeader`
+
+Props: `title`, `subtitle`, `tokens`. It renders a level-1 heading with the page title treatment.
+
+### `EuvPage`
+
+Props: `title`, `subtitle`, `tokens`, optional `style`, and `sections: Vec<NodeId>`. Fluent helpers: `section(node)` and `style(...)`. It composes `EuvHeader` with a 16 px vertical section gap.
+
+```rust
+let page: NodeId = view! {
+    EuvPage {
+        title: "Settings".to_string()
+        subtitle: "Appearance and runtime".to_string()
+        tokens: theme_tokens
+        { section_node }
+    }
+};
+```
+
+### `EuvActionRow` and `EuvStatGrid`
+
+- `EuvActionRow` accepts pre-mounted children, wraps them, and gives auto-sized controls equal flex basis. Fluent helper: `child(node)`.
+- `EuvStatGrid` accepts pre-mounted `EuvStatCard` nodes and reacts to `Breakpoint`: 1 column Compact, up to 2 Medium, up to 3 Expanded. Fluent helper: `card(node)`.
+
+Evidence: `ui/src/component/card/struct.rs:3-48`, `ui/src/component/card/impl.rs:38-200`, `ui/src/component/layout/struct.rs:169-203`, `ui/src/component/layout/impl.rs:3950-4265`.
+
+## 4. Forms
+
+### Input and field
+
+`EuvInput` props:
+
+- `value: Signal<String>`
+- `placeholder: String`
+- `password`, `disabled`, `borderless`
+- `tokens: ThemeTokens`
+
+Its prop surface is limited to the fields listed above; keep validation metadata and callbacks in the owning form logic. Editing updates the bound signal through the framework change event.
+
+`EuvField` props: `label`, `error: String`, `control: NodeId`, `tokens`. Fluent helper: `error(...)`. Mount the control first, then wrap it:
+
+```rust
+let name_signal: Signal<String> = Signal::new(String::new());
+let input: NodeId = view! {
+    EuvInput {
+        value: name_signal
+        placeholder: "Name".to_string()
+        tokens: theme_tokens
+    }
+};
+let field: NodeId = view! {
+    EuvField {
+        label: "Name".to_string()
+        control: input
+        tokens: theme_tokens
+        error: validation_error
+    }
+};
+```
+
+### Other verified form components
+
+| Component | Required / notable props |
+|---|---|
+| `EuvSwitch` | `checked: Signal<bool>`, `label`, `tokens` |
+| `EuvCheckbox` | `checked: Signal<bool>`, `label`, `tokens` |
+| `EuvSegmented` | `options: Vec<String>`, `selected: Signal<usize>`, `tokens` |
+| `EuvLabel` | `text`, `required`, `tokens` |
+| `EuvForm` | `fields: Vec<NodeId>`, `tokens` |
+| `EuvTextarea` | `value: Signal<String>`, `placeholder`, `tokens`, optional `style` |
+| `EuvNumberInput` | `value: Signal<i64>`, `tokens`, optional `min`/`max`/`step` |
+| `EuvRadioGroup` | `options`, `selected: Signal<usize>`, `tokens` |
+| `EuvSlider` | `value: Signal<f32>`, `min`, `max`, `tokens` |
+| `EuvSelect` | `options`, `selected: Signal<usize>`, `open: Signal<bool>`, `tokens` |
+| `EuvRating` | `value: Signal<usize>`, `max_stars`, `tokens` |
+| `EuvColorPicker` | `value: Signal<Color>`, `tokens`, optional `presets` |
+| `EuvTimePicker` | `value: Signal<(u8, u8)>`, `tokens` |
+| `EuvTagInput` | `tags: Signal<Vec<String>>`, `tokens`, optional `placeholder` |
+| `EuvInputGroup` | `value: Signal<String>`, `tokens`, optional `prefix`/`placeholder`/`suffix` |
+| `EuvCombobox` | `options`, `selected: Signal<usize>`, `open: Signal<bool>`, `tokens`, optional `query`/`placeholder` |
+| `EuvNativeSelect` | `options`, `selected: Signal<usize>`, `tokens` |
+| `EuvDatePicker` | `month_label`, `selected_day: Signal<u32>`, `open: Signal<bool>`, `tokens` |
+
+Evidence: `ui/src/component/form/struct.rs:3-85`, `ui/src/component/form_extra/struct.rs:3-167`, `ui/src/component/shadcn_complete/struct.rs:28-158`, `example/src/pages/forms/fn.rs:13-59,93-110`.
+
+## 5. Display and data components
+
+| Component | Required / notable props |
+|---|---|
+| `EuvBadge` | `label`, `tone: EuvTone`, `tokens` |
+| `EuvTag` | `label`, `tone: EuvTone`, `tokens` |
+| `EuvAlert` | `title`, `description`, `tone`, `tokens`, optional `style` |
+| `EuvProgress` | `value: f32` in `[0,1]`, `tokens`, optional `style` |
+| `EuvAvatar` | `initials`, `size`, `tokens` |
+| `EuvIcon` | `symbol`, `size`, optional `style`, optional `icon: EuvIconName` |
+| `EuvKbd` | `key`, `tokens` |
+| `EuvTypography` | `text`, `variant: EuvTypographyVariant`, `tokens` |
+| `EuvEmpty` | `title`, `description`, `tokens` |
+| `EuvSkeleton` | `tokens`, optional `style` |
+| `EuvSpinner` | `size`, `tokens` |
+| `EuvTimeline` | `items: Vec<EuvTimelineItem>`, `tokens` |
+| `EuvList` | `items: Vec<String>`, `tokens` |
+| `EuvTree` | `roots: Vec<EuvTreeNode>`, `tokens`, optional `selected` |
+| `EuvTable` | `headers`, `rows`, `tokens`, optional `style` |
+| `EuvVirtualList` | `total_items`, `item_height`, `scroll_y: Signal<f32>`, `tokens` |
+
+`EuvTone` variants are `Neutral`, `Primary`, `Success`, `Warning`, and `Destructive`.
+
+Evidence: `ui/src/component/display/struct.rs:3-111`, `ui/src/component/display/enum.rs:1-15`, `ui/src/component/data_display/struct.rs:3-159`.
+
+## 6. Navigation, shell, and site components
+
+| Component | Required / notable props |
+|---|---|
+| `EuvNavItem` | `path`, `label`, optional `section` |
+| `EuvSidebarNav` | `items: Vec<EuvNavItem>`, `active_route: Signal<String>`, `tokens` |
+| `EuvBottomNav` | `items`, `active_route`, `tokens` |
+| `EuvTabs` | `labels`, `active: Signal<usize>`, `tokens` |
+| `EuvNavbar` | `brand`, `actions: Vec<NodeId>`, `tokens` |
+| `EuvBreadcrumb` | `segments`, `tokens`, optional `active` |
+| `EuvPagination` | `current: Signal<usize>`, `total_pages`, `tokens` |
+| `EuvSteps` | `labels`, `active: Signal<usize>`, `tokens` |
+| `EuvAccordion` | `items: Vec<EuvAccordionItem>`, `open_index: Signal<Option<usize>>`, `tokens` |
+| `EuvToc` | `headings`, `active: Signal<usize>`, `tokens` |
+| `EuvDocToc` | `items: Vec<EuvDocTocItem>`, `active_slug`, `tokens`, optional `title`/`on_select` |
+| `EuvDocPager` | `prev`/`next: Option<EuvDocPagerLink>`, `active_route`, `tokens` |
+| `EuvDocSectionNav` | `groups: Vec<EuvDocSectionGroup>`, `active_route`, `tokens` |
+| `EuvPageContainer` | `children`, `tokens`, optional `style` |
+| `EuvPanel` | `title`, `children`, `tokens` |
+| `EuvGrid` | `children`, optional `style` |
+| `EuvScrollArea` | `children`, `tokens`, optional `style` |
+| `EuvSplitter` | `ratio_percent`, `primary`, `secondary`, `tokens` |
+| `EuvButtonGroup` | `children`, `tokens`, optional `wrap_fill` |
+
+`EuvAppShell` required props are `brand`, `sidebar: NodeId`, `main_content: NodeId`, and `tokens`. Important optional signals/nodes include `route` (the `route_signal` field), `top_bar_actions`, `mobile_header_actions`, `bottom_nav`, `breadcrumb`, `theme`, `page_padding`, `drawer_open`, `layout_mode`, `swipe_routes`, `swipe_routes_enabled`, and chrome auto-hide controls.
+
+Evidence: `ui/src/component/navigation/struct.rs:3-52`, `ui/src/component/nav_extra/struct.rs:3-78`, `ui/src/component/doc_kit/struct.rs:3-120`, `ui/src/component/surface/struct.rs:3-139`, `ui/src/component/layout/struct.rs:3-111`.
+
+## 7. Overlays
+
+| Component | Props |
+|---|---|
+| `EuvModal` | `open: Signal<bool>`, `title`, `body: NodeId`, `tokens` |
+| `EuvDrawer` | `open`, `title`, `body`, `tokens` |
+| `EuvSheet` | `open`, `title`, `body`, `tokens` |
+| `EuvPopover` | `open`, `trigger: NodeId`, `content: NodeId`, `tokens` |
+| `EuvTooltip` | `text`, `trigger`, `tokens`, optional `always_visible` |
+| `EuvDropdown` | `label`, `items`, `tokens`, optional controlled `open` and `last_selected` |
+| `EuvToast` | `visible: Signal<bool>`, `message`, `tone`, `tokens` |
+| `EuvNotification` | `visible`, `title`, `message`, `tone`, `tokens` |
+| `EuvLoading` | `active: Signal<bool>`, `label`, `tokens` |
+| `EuvAlertDialog` | `open`, `title`, `confirmed: Signal<bool>`, `tokens`, optional copy |
+| `EuvCommand` | `items`, `selected: Signal<Option<usize>>`, `tokens`, optional `query`/`placeholder`/`frameless` |
+
+Mount the body once:
+
+```rust
+let body: NodeId = view! { text { "Changes are saved locally." } };
+let modal: NodeId = view! {
+    EuvModal {
+        open: open_signal
+        title: "Saved".to_string()
+        body: body
+        tokens: theme_tokens
+    }
+};
+```
+
+`EuvModal` and `EuvDrawer` keep their subtrees mounted and toggle `Display` / pointer events internally. Do not wrap their children in a reactive conditional that destroys and recreates the body on every toggle.
+
+Evidence: `ui/src/component/overlay/struct.rs:3-33`, `ui/src/component/overlay/impl.rs:16-122`, `ui/src/component/overlay_extra/struct.rs:3-155`, `ui/src/component/overlay_extra/impl.rs:16-130`, `ui/src/component/shadcn_extra/struct.rs:3-97`.
+
+## 8. New showcase page and route
+
+At this baseline, `example/src/pages/mod.rs` declares 25 page modules while `SHOWCASE_ROUTES` has 23 registered routes. A page directory is not automatically a route.
+
+### 8.1 Page module
+
+Create `example/src/pages/demo/mod.rs`:
+
+```rust
+mod r#fn;
+
+pub use r#fn::*;
+
+use super::*;
+```
+
+Create `example/src/pages/demo/fn.rs`:
+
+```rust
+use super::*;
+
+pub(crate) fn mount_demo_page(state: &ShowcaseState, theme_tokens: ThemeTokens) -> NodeId {
+    let route: Signal<String> = state.get_route();
+    let on_open_forms = move |_: &UiEvent| {
+        let _: bool = route.set_if_changed(ROUTE_FORMS.to_string());
+    };
+    let action: NodeId = view! {
+        EuvButton {
+            label: "Open forms".to_string()
+            tokens: theme_tokens
+            on_click: on_open_forms
+        }
+    };
+    view! {
+        EuvPage {
+            title: "Demo".to_string()
+            subtitle: "A source-backed page recipe".to_string()
+            tokens: theme_tokens
+            EuvCard {
+                title: "Actions".to_string()
+                tokens: theme_tokens
+                EuvActionRow {
+                    { action }
+                }
+            }
+        }
+    }
 }
 ```
 
-When a site omits the locale row, the sidebar's first group title shifts up by
-exactly that row's height and misaligns with the main heading; restore it with
-`padding-top` on `c_nav_items_scroll`.
+### 8.2 Register once
 
-Shields.io badges blow up to full width inside `euv_markdown`; constrain them:
+1. Add `mod demo;` to `example/src/pages/mod.rs`.
+2. Add a `ROUTE_DEMO` path constant to `example/src/state/const.rs`.
+3. Add one `ShowcaseRouteSpec` to `SHOWCASE_ROUTES` and update its array length.
+4. Keep `mount: mount_demo_page`; no separate match arm or navigation list is needed.
 
-```css
-.md-body img { max-width: 100%; height: auto; display: inline-block; }
+```rust
+ShowcaseRouteSpec {
+    path: ROUTE_DEMO,
+    label: "Demo",
+    title: "Demo",
+    section: NAV_SEC_COMPONENTS,
+    tag: "DM",
+    summary: "Demonstrates the current page recipe",
+    mount: mount_demo_page,
+}
 ```
+
+`ensure_showcase_routes_registered()` calls `router.route_component(...)` for every spec. `mount_route_by_name()` finds the spec's mount function. Sidebar items, command-palette entries, and breadcrumbs are derived from the same table.
+
+Evidence: `example/src/pages/mod.rs:1-35`, `example/src/pages/overview/mod.rs:1-8`, `example/src/pages/shell/struct.rs:38-62`, `example/src/pages/shell/const.rs:74-282`, `example/src/pages/shell/fn.rs:3-22,469-506`, `example/src/state/impl.rs:3717-3731`.
+
+## 9. Landing / hero page
+
+`ROUTE_OVERVIEW` is `/`. `mount_overview_page` is the current hero example: `EuvPage` contains a hero region with brand image, badges, headline, description, `EuvActionRow`, KPI strip, directory cards, and highlight cards. Follow that composition; do not introduce a separate hero component or assume another route is the landing page.
+
+Evidence: `example/src/state/const.rs:1-2`, `example/src/pages/overview/fn.rs:296,505-634`.
+
+## 10. Validation status
+
+Component names and props above were checked against the pinned source. The exact `view!` examples were compiled in a scratch harness against this baseline; platform runtime behavior still requires device verification.

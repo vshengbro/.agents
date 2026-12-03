@@ -1,14 +1,19 @@
-# hyperlane-cli complete pub API
+# hyperlane-cli public API
 
-Source: `cli/src/` — auto-extracted from `pub` declarations.
+> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
 
-**Note**: `hyperlane-cli` provides six subcommands — `watch / new / template /
-fmt / help / version` — plus the `-h`/`--help` and `-v`/`--version` flags.
-`bump / sync / publish` come from the external `crate-cli`. The `fmt`
-sub-command (added in `9e5b0fc`) is the `hyperlane fmt` entry point: it takes
-`--check` and `--path <PATH>`, and it delegates to `crate_cli::execute_unified_fmt`
-before applying Hyperlane attribute normalization. See
-[SKILL.md](../SKILL.md) §Mandatory Standards item 4.
+Source: `cli/src/`.
+
+The CLI has **four subcommands** — `watch`, `new`, `template`, `fmt` — plus `-h`/`--help` and `-v`/`--version` flags. `bump`, `sync`, and `publish` come from the external `crate-cli`.
+
+`fmt` accepts `--check` and `--path <PATH>`. Its exact order is:
+
+1. `crate_cli::execute_unified_fmt` (text files, derives, and `cargo fmt`).
+2. Workspace `cargo fmt` for manifest/workspace targets.
+3. Hyperlane attribute normalization.
+4. Only when not checking and attributes changed, workspace `cargo fmt` again.
+
+See [SKILL.md](../SKILL.md) §Formatting workflow.
 
 ### `command::enum`
 

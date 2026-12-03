@@ -1,8 +1,6 @@
-# euv-core full pub API
-
-Source: `core/src/` at `origin/master` (`aac1c450d6e8317c50c01dd6225dea7a29265495`, version 0.39.1), extracted from
-`pub` declarations in the committed tree.
-Re-verified against `origin/master` (`6ccb8599`, euv 0.43.0) on 2026-11-27: every declared API name below still resolves in that tree.
+Source: `core/src/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Curated public-API inventory, not an exhaustive rustdoc dump. Names were checked
+in source; cfg-gated signatures and runtime behavior require compiler/device verification.
 
 `euv-core` is re-exported at the `euv` crate root (`pub use {euv_core::*,
 euv_macros::*}` in `src/lib.rs`), so every item below is reachable as
@@ -12,12 +10,77 @@ euv_macros::*}` in `src/lib.rs`), so every item below is reachable as
 Top-level modules: `app`, `dynamic`, `font`, `game`, `layout`, `media`,
 `platform`, `reactive`, `render`, `scene`, `style`, `system`, `window`.
 
-There is no `fetch` module any more: network access is not part of the core
-runtime, and the wasm-only `web-sys` surface is limited to the platform,
-render and font backends.
+There is no standalone `fetch` module. Hyperlane v1 adds public HTTP transport
+and update-engine APIs under `dynamic`; the wasm-only `web-sys` surface is used
+by platform, render and font backends.
+
+
+
+## Scene construction and ownership
+
+### Hyperlane v1 dynamic OTA (`dynamic::{contract,crypto,engine,manifest,state}`)
+
+`DeliveryChannelMode::{WasmComponent, DeclarativeData}` shares the same signed
+manifest, pinning, negotiation, cache and rollback contract. Constants in
+`manifest/const.rs`: schema/event/protocol/host ABI are all `1`; default tracks
+are `DEFAULT_TRACK_WASM_V1 = "abi-v1-wasm"` and
+`DEFAULT_TRACK_DATA_V1 = "abi-v1-data"`.
+
+Representative public API:
+
+- `manifest`: `ReleaseManifest`, `BlobArtifact`, `RouteManifest`,
+  `ArtifactKind::{WasmComponent, DeclarativeSpec, AssetBundle}`,
+  `DeliveryChannelMode`, `DynamicReleaseError`, `is_valid_sha256_hex`,
+  `sha256_bytes` / `sha256_hex`, `constant_time_eq`, `default_track_for`.
+- `contract` / `crypto`: typed component contracts, ABI checks and manifest
+  signature/key helpers; inspect `core/src/dynamic/{contract,crypto}/` for the
+  full cfg-sensitive surface.
+- `engine`: `UpdateClientConfig`, `DynamicReleaseRuntime`,
+  `HttpReleaseTransport`, `ReleaseTransport`, `CandidateMailbox`,
+  `HotUpdateProxyConfig`, `HotUpdateLiveStatus`.
+- `state`: `BusinessStateStore` and persistent active/previous release state.
+
+Minimal CLI path: `euv update init`, `keygen`, `build`, `stage`, `publish`,
+`verify`, then `euv update serve`; clients use `euv dev --hot-ota` or
+`--watch-ota`. See [CLI API](api-cli.md) for all 14 subcommands. Transport proxy,
+SSE, offline cache and real-device activation were not exercised in this doc sync.
+
+### Reactive state and event bus
+
+`reactive::{event_bus,state}` are re-exported by `reactive/mod.rs`.
+`Signal<T>` exposes `set` / `set_if_changed` (not `update`);
+`LocalState<T>` and `GlobalState<T>` also expose `set` / `set_if_changed`.
+`CustomEvent` + `EventBus` support typed `emit!` / `on!` macros. Use
+`get_untracked()` in event handlers to avoid accidental subscriptions.
+
+### Rendering modules and shader precompilation
+
+`render/mod.rs` additionally exports `adaptive`, `fallback`, `ring`,
+`telemetry`, and `terminal`. `ShaderProgramId` has exactly four programs:
+`UiUber`, `BackdropBlur`, `Engine3dPbr`, `FluidOceanOptical`.
+`precompile_shaders(backend: GraphicsBackend) -> ShaderPrecompileReport` is
+synchronous; `precompile_shaders_async(backend: GraphicsBackend)` schedules
+background compilation. `ShaderCompileState` distinguishes pending, compiling,
+hardware-compiled, binary-archive-loaded, fallback-validated and failed states.
+`RoutePrewarmer` uses `PrewarmWorkKind::PipelineWarmup`; process-wide PSO caches
+and Apple `MTLBinaryArchive` support reuse. See [Rendering](render.md).
+
+### Scene and 3D corrections
+
+`NodeInitPatch` is public in `scene/dsl/view_runtime/struct.rs`; `CanvasCaching`
+is public in `scene/kind/enum.rs`. The 3D AABB type is `AxisAlignedBox3D`
+(`game/engine3d/math/struct.rs`), with `intersects_bounds`, `world_bounds`, and
+`transform_bounds`.
+
+### Platform targets
+
+`PlatformKind::all_targets()` returns seven targets;
+`all_supported_targets() -> [Self; 13]` returns Web, Android, iOS, iPadOS, macOS,
+Windows, Linux, HarmonyOS, Wearable, MiniApp, QuickApp, Terminal and TerminalCli.
+Headless is an additional test backend. See [Platform](platform.md).
 
 ### app
-- (mod) pub use {router::*, runner::*, service::*};
+- (mod) pub use {accounting::*, gesture::*, prewarm::*, router::*, runner::*, service::*, telemetry::*};
 
 ### app::router
 - (const) pub const DEFAULT_ROUTE_PATH: &str = "/";
@@ -145,8 +208,8 @@ render and font backends.
 - (impl) pub fn routes_signal(&self) -> Signal<u64> {
 - (impl) pub fn telemetry(&self) -> Signal<DynamicTelemetry> {
 - (impl) pub fn last_action(&self) -> Signal<Option<DynamicActionEvent>> {
-- (impl) pub fn mount_component_or_fallback(&self, id: &str, fallback: &DynamicBuilderFn) -> NodeId {
-- (impl) pub fn mount_page_or_fallback(&self, route: &str, fallback: &DynamicBuilderFn) -> NodeId {
+- (impl) pub fn mount_component_or_fallback(&self, id: &str, fallback: &DynamicSlotFallback) -> NodeId {
+- (impl) pub fn mount_page_or_fallback(&self, route: &str, fallback: &DynamicSlotFallback) -> NodeId {
 - (mod) pub use {r#const::*, r#enum::*, r#fn::*, r#struct::*, r#type::*};
 - (struct) pub struct DynamicStyleSpec {
 - (struct) pub struct DynamicNodeSpec {
@@ -158,13 +221,11 @@ render and font backends.
 - (struct) pub struct DynamicUpdateHub {
 - (struct) pub struct DynamicComponentSlot {
 - (struct) pub struct DynamicPageSlot {
-- (struct) pub struct DynamicPageOutlet {
-- (type) pub type DynamicBuilderFn = Rc<dyn Fn() -> NodeId>;
-- (type) pub type DynamicRouteFallbackFn = Rc<dyn Fn(&str) -> NodeId>;
-- (type) pub type DynamicActionCallback = Rc<RefCell<dyn FnMut(&DynamicActionEvent)>>;
+- (struct) pub struct DynamicPageOutlet;
+- (type) pub type DynamicSlotFallback = Rc<dyn Fn() -> NodeId>;
 
 ### dynamic
-- (mod) pub use {hub::*, wasm::*};
+- (mod) pub use {contract::*, crypto::*, engine::*, hub::*, manifest::*, state::*, wasm::*};
 
 ### dynamic::wasm
 - (const) pub const WASM_BINARY_MAGIC: &[u8] = &[0x00, 0x61, 0x73, 0x6D];
@@ -296,7 +357,7 @@ render and font backends.
 - (fn) pub fn is_wide_unicode(ch: char) -> bool {
 - (fn) pub fn rasterize_unicode_deterministic(key: GlyphKey) -> RasterizedGlyph {
 - (fn) pub fn probe_system_font() -> SystemFontInfo {
-- (fn) pub fn register_external_glyph_rasterizer(rasterizer: ExternalGlyphRasterizer) {
+- (fn) pub fn register_external_glyph_rasterizer(rasterizer: fn(GlyphKey) -> Option<RasterizedGlyph>) {
 - (fn) pub fn rasterize_native_glyph(key: GlyphKey) -> Option<RasterizedGlyph> {
 - (impl) pub fn system() -> Self {
 - (impl) pub fn deterministic() -> Self {
@@ -305,7 +366,6 @@ render and font backends.
 - (struct) pub struct NativeSystemFont {
 - (struct) pub struct PackedGlyphAtlas {
 - (trait) pub trait SystemFontProvider {
-- (type) pub type ExternalGlyphRasterizer = fn(GlyphKey) -> Option<RasterizedGlyph>;
 
 ### game::audio
 - (enum) pub enum SoundCue {
@@ -347,8 +407,8 @@ render and font backends.
 - (impl) pub fn static_body(restitution: f32) -> Self {
 - (impl) pub fn kinematic() -> Self {
 - (impl) pub fn circle(radius: f32, layer: u32, mask: u32, is_trigger: bool) -> Self {
-- (impl) pub fn aabb(width: f32, height: f32, layer: u32, mask: u32, is_trigger: bool) -> Self {
-- (impl) pub fn world_aabb(&self, center: Point) -> Rect {
+- (impl) pub fn axis_aligned_box(width: f32, height: f32, layer: u32, mask: u32, is_trigger: bool) -> Self {
+- (impl) pub fn world_bounds(&self, center: Point) -> Rect {
 - (impl) pub fn body_component(&self) -> Option<RigidBody2D> {
 - (impl) pub fn collider_component(&self) -> Option<Collider2D> {
 - (impl) pub fn sprite_component(&self) -> Option<Sprite2D> {
@@ -436,7 +496,7 @@ render and font backends.
 - (impl) pub fn safe_inv_vec(dir: Vec3) -> Vec3 {
 - (impl) pub fn new(origin: Vec3, direction: Vec3) -> Self {
 - (impl) pub fn from_view_proj(vp: &Mat4) -> Self {
-- (impl) pub fn intersects_aabb(&self, aabb: &Aabb3D) -> bool {
+- (impl) pub fn intersects_bounds(&self, aabb: &AxisAlignedBox3D) -> bool {
 - (impl) pub fn forward(&self) -> Vec3 {
 - (impl) pub fn right(&self) -> Vec3 {
 - (impl) pub fn focal_length_to_fov_deg(focal_length_mm: f32, sensor_height_mm: f32) -> f32 {
@@ -448,7 +508,7 @@ render and font backends.
 - (mod) pub use r#struct::*;
 - (struct) pub struct Vec3 {
 - (struct) pub struct Mat4 {
-- (struct) pub struct Aabb3D {
+- (struct) pub struct AxisAlignedBox3D {
 - (struct) pub struct Ray3D {
 - (struct) pub struct Frustum3D {
 - (struct) pub struct Camera3D {
@@ -504,7 +564,7 @@ render and font backends.
 ### game::engine3d::physics
 - (impl) pub fn dynamic_box(position: Vec3, half_extents: Vec3, mass: f32) -> Self {
 - (impl) pub fn static_box(position: Vec3, half_extents: Vec3) -> Self {
-- (impl) pub fn world_aabb(&self) -> Aabb3D {
+- (impl) pub fn world_bounds(&self) -> AxisAlignedBox3D {
 - (impl) pub fn apply_impulse(&mut self, impulse: Vec3) {
 - (impl) pub fn add_body(&mut self, body: RigidBody3D) -> usize {
 - (impl) pub fn step(&mut self, dt: f32) -> usize {
@@ -541,7 +601,7 @@ render and font backends.
 - (impl) pub fn to_mat4(&self) -> Mat4 {
 - (impl) pub fn transform_point(&self, p: Vec3) -> Vec3 {
 - (impl) pub fn transform_normal(&self, n: Vec3) -> Vec3 {
-- (impl) pub fn transform_aabb(&self, local: Aabb3D) -> Aabb3D {
+- (impl) pub fn transform_bounds(&self, local: AxisAlignedBox3D) -> AxisAlignedBox3D {
 - (impl) pub const fn from_u8(index: u8) -> Self {
 - (impl) pub const fn as_u8(self) -> u8 {
 - (impl) pub fn new(name: &str, mesh_id: usize) -> Self {
@@ -594,7 +654,7 @@ render and font backends.
 - (struct) pub struct ActionMap {
 
 ### game
-- (mod) pub use {
+- (mod) pub use {audio::*, camera::*, clock::*, ecs::*, engine3d::*, fluid::*, input::*, pacing::*, particles::*, physics::*, snapshot::*, surface::*, tilemap::*, viewport::*};
 
 ### game::particles
 - (impl) pub fn with_capacity(capacity: usize) -> Self {
@@ -694,7 +754,7 @@ render and font backends.
 - (mod) pub use {cache::*, engine::*};
 
 ### crate root
-- (lib) pub use {
+- (lib) pub use {app::*, dynamic::*, font::*, game::*, layout::*, media::*, platform::*, reactive::*, render::*, scene::*, style::*, system::*, window::*};
 
 ### media::codec
 - (impl) pub fn detect_media_kind(uri: &str, bytes: &[u8]) -> MediaKind {
@@ -927,7 +987,6 @@ render and font backends.
 - (impl) pub fn with<F, R>(&self, reader: F) -> Option<R> where T: Clone, F: FnOnce(&T) -> R, {
 - (impl) pub fn set(&self, value: T) -> bool {
 - (impl) pub fn set_if_changed(&self, value: T) -> bool where T: PartialEq, {
-- (impl) pub fn update<F>(&self, updater: F) -> bool where T: Clone, F: FnOnce(&mut T), {
 - (impl) pub fn dispose(&self) {
 - (mod) pub use r#struct::*;
 - (struct) pub struct Signal<T> where T: 'static, {
@@ -1013,11 +1072,12 @@ render and font backends.
 - (struct) pub struct NativeGpuDriver {
 
 ### render::hardware
-- (const) pub const WGSL_UI_SHADER: &str = r#" struct Uniforms {
-- (const) pub const MSL_UI_SHADER: &str = r#" #include <metal_stdlib> using namespace metal;
-- (const) pub const GLSL_ES3_UI_VERTEX_SHADER: &str = r#"#version 300 es precision highp float;
-- (const) pub const GLSL_ES3_UI_FRAGMENT_SHADER: &str = r#"#version 300 es precision highp float;
-- (const) pub const HLSL_UI_SHADER: &str = r#" struct PSInput {
+The public shader literals are declared in `core/src/render/hardware/const.rs`; this inventory records their type and source location instead of duplicating the complete WGSL/MSL/GLSL/HLSL bodies.
+- (const) pub const WGSL_UI_SHADER: &str;
+- (const) pub const MSL_UI_SHADER: &str;
+- (const) pub const GLSL_ES3_UI_VERTEX_SHADER: &str;
+- (const) pub const GLSL_ES3_UI_FRAGMENT_SHADER: &str;
+- (const) pub const HLSL_UI_SHADER: &str;
 - (const) pub const MAX_QUADS_PER_BATCH: usize = 4096;
 - (enum) pub enum GpuPrimitiveKind {
 - (impl) pub fn with_backend( backend: GraphicsBackend, width: u32, height: u32, config: RenderConfig, enable_readback: bool, ) -> Self {
@@ -1039,7 +1099,7 @@ render and font backends.
 - (struct) pub struct HybridRenderer {
 
 ### render
-- (mod) pub use {
+- (mod) pub use {adaptive::*, buffer::*, command::*, config::*, fallback::*, gpu::*, hardware::*, hybrid::*, pipeline::*, ring::*, software::*, telemetry::*, terminal::*};
 
 ### render::pipeline
 - (impl) pub fn new(viewport: Size) -> Self {
@@ -1320,7 +1380,7 @@ render and font backends.
 - (struct) pub struct Rect {
 
 ### style
-- (mod) pub use {color::*, layout_prop::*, length::*, paint_prop::*, sheet::*, text_prop::*};
+- (mod) pub use {color::*, effect::*, layout_prop::*, length::*, paint_prop::*, sheet::*, text_prop::*};
 
 ### style::paint_prop
 - (enum) pub enum CursorIcon {
@@ -1421,7 +1481,7 @@ render and font backends.
 - (enum) pub enum IslandPresentationMode {
 - (enum) pub enum HapticStyle {
 - (enum) pub enum BiometricKind {
-- (fn) pub fn register_native_action_bridge(bridge: NativeActionBridge) {
+- (fn) pub fn register_native_action_bridge(bridge: fn(&str, &str, &str) -> bool) {
 - (fn) pub fn dispatch_native_action(kind: &str, arg1: &str, arg2: &str) -> bool {
 - (impl) pub fn progress(&self) -> Option<u8> {
 - (impl) pub fn badge(&self) -> Option<u32> {
@@ -1443,7 +1503,6 @@ render and font backends.
 - (struct) pub struct SystemTrayConfig {
 - (struct) pub struct SharePayload {
 - (struct) pub struct PlatformServiceHub {
-- (type) pub type NativeActionBridge = fn(&str, &str, &str) -> bool;
 
 ### system
 - (mod) pub use {a11y::*, capabilities::*, permissions::*, protocol::*};

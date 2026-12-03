@@ -1,8 +1,8 @@
 # Layout and style
 
-Source: `core/src/layout/`, `core/src/style/` at `origin/master`
-(`aac1c450d6e8317c50c01dd6225dea7a29265495`, version 0.39.1).
-Re-verified against `origin/master` (`6ccb8599`, euv 0.43.0) on 2026-11-27: every declared API name below still resolves in that tree.
+Source: `core/src/layout/`, `core/src/style/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Verification: names/signatures checked against this source tree; runtime behavior requires target/device verification.
+
 
 Layout is a **deterministic Flexbox/Grid engine** implemented in Rust — there
 is no CSS cascade, no selector matching and no style sheet. Every style value
