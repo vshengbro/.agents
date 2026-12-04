@@ -1,6 +1,6 @@
 ---
 name: agents-standards
-description: "Use when creating, updating, or auditing AGENTS.md, .agents skills, or human-facing README boundaries to enforce fixed templates, directory-only skill refs, and AI-free user docs. Excludes runtime coding or source-fact auditing."
+description: "Use when creating, updating, or auditing AGENTS.md, .agents skills, or human-facing READMEs to enforce fixed large-project templates, directory-only skill refs, and AI-free docs. Excludes runtime coding or source-fact auditing."
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 ## Index
 
-§1 Mandatory Rules · §2 Fixed `AGENTS.md` Format · §3 Fixed `SKILL.md` Format · §4 Verification & Delivery
+§1 Mandatory Rules · §2 Fixed `AGENTS.md` Format · §3 Fixed `SKILL.md` Format · §4 Fixed `README.md` Format · §5 Verification & Delivery
 
 ## 1. Mandatory Rules
 
@@ -103,8 +103,34 @@ license: MIT
 - <Deterministic structural, formatting, and delivery checks.>
 ```
 
-## 4. Verification & Delivery
+## 4. Fixed `README.md` Format
+
+All repository root and sub-package `README.md` files MUST follow this large-project open-source format (preserving any build-consumed YAML frontmatter verbatim above `<div align="center">`):
+
+### 4.1 Repository Root `README.md` Section Order
+
+1. **Centered Hero (`<div align="center">`)**: Project logo, `# <Project>`, bold one-line positioning statement, flat-square badges (`Crates.io`, `Docs.rs`, `CI`, `Edition`, `License`), and human-only quick-navigation links, closed with `---`.
+2. **`## Overview`**: Crisp 1-paragraph summary plus optional compact Mermaid architecture diagram.
+3. **`## Features`**: Scannable table or concise bullets of user-facing capabilities (no dense internal symbol walls).
+4. **`## Quick Start`**: Installation command plus a minimal runnable example and verification step.
+5. **`## Workspace Architecture`**: Table(s) linking every sub-package `README.md` with its path and single-line responsibility.
+6. **`## Benchmarks`** *(optional)*: Verified benchmark highlights table linking to the canonical report or CI workflow.
+7. **`## Documentation`**: Human-facing guides, API references, and examples (zero AI governance links).
+8. **`## Contributing`**: Short human-facing PR expectations and format/lint/test commands.
+9. **`## License`** & **`## Contact`**: Workspace `LICENSE` link and maintainer contact.
+
+### 4.2 Sub-Package / Crate `README.md` Section Order
+
+1. **Centered Hero (`<div align="center">`)**: Project logo (`height="120"`), `# <crate-name>`, bold one-line crate role, flat-square badges (`Crates.io`, `Docs.rs`, `CI`, `Edition`, `License`), and `[Workspace Overview](<rel>/README.md) · [API Docs](...)`, closed with `---`.
+2. **`## Overview`**: 1–2 concise sentences stating the crate's scope and workspace role (never copy-paste unrelated plugin boilerplate).
+3. **`## Features`**: 3–6 scannable bullets covering user-facing capabilities and key public modules.
+4. **`## Installation`**: `cargo add <crate>` (or `cargo install <crate>` for CLI binaries).
+5. **`## Usage`**: Minimal, accurate usage snippet or CLI commands.
+6. **`## Verification`**: Crate-scoped format, clippy, and test commands from the workspace root.
+7. **`## License`** & **`## Contact`**: Workspace `LICENSE` link and maintainer contact.
+
+## 5. Verification & Delivery
 
 - **In `~/.agents`**: Run the structural audit, reconcile the skill lock file cleanly (`--check` passes with zero drift), verify pure-English text, and commit + direct-push ONLY reviewed paths to `master` per `~/.agents/skills/git-standards` (never open a PR for `~/.agents`).
-- **In Project Repositories**: Verify zero sub-package `AGENTS.md` files (unless requested), zero `SKILL.md` filenames or external `.agents` script paths in `AGENTS.md` or across skills, zero AI/agent/skill governance mentions in any human-facing `README.md` or user guide, pure-English compliance, and zero diffs under the repository formatter before committing.
+- **In Project Repositories**: Verify zero sub-package `AGENTS.md` files (unless requested), zero `SKILL.md` filenames or external `.agents` script paths in `AGENTS.md` or across skills, strict root/sub-package `README.md` section compliance with zero AI/agent/skill governance mentions, pure-English compliance, and zero diffs under the repository formatter before committing.
 - **Source-Fact Synchronization**: When auditing factual claims against source repositories, combine this standard with `~/.agents/skills/agent-skills-source-sync`.

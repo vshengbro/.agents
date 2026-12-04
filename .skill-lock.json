@@ -14,8 +14,8 @@
       "sourceType": "local",
       "skillPath": "skills/agents-standards/SKILL.md",
       "installedAt": "2026-12-04T00:45:48.590Z",
-      "updatedAt": "2026-12-04T00:55:29.099Z",
-      "skillFolderHash": "79f7d97e8a8d631dd39c5f46288e3db9213a9f44"
+      "updatedAt": "2026-12-04T00:58:39.587Z",
+      "skillFolderHash": "c4c4f58163c61f3beb5749c7c3b209a06840c065"
     },
     "android-native-dev": {
       "source": "MiniMax-AI/skills",
