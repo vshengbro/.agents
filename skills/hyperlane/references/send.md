@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 
 > [!warning]
@@ -20,13 +20,13 @@
 > - `stream.try_send_list` 和 `stream.send_list`: 按顺序批量发送字节片段，适用于 WebSocket 帧列表等场景。
 > - `stream.try_flush` 和 `stream.flush`: 刷新网络缓冲区。
 
-## 发送完整 HTTP 响应
+## 发送原始字节（通常是完整 HTTP 响应）
 
 ### try_send 方法
 
 > [!tip]
 >
-> 发送完整的 HTTP 响应，发送后 TCP 连接保留。返回 Result 类型，可以进行错误处理。
+> 发送调用者提供的字节；示例先调用 `Response::build()`，因此发送的是完整 HTTP 响应。返回 `Result`，可进行错误处理。是否保留连接由后续 keep-alive 判定。
 
 ```rust
 let data: Vec<u8> = ctx
@@ -46,7 +46,7 @@ if stream.try_send(data).await.is_err() {
 
 > [!tip]
 >
-> 发送完整的 HTTP 响应，发送后 TCP 连接保留。失败时会 panic。
+> 发送调用者提供的字节，失败时 panic。示例发送的是完整 HTTP 响应；是否保留连接由后续 keep-alive 判定。
 
 ```rust
 let data: Vec<u8> = ctx
@@ -157,7 +157,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 > [!tip]
 >
-> 自动在函数执行后发送响应。无参形式首次失败后会尝试发送一个 NUL 字节，第二次失败才 panic；带参数形式直接发送表达式。
+> 自动在函数执行后发送响应。无参形式调用 `ctx.try_send_response(stream).await.unwrap()`，第一次发送失败即 panic；带参数形式直接发送表达式。
 
 ```rust
 use hyperlane::*;

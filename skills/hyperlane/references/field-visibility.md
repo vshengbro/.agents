@@ -1,12 +1,12 @@
 # Public-field narrowing and the `protocol/` layout
 
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-## Why public structs keep fields crate-internal
+## Why many public structs keep fields crate-internal
 
 A `pub` field on a `pub` struct is published API. Consumers could bypass invariants by writing `response.status_code` directly, and renaming the field would become a breaking change.
 
-The current pattern is:
+The common pattern is:
 
 ```rust
 pub struct Response {
@@ -23,7 +23,7 @@ Exceptions are deliberate. `hyperlane-cli`'s binary-facing `Args` keeps public f
 
 | half | modules | visibility |
 |---|---|---|
-| public | `config`, `context`, `error`, `hook`, `route`, `server` | re-exported at crate root |
+| root-exported | `config`, `context`, `error`, `hook`, `route`, `server` | private modules; items re-exported at crate root |
 | internal | `listener`, `protocol`, `tls` | `pub(crate)` |
 
 `protocol/` has **eight modules plus Linux-only `uring`**:
@@ -42,7 +42,7 @@ Exceptions are deliberate. `hyperlane-cli`'s binary-facing `Args` keeps public f
 
 The `protocol/` modules are exactly the eight modules plus Linux-only `uring` listed above.
 
-`INLINE_FUTURE_WORDS` is **96** machine words. `SMALL_STATIC_ROUTE_LIMIT` is 8. `inline` owns `InlineHookGuard`, `CompiledPipeline`, and the compiled route maps.
+`INLINE_FUTURE_WORDS` is **96** machine words. `SMALL_STATIC_ROUTE_LIMIT` is 8, `MAX_STACK_ROUTE_SEGS` is 16, and `SMALL_TRIE_STATIC_LIMIT` is 4. `inline` owns `InlineHookGuard`, `RouteTrie`, `InlineRequestFuture`, `CompiledPipeline`, and the compiled route tables.
 
 ## Verification rule
 

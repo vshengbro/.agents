@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 
 > [!tip]
@@ -38,4 +38,4 @@ async fn main() -> Result<(), Box<ServerError>> {
 
 > [!tip]
 >
-> 如果需要在异步中使用 `Context` 请使用 `Context` 中的 `clone` 方法，原因是框架内 `Context` 分配在堆上，请求完成后会回收堆上内存，不保证线程安全（例如并发更新 `Context` 上的数据），如果需要安全操作请使用上述方法。
+> `Context` 实现 `Clone`；请求结束后框架会回收并重置上下文。需要跨请求生命周期保留数据时，请克隆所需值或存入独立的 `Arc`/同步容器，不要持有指向被回收 `Context` 的引用或裸指针。

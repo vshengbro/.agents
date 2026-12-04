@@ -1,12 +1,8 @@
 # hyperlane-core public API and internal index
 
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-Source: `core/src/`. Public items are re-exported by `hyperlane-core::*` and then `hyperlane::*`. Internal entries below are `pub(crate)` and are not consumer API.
-
-## Public modules
-
-The public half is `config`, `context`, `error`, `hook`, `route`, and `server`. The internal half is `listener`, `protocol`, and `tls`.
+Source: `core/src/`. Public items are re-exported by `hyperlane-core::*` and then `hyperlane::*`. The `config`, `context`, `error`, `hook`, `route`, and `server` modules are private implementation modules whose public items are glob-re-exported at the crate root; they are not public module paths. `listener`, `protocol`, and `tls` are `pub(crate)`.
 
 ### `config`
 
@@ -23,7 +19,14 @@ impl ServerProtocol {
 }
 ```
 
-`ServerConfig` and `TlsConfig` expose generated accessors for their fields.
+`ServerConfig` and `TlsConfig` expose generated accessors for their fields:
+
+```text
+TlsConfig: certificate_path / private_key_path
+ServerConfig: address / nodelay / ttl / protocol / tls
+```
+
+Each field has `get_*`; mutable fields also have `get_mut_*` and `set_*`. `ServerConfig::new(address, nodelay, ttl)` skips `protocol` and `tls`, which default to HTTP/1 and plaintext until set.
 
 ### `context`
 
@@ -31,12 +34,13 @@ impl ServerProtocol {
 pub struct Context
 
 impl Context {
-    pub fn build_response(&mut self) -> ResponseData
+    pub fn build_response(&mut self) -> Vec<u8>
     pub fn build_response_into(&mut self, out: &mut Vec<u8>)
     pub async fn try_send_response(&mut self, stream: &mut Stream) -> Result<(), ResponseError>
     pub fn try_get_route_param<T>(&self, name: T) -> Option<String> where T: AsRef<str>
     pub fn get_route_param<T>(&self, name: T) -> String where T: AsRef<str>
     pub fn get_request_target(&self) -> Option<String>
+    pub fn try_get_attribute_ref<V, K>(&self, key: K) -> Option<&V> where V: AnySendSyncClone, K: AsRef<str>
     pub fn try_get_attribute<V, K>(&self, key: K) -> Option<V> where V: AnySendSyncClone, K: AsRef<str>
     pub fn get_attribute<V, K>(&self, key: K) -> V where V: AnySendSyncClone, K: AsRef<str>
     pub fn set_attribute<K, V>(&mut self, key: K, value: V) -> &mut Self where K: AsRef<str>, V: AnySendSyncClone
@@ -50,7 +54,7 @@ impl Context {
 }
 ```
 
-Generated accessors include `get_request`, `get_mut_request`, `get_response`, `get_mut_response`, route params, and attributes. `get_request_target()` returns the original wire target, including query, before routing/query conversion.
+Generated accessors include `get_request`, `get_mut_request`, `set_request`, `get_response`, `get_mut_response`, `set_response`, `get_route_params`, `get_mut_route_params`, `set_route_params`, `get_attributes`, `get_mut_attributes`, `set_attributes`, and `get_original_target` / `try_get_original_target`. `get_request_target()` returns the original wire target, including query, before routing/query conversion.
 
 `build_response` and `try_send_response` use the recorded original wire HEAD before falling back to the current request method. Explicit raw stream writes are not HEAD-aware.
 
@@ -72,11 +76,15 @@ pub struct ServerControlHook
 pub trait ServerHook: Send + Sync + 'static {
     fn new(stream: &mut Stream, ctx: &mut Context) -> impl Future<Output = Self> + Send;
     fn handle(self, stream: &mut Stream, ctx: &mut Context) -> impl Future<Output = Status> + Send;
+    #[doc(hidden)]
+    fn try_handle_sync(_stream: &mut Stream, _ctx: &mut Context) -> Option<Status> { None }
 }
 
 impl ServerControlHook {
     pub async fn wait(&self)
     pub async fn shutdown(&self)
+    pub fn get_wait_hook(&self) -> &Arc<dyn FutureFn<()>>
+    pub fn get_shutdown_hook(&self) -> &Arc<dyn FutureFn<()>>
 }
 
 impl Hook {
@@ -139,7 +147,16 @@ impl Server {
 
 Registration methods are synchronous. `run().await` performs TLS/DNS/TCP/QUIC setup and returns startup errors; propagate them.
 
-Generated server accessors expose configuration and hook collections where intended; route/middleware registration should go through the methods above.
+Generated server accessors expose configuration and hook collections where intended; route/middleware registration should go through the methods above:
+
+```text
+Server: server_config / request_config / route_matcher / request_error / task_panic
+        / request_middleware / response_middleware
+RouteMatcher: static_route / dynamic_route / regex_route
+RoutePattern: get_0
+```
+
+Mutable collections also expose `get_mut_*` and `set_*`.
 
 ## Current internal layout
 
@@ -150,19 +167,22 @@ Generated server accessors expose configuration and hook collections where inten
 ```text
 pub(crate) const INLINE_FUTURE_WORDS: usize = 96
 pub(crate) const SMALL_STATIC_ROUTE_LIMIT: usize = 8
+pub(crate) const MAX_STACK_ROUTE_SEGS: usize = 16
+pub(crate) const SMALL_TRIE_STATIC_LIMIT: usize = 4
 
 pub(crate) struct InlineHookGuard
-pub(crate) struct InlineHookCall<'a>
+pub(crate) struct RouteTrie
+pub(crate) struct InlineRequestFuture<'a>
 pub(crate) struct CompiledPipeline
 
 impl CompiledPipeline {
     pub(crate) fn from_server(server: &Server) -> Self
     pub(crate) fn resolve_route(&self, params: &mut HashMapXxHash3_64<String, String>, path: &str) -> Option<&CompiledHook>
-    pub(crate) async fn run_request(&self, stream: &mut Stream, ctx: &mut Context, target: Option<String>) -> bool
+    pub(crate) fn run_request<'a>(&'a self, stream: &'a mut Stream, ctx: &'a mut Context, target: Option<String>) -> InlineRequestFuture<'a>
 }
 ```
 
-`run_request` records original HEAD, resets request-local state, runs request middleware, resolves the route, runs the route if matched, runs response middleware, then computes keep-alive. See [process](process.md).
+`run_request` returns a future that resolves to whether the connection should remain open. It records original HEAD, resets request-local state, runs request middleware, resolves the route through compiled static/dynamic/regex tables, runs the route if matched, runs response middleware, then computes keep-alive. See [process](process.md).
 
 ### HTTP/2 and HTTP/3
 

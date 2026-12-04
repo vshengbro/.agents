@@ -1,6 +1,6 @@
 # http-request public API (client)
 
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 Crate name: `http-request` (directory `request/`). Use `http_request::*` directly; the `hyperlane` facade does not expose a public `http_request` module.
 
@@ -65,12 +65,17 @@ Relative targets are resolved against `base_url`; absolute URLs are left unchang
 
 ## `RequestBuilder`
 
-All methods take `&mut self` and return `&mut Self` unless noted.
+Except `new`, `build`, `send`, and `send_async`, the configuration methods below take `&mut self` and return `&mut Self`; `root_cert_pem` wraps that return in `Result`.
 
 ```text
 pub fn new() -> Self
 pub fn get<T: Into<String>>(&mut self, url: T) -> &mut Self
 pub fn post<T: Into<String>>(&mut self, url: T) -> &mut Self
+pub fn put<T: Into<String>>(&mut self, url: T) -> &mut Self
+pub fn delete<T: Into<String>>(&mut self, url: T) -> &mut Self
+pub fn patch<T: Into<String>>(&mut self, url: T) -> &mut Self
+pub fn head<T: Into<String>>(&mut self, url: T) -> &mut Self
+pub fn options<T: Into<String>>(&mut self, url: T) -> &mut Self
 pub fn method(&mut self, method: Method) -> &mut Self
 pub fn url<T: Into<String>>(&mut self, url: T) -> &mut Self
 pub fn query<K, V>(&mut self, key: K, value: V) -> &mut Self where K: AsRef<str>, V: AsRef<str>
@@ -132,7 +137,7 @@ Generated getters include `get_method`, `get_url`, `get_headers`, `get_body`, an
 
 ## `HttpResponse`
 
-Generated getters/setters cover `version`, `status_code`, `reason_phrase`, `headers`, and `body`. Convenience API:
+Generated getters cover `version`, `status_code`, `reason_phrase`, `headers`, and `body`; setters are `set_version`, `set_status_code`, `set_reason_phrase`, `set_headers`, and `set_body`. Convenience API:
 
 ```text
 pub fn from_bytes(response: &[u8]) -> Self
@@ -178,8 +183,8 @@ keep_alive: bool
 
 - `Body`: `empty`, `from_bytes`, `as_slice`, `as_str`, plus generated `get_bytes`.
 - `Proxy`: `http`, `https`, `socks5`, `auth`, plus generated accessors for type/host/port/username/password.
+- `ProxyType`: public proxy-family enum used by `Proxy::get_proxy_type` / `set_proxy_type`.
 - `ProxyTunnelStream` and `SyncProxyTunnelStream`: public transport wrappers; their constructors are crate-internal.
-- `AsyncRequestTrait` and `RequestTrait`: public send traits.
-- `RequestResult = Result<HttpResponse, RequestError>`.
+- `AsyncRequestTrait` and `RequestTrait`: public send traits with an associated `RequestResult`; concrete send methods return `Result<HttpResponse, RequestError>`.
 
 Parser modules and framing helpers are `pub(crate)`; they are not consumer API.

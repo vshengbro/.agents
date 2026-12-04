@@ -1,12 +1,15 @@
 # `euv-ui`: design system, components, hooks and routing
 
-Source: `ui/src/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Source: `ui/src/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
 Names/signatures checked in source; examples were not compiled as standalone crates.
 
 `euv-ui` is a **separate crate** — it is not re-exported by `euv`, so
 `use euv::*` does not bring components in. Add it (`cargo add euv-ui`) and
-`use euv_ui::*`. It depends only on `euv` and `lombok-macros`, ships zero CSS,
-and has 17 `theme-*` features plus `default` (no `theme-custom`).
+`use euv_ui::*`. Its direct dependencies are `euv` and `lombok-macros`; it ships
+no CSS runtime and has 17 `theme-*` features plus an empty `default` feature.
+The features select the compile-time default returned by
+`active_feature_scheme()`; all 17 schemes remain available through
+`ThemeTokens::resolve`.
 
 ## Design schemes and tokens
 
@@ -27,21 +30,24 @@ what a root view reads to pass `tokens` into components.
 
 ## Components
 
-19 child component modules plus the `component` module itself: `button`, `card`,
+20 child source modules under `ui/src/component/`: `button`, `card`,
 `chart`, `data_display`, `display`, `doc_kit`, `form`, `form_extra`, `layout`,
 `markdown`, `media`, `mermaid`, `nav_extra`, `navigation`, `overlay`,
-`overlay_extra`, `shadcn_complete`, `shadcn_extra`, `surface`.
+`overlay_extra`, `shadcn_complete`, `shadcn_extra`, `surface`, `viewport3d`.
 
-Notable components: `EuvEChart`, `EuvMarkdown`, `EuvMermaid`, `EuvDocToc`.
-Root exports also include `brand::*`, `chrome_policy::*` and
-`euv::TextSelectMode`. Public chrome types include `EuvChromeLayoutPolicy`,
-`NavDockOrientation`, `NavDockPlacement`, and `ChromePosture`. Theme APIs
-include `ThemeKey`, `SurfaceRole`, `InteractionRole`, `SurfaceColors`, and
-`ThemePalette::interaction_colors`. See [UI API](api-ui.md).
+Notable components: `EuvEChart`, `EuvMarkdown`, `EuvMermaid`, `EuvDocToc`,
+and `EuvViewport3D`.
+Root re-exports include items from the private `brand` and `chrome_policy`
+source modules, plus `euv::TextSelectMode`. Public chrome types include
+`EuvChromeLayoutPolicy`, `NavDockOrientation`, `NavDockPlacement`, and
+`ChromePosture`. Theme APIs include `ThemeKey`, `SurfaceRole`,
+`InteractionRole`, `SurfaceColors`, and `ThemePalette::interaction_colors`.
+See [UI API](api-ui.md).
 
-Every component is a **builder that implements `Component`** (declare it with
-`#[component]` or hand-write `impl Component`), and mounts through
-`Component::mount(self)`:
+Component descriptors implement `Component` and mount through
+`Component::mount(self)`. Most derive `Props` for named-prop setters;
+`EuvRouterOutlet` is hand-written. Inside `view!`, struct components use named
+attributes:
 
 ```rust
 let cmd: NodeId = Component::mount(

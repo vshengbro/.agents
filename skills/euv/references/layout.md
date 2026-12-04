@@ -1,29 +1,34 @@
 # Layout and style
 
-Source: `core/src/layout/`, `core/src/style/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Source: `core/src/layout/`, `core/src/style/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
 Verification: names/signatures checked against this source tree; runtime behavior requires target/device verification.
 
 
 Layout is a **deterministic Flexbox/Grid engine** implemented in Rust — there
-is no CSS cascade, no selector matching and no style sheet. Every style value
+is no CSS cascade, selector matching, or CSS style sheet. Every style value
 is a typed Rust value; `Style` is a plain builder struct.
 
 ## `Style`
 
-`Style::default()` plus chained setters (all `#[must_use]`, all take `self` by
-value and return `Self`):
-
-`display`, `position`, `row`, `column`, `grid(columns)`, `wrap`, `justify`,
+`Style::default()` plus chained builder setters (all `#[must_use]`, all take `self` by
+value and return `Self`). Common setters include:
+`display`, `position`, `direction`, `row`, `column`, `grid(columns)`, `wrap`, `justify`,
 `align`, `flex_grow`, `flex_shrink`, `width`, `height`, `min_width`,
 `min_height`, `max_width`, `max_height`, `aspect_ratio`, `gap`, `padding`,
 `margin`, `overflow`, `z_index`, `inset`, `background`, `gradient`, `border`,
 `radius`, `shadow`, `focus_ring`, `opacity`, `cursor`, `pointer_events`,
-`color`, `font_size`, `font_weight`, `font_family`, `text_align`,
-`text_overflow`, `stop_scroll_propagation`, `stop_event_propagation`,
-`resolve(breakpoint)`.
+`color`, `font_size`, `font_weight`, `font_family`, `italic`, `text_align`,
+`text_overflow`, `text_select`, `selectable`, `selection_color`,
+`stop_scroll_propagation`, `stop_event_propagation`, `merge_overrides`,
+`with_overrides`.
 
-`resolve(breakpoint)` returns the variant for a `Breakpoint` — the mechanism
-behind responsive styles (`Style::resolve(Breakpoint::Compact)`).
+In-place helpers `mutate_layout`, `mutate_paint`, `mutate_text`, and the
+`set_*_in_place` family take `&mut self`; `layout_ref`, `paint_ref`, and
+`text_ref` borrow the embedded style parts without copying.
+
+`ResponsiveStyle::resolve(breakpoint)` returns the variant for a `Breakpoint` —
+the mechanism behind responsive styles
+(`ResponsiveStyle::default().resolve(Breakpoint::Compact)`).
 
 ## Value types
 
@@ -43,6 +48,7 @@ behind responsive styles (`Style::resolve(Breakpoint::Compact)`).
 | `FontWeight` | `Light`, `Normal`, `Medium`, `SemiBold`, `Bold` |
 | `TextAlign` / `TextOverflow` | `Left`/`Center`/`Right` · `Wrap`/`Clip`/`Ellipsis` |
 | `FontFamily` | `Sans`, `Monospace`, `Serif` |
+| `TextSelectMode` | `None`, `SelectAndCopy`, `All` |
 
 `Color`, `LinearGradient`, `Shadow`, `Border` and `CursorIcon` live in
 `core/src/style/` alongside `Rect`, `Size`, `Point` and `Edges`.
@@ -50,11 +56,15 @@ behind responsive styles (`Style::resolve(Breakpoint::Compact)`).
 ## The engine
 
 `LayoutEngine::compute(&mut self, tree: &mut SceneTree, viewport: Size) ->
-LayoutStats` is the single entry point: it walks the retained graph, skips
-clean subtrees (O(1) cached pass) and fills each node's `LayoutBox`. Damage
-tracking is explicit — `Context::collect_paint_damage(scale)` returns the
-`DamageRegion` to rasterize, and `FrameStats::pixels_shaded` reports how much
-of the framebuffer actually changed.
+LayoutStats` is the main entry point: it walks the retained graph, skips
+clean subtrees and fills each node's `LayoutBox`. `compute_serial` and
+`compute_parallel` select a lane explicitly; `set_parallel_enabled` controls
+automatic selection. `sync_layout_soa` / `layout_soa` expose the parallel
+SoA representation, while `last_parallel_stats`, `layout_telemetry`, and
+`split_cache_stats` report execution. Damage tracking is explicit —
+`SceneTree::collect_paint_damage(scale)` returns the `DamageRegion` to
+rasterize, and `FrameStats::get_pixels_shaded()` reports how much of the
+framebuffer actually changed.
 
 Consequences worth remembering:
 
@@ -65,5 +75,5 @@ Consequences worth remembering:
   constructor.
 - **Text measurement is part of layout** (`core/src/font/measurer/`), so a
   text node's intrinsic size is known before paint — no reflow-on-paint.
-- Responsive behaviour comes from `Style::resolve` plus the `Breakpoint`
+- Responsive behaviour comes from `ResponsiveStyle::resolve` plus the `Breakpoint`
   signal (`use_breakpoint()`), not from media queries.

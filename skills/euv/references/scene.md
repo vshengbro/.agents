@@ -1,44 +1,46 @@
 # Scene graph, ambient context and events
 
-Source: `core/src/scene/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Source: `core/src/scene/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
 Verification: names/signatures checked against this source tree; runtime behavior requires target/device verification.
 
 
-There is **no virtual DOM**. `view!` emits `Context` calls that create
-nodes in a flat, retained scene graph; only the changed nodes are re-laid-out
-and re-painted (clean-subtree caching, ~23 ns for a cached pass).
+There is **no virtual DOM**. `view!` emits mount helpers around the ambient
+`Context` that create nodes in a flat, retained scene graph; clean-subtree
+caching avoids relayout and repaint of unchanged regions.
 
 ## `NodeKind`
 
-`View`, `Text(String)`, `Image(ImageBuffer)`, `Canvas`, `Input(InputNodeState)`,
-`ScrollView`, `Portal`, `Fragment`.
+`View`, `Text(String)`, `Image(ImageBuffer)`, `Canvas(CanvasCaching)`,
+`Input(InputNodeState)`, `ScrollView`, `Portal`, `Fragment`.
+`CanvasCaching::{DynamicPerFrame, RetainedStatic}` controls whether canvas
+commands are rebuilt every frame or retained.
 
-## `Context`
+## `Context` and scene ownership
 
-`view!` opens one implicitly via `current_context()`; `App::mount`
-binds it for the whole root closure. Construction API (each returns `NodeId`):
+`view!` opens one `Context` implicitly via `current_context()`; `App::mount`
+binds it for the whole root closure. `Context` provides high-level builders
+(each returns `NodeId`): `view`, `text`, `reactive_text`, `input`, `image`,
+`canvas`, `canvas_with_caching`, `scroll_view`, `portal`, and `fragment`.
 
-| method | node |
-|---|---|
-| `create_node(kind, style)` | explicit kind |
-| `create_view(style)` / `view(style)` | generic box |
-| `create_text(text, style)` / `text(text, style)` | text run |
-| `reactive_text(style, producer)` | text bound to a signal |
-| `create_input(state, style)` / `input(state, style)` | editable input |
-| `create_image(buffer, style)` / `image(buffer, style)` | bitmap |
-| `create_canvas(style, painter)` / `canvas(style, painter)` | vector surface |
-| `create_scroll_view(style)` / `scroll_view(style)` | clipped scroll container |
-| `create_portal(style)` / `portal(style)` | overlay layer |
-| `create_fragment()` | logical grouping, no box |
+Structure and state are split by ownership:
 
-Structure: `append_child` / `append`, `replace_children`, `dispose_subtree`,
-`get_node`, `get_node_mut`, `live_node_count`.
+- `Context`: `append`, `set_scroll_offset`, `set_virtual_scroll`,
+  `bind_children`, `bind_children_keyed`, and event handlers. Its `bind_style`
+  returns `()`.
+- `SceneHandle`: `with_read`/`with_write` access the shared `SceneTree`;
+  `bind_text` and `bind_style` return `Effect`. It also exposes
+  `node_screen_bounds`, `set_virtual_scroll`, `start_transition`, `mark_dirty`,
+  and `has_active_transitions`.
+- `SceneTree` (through `SceneHandle::with_write`): `create_node`, `create_view`,
+  `create_text`, `create_input`, `create_image`, `create_canvas`,
+  `create_canvas_with_caching`, `create_scroll_view`, `create_portal`,
+  `create_fragment`, `append_child`, `get_node`, `get_node_mut`, `live_node_count`,
+  `replace_children`, `dispose_subtree`, `set_style`, `set_text`,
+  `node_screen_bounds`, `mark_dirty`, `is_node_visible`, `update_focus`,
+  `attach_scope`, and `collect_paint_damage`.
 
-Per-node state: `set_style`, `set_text`, `set_scroll_offset`,
-`set_virtual_scroll`, `node_screen_bounds`, `mark_dirty`, `is_node_visible`,
-`update_focus`, `attach_scope`, `collect_paint_damage`.
-
-Reactive bridges: `bind_children(parent, builder)`; `SceneHandle::bind_text(node, producer)` and `SceneHandle::bind_style(node, producer)` return `Effect`. `Context::bind_style` returns `()` — do not treat it as an effect handle.
+Use `ctx.canvas(style, painter)` or `ctx.canvas_with_caching(...)` for custom
+drawing; `create_canvas` is a `SceneTree` method, not a `Context` method.
 
 Threading helpers: `with_context(ctx, op)`, `has_context()`,
 `current_platform()`, `into_text(value)`.
@@ -54,20 +56,22 @@ tree without holding a borrow across a callback.
 
 The `PageRetention::Freeze` router drives the subtree through
 `freeze_subtree(root)`, `freeze_subtree_animated(root, exit_transition)`,
-`resume_subtree(root)` and `activate_subtree(root)`: a frozen route keeps its
-nodes hidden (`Display::None`) with every reactive effect and animation
-suspended, then coalesces the accumulated updates atomically on resume.
+`resume_subtree(root)` and `activate_subtree(root)`. The router freezes the
+page's attached `Scope`; `freeze_subtree` itself hides the root
+(`Display::None`), cancels transitions, and dispatches lifecycle callbacks.
+Coalesced reactive updates flush when the scope resumes.
 
 ## Events
 
 Handlers are attached per node, not delegated from a root:
 `on_click`, `on_change`, `on_scroll`, `on_pointer_down`, `on_pointer_move`,
-`on_pointer_up`, `on_hover`, `on_key`, plus `set_a11y(node, A11yProps)`.
+`on_pointer_up`, `on_pointer_enter`, `on_pointer_leave`, `on_focus`, `on_blur`,
+`on_hover`, `on_key`, plus `set_a11y(node, A11yProps)`.
 
-`view!` props (`on_click: move |_: &UiEvent| { … }`) expand to exactly these
-calls. `UiEventHandler` and `UiEvent` are the concrete event types;
-`InputState` (polled keyboard/pointer/scroll) is the game-loop path, driven by
-`App::step_game_frame`.
+`view!` props (`on_click: move |_: &UiEvent| { … }`) are implemented by the
+corresponding `Context` handler methods. `UiEventHandler` and `UiEvent` are the
+concrete event types; `InputState` (polled keyboard/pointer/scroll) is the
+game-loop path, driven by `App::step_game_frame`.
 
 ## Transitions
 
@@ -90,5 +94,7 @@ Hyperlane v1 shares `ReleaseManifest`, pinning, verification and rollback across
 `BusinessStateStore`. `WasmDynamicManager` / `RegistryWasmFetcher` /
 `WasmSandboxConfig` implement the executable track. The `slot { id: "…" }` /
 `page_slot { route: "/…" }` elements mount the active bundle with an optional
-`fallback`. The CLI dev server publishes `/__euv_ota/manifest.json`; production
-release endpoints are managed by `euv update`. See [Core API](api-core.md).
+`fallback`; the public root-exported fallback closure alias is `DynamicSlotFallback`
+(defined in `core/src/scene/dsl/view_runtime/`). The CLI dev server publishes
+`/__euv_ota/manifest.json`; production release endpoints are managed by
+`euv update`. See [Core API](api-core.md).

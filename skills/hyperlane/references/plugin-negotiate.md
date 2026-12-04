@@ -1,6 +1,6 @@
 # hyperlane-plugin-negotiate
 
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 Source: `plugin/negotiate/src/` at the baseline above. The crate provides response coding negotiation and conditional `304` handling.
 
@@ -24,11 +24,11 @@ server
 
 `Server::response_middleware::<S>()` where `S: ServerHook` is **synchronous**,
 takes no argument and returns `&mut Self` — do not append `.await`. Both
-middlewares run **after the route and before the sender**: a route keeps
-building its response and returning `Status::Continue`, and the middleware
-that writes the bytes onto the stream runs last. A route that answers with
-`#[hyperlane::send]` writes the bytes itself and leaves nothing for a response
-middleware to negotiate.
+middlewares run **after the route**. A route that returns `Status::Continue`
+leaves its response available for negotiation and for the sender that writes
+the bytes. A route that answers with `#[hyperlane::send]` writes the bytes
+itself; later response middleware still executes, but it cannot change bytes
+already on the wire.
 
 Register the coding middleware **before** the conditional middleware: the
 coding middleware declares `Vary: accept-encoding`, and the conditional
@@ -48,9 +48,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-Register it **last**: the coding and conditional middlewares run before it, and
-a `#[hyperlane::send]` route writes the bytes itself and leaves nothing to
-negotiate.
+Register it **last**: the coding and conditional middlewares run before it. A `#[hyperlane::send]` route writes the bytes itself, so later middleware can only mutate context, not the transmitted response.
 
 ## `CompressMiddleware`
 
@@ -75,19 +73,20 @@ A response is left alone — no coding, no `Vary` — when any of these holds:
 | The status carries no body | `has_no_body(status)` |
 | It is an event stream | `is_event_stream(response)` |
 
-`has_no_body` covers `100..=199`, `204 NoContent`, `205 ResetContent` and
-`304 NotModified` — a subset of the framework's own bodyless set, which also
-omits `Content-Length` for `304`. `is_event_stream` matches the
+`has_no_body` covers the same bodyless statuses as the response builder:
+`100..=199`, `204 NoContent`, `205 ResetContent` and `304 NotModified`.
+`is_event_stream` matches the
 `Content-Type` value against `text/event-stream` case-insensitively, because
 a coded stream would hold bytes back until the whole stream was compressed.
 
-Every coded response declares `Vary: accept-encoding`. An existing `Vary` is
-**extended, not replaced**: if the response already declares `vary` it gains a
-second field entry (`add_header`), so a wire response can carry both
-`vary: origin` and `vary: accept-encoding`. If the response already declares
-`accept-encoding` among its `Vary` entries (comma-split, case-insensitive),
-nothing is added — and **neither is anything added when the response declares
-`Vary: *`**, because a wildcard variance already covers every request header,
+A coded response gains `Vary: accept-encoding` unless its existing `Vary`
+already covers it. An existing `Vary` is **extended, not replaced**:
+if the response already declares `vary` it gains a second field entry
+(`add_header`), so a wire response can carry both `vary: origin` and
+`vary: accept-encoding`. If the response already declares `accept-encoding`
+among its `Vary` entries (comma-split, case-insensitive), nothing is added —
+and **neither is anything added when the response declares `Vary: *`**,
+because a wildcard variance already covers every request header,
 `accept-encoding` included.
 
 ### Configuration
@@ -111,8 +110,8 @@ threshold and still negotiates.
 
 ## `ConditionalMiddleware`
 
-Declares a strong entity-tag on every response that carries a body under a
-safe method, unless the response already declares one, and answers
+For a successful (`2xx`) response with a body under a safe method, declares
+a strong entity-tag unless the response already declares one, and answers
 `304 Not Modified` when the request's `If-None-Match` matches it.
 
 `entity_tag` reads the response's existing `ETag` (the **last** value) and

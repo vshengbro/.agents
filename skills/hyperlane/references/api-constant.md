@@ -1,8 +1,8 @@
 # http-constant public API
 
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-Source: `constant/src/`. Crate name: `http-constant`. The crate root re-exports all constant modules; the `hyperlane` facade also re-exports the constants through `hyperlane-core` / `http-type`.
+Source: `constant/src/`. Crate name: `http-constant`. The crate root glob-re-exports the public items from its private constant modules; the `hyperlane` facade also re-exports those items through `hyperlane-core` / `http-type`.
 
 ## Modules
 

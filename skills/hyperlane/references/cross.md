@@ -1,4 +1,8 @@
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+
+> [!important]
+>
+> 生产环境优先评估 [hyperlane-plugin-cors](api-plugins.md#hyperlane-plugin-cors)。下面保留手写 `ServerHook` 的最小示例。
 
 
 ### 跨域中间件
@@ -93,7 +97,7 @@ impl ServerHook for CrossMiddleware {
     #[response_header(ACCESS_CONTROL_ALLOW_ORIGIN => WILDCARD_ANY)]
     #[response_header(ACCESS_CONTROL_ALLOW_METHODS => ALL_METHODS)]
     #[response_header(ACCESS_CONTROL_ALLOW_HEADERS => WILDCARD_ANY)]
-    async fn handle(self, _: &mut Stream, _: &mut Context) -> Status {
+    async fn handle(self, _stream: &mut Stream, _ctx: &mut Context) -> Status {
         Status::Continue
     }
 }
@@ -105,7 +109,7 @@ impl ServerHook for IndexRoute {
 
     #[response_status_code(200)]
     #[response_body("Hello, world!")]
-    async fn handle(self, _: &mut Stream, _: &mut Context) -> Status {
+    async fn handle(self, _stream: &mut Stream, _ctx: &mut Context) -> Status {
         Status::Continue
     }
 }
@@ -116,14 +120,15 @@ impl ServerHook for ResponseMiddleware {
     }
 
     #[send]
-    async fn handle(self, _: &mut Stream, _: &mut Context) -> Status {
+    async fn handle(self, _stream: &mut Stream, _ctx: &mut Context) -> Status {
         Status::Continue
     }
 }
 
+#[hyperlane(server: Server)]
 #[tokio::main]
 async fn main() -> Result<(), Box<ServerError>> {
-    let server_control_hook: ServerControlHook = Server::default().run().await?;
+    let server_control_hook: ServerControlHook = server.run().await?;
     server_control_hook.wait().await;
     Ok(())
 }

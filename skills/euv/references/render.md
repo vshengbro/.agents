@@ -1,6 +1,6 @@
 # Rendering: modes, backends and parity
 
-Source: `core/src/render/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Source: `core/src/render/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
 Verification: names/signatures checked against this source tree; runtime behavior requires target/device verification.
 
 
@@ -18,11 +18,16 @@ reusable `DisplayList`, and resolves `RenderMode::Auto` to a concrete
 | `Hybrid` | CPU vector rasterization composited by GPU textured quads |
 
 Switch at runtime with `app.set_render_mode(mode)` or by queueing
-`WindowCommand::SetRenderMode`. `RenderConfig` has `software()`, `hardware()`,
-`hybrid()` and `default()` constructors and carries `hdr` plus the present /
-AA / color-space policies (`PresentMode::{VSync, Immediate, Mailbox}`,
+`WindowCommand::SetRenderMode`.
+
+`RenderConfig` has `software()`, `software_reference()`, `hardware()`,
+`hardware_direct()`, `hybrid()`, `adaptive()`, `adaptive_auto_switch()`, and
+`default()` constructors. It carries `hdr`, direct-GPU presentation, bounded
+in-flight frames, adaptive switch policy, and the present / AA / color-space
+policies (`PresentMode::{VSync, Immediate, Mailbox}`,
 `AntialiasingMode::{None, AnalyticalSdf, Msaa4x, Ssaa2x}`,
-`ColorSpace::{Srgb, DisplayP3, Linear}`).
+`ColorSpace::{Srgb, DisplayP3, Linear}`). `DEFAULT_MAX_FPS` is `0`
+(uncapped); use `with_max_fps` / `max_fps_limit` for an explicit cap.
 
 ## `GraphicsBackend`
 
@@ -43,18 +48,30 @@ AA / color-space policies (`PresentMode::{VSync, Immediate, Mailbox}`,
 
 `FrameStats` reports `frame_index`, `active_mode`, `active_backend`,
 `layout_nodes`, `layout_skipped`, `draw_commands`, `draw_batches`,
-`pixels_shaded` and `frame_hash` (64-bit FNV-1a over the framebuffer when
-software/readback is active).
+`pixels_shaded`, `frame_hash` (64-bit FNV-1a over the framebuffer when
+software/readback is active), `composite_only`, `gpu_direct_draw`,
+`cpu_rgba_upload_bytes`, `submit_outcome`, and `wait_in_flight`.
 
 ## Pixel parity
 
-`frame_hash` is **bit-identical across the supported software parity backends** for the same
-scene, which is what makes the headless path a real test: run
-`cargo run -p euv-example -- --headless --software` and compare hashes between
-platforms instead of eyeballing screenshots. `Renderer::compute_pixel_hash` is
-enabled for headless parity runs. The showcase can also dump raw RGBA frames
-plus a manifest (`--capture-dir <dir>`).
+`frame_hash` is a deterministic 64-bit FNV-1a value intended for parity
+comparisons when software/readback is active. For identical scene, viewport,
+scale, backend, and configuration, compare hashes from
+`cargo run -p euv-example -- --headless --software` across runs/platforms
+instead of eyeballing screenshots. Hash equality supports parity; a differing
+hash indicates output divergence to investigate. The showcase can also dump raw
+RGBA frames plus a manifest (`--capture-dir <dir>`).
 
+
+## GPU compute and render graph
+
+`render::compute` exposes `GpuComputeLayoutEngine`, `GpuComputeSceneInput`,
+`GpuComputeDispatchResult`, `GpuLayoutMode`, and the CPU reference path
+`execute_cpu_reference_compute`. `render::graph` exposes `RenderGraph`,
+`RenderGraphFramePlan`, `RenderGraphExecutionReceipt`, incremental glyph/
+image atlases, and dirty-span coalescing. These are public low-level APIs;
+hardware execution and parity require the intended GPU/target. See
+[GPU API](api-render-gpu.md).
 
 ## GPU shader precompilation
 
@@ -76,7 +93,7 @@ requires target/device verification.
 ## Custom drawing
 
 `canvas { painter: |bounds: Rect, dl: &mut DisplayList| { … } }` — or
-`ctx.create_canvas(style, painter)` — hands the node a closure that appends
+`ctx.canvas(style, painter)` — hands the node a closure that appends
 vector commands to a `DisplayList`; the node is rasterized by whichever
-pipeline is active, so one painter works on Metal, D3D12, Vulkan, GLES, WebGPU,
-WebGL2 and Canvas2D.
+pipeline is active. The same painter can target Metal, D3D12, Vulkan, GLES,
+WebGPU, WebGL2, and Canvas2D subject to backend/target availability.

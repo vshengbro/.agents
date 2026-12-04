@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 
 > [!tip]
@@ -36,11 +36,12 @@ impl ServerHook for Http11Only {
 | `#[is_http2_version]`             | HTTP/2               |
 | `#[is_http3_version]`             | HTTP/3               |
 | `#[is_http1_1_or_higher_version]` | HTTP/1.1 及以上版本  |
+| `#[is_http_version]`               | 已知 HTTP 版本；不检查 `Upgrade` 头 |
 | `#[is_unknown_version]`           | 无法识别的 HTTP 版本 |
 
 ## 标准 HTTP 请求过滤
 
-`#[is_http_version]` 用于限制仅处理**标准 HTTP 请求**（排除 WebSocket、h2c、TLS 等协议升级请求）：
+`#[is_http_version]` 仅检查 `RequestVersion::is_http()`，即版本是否为已知 HTTP 版本。它不检查 `Upgrade` 头，因此 HTTP/1.1 上的 WebSocket、h2c 或 TLS 升级请求仍可能通过：
 
 ```rust
 use hyperlane::*;
@@ -63,4 +64,4 @@ impl ServerHook for HttpOnly {
 
 > [!tip]
 >
-> `#[is_http_version]` **不接收参数**。它的作用是排除协议升级请求（WebSocket、h2c、TLS 升级），只有标准 HTTP 请求才会通过过滤。
+> `#[is_http_version]` **不接收参数**，只检查已知 HTTP 版本，不排除协议升级请求。需要匹配升级类型时使用 `is_*_upgrade_type` 宏。

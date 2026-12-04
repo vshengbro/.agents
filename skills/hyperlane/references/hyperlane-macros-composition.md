@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 
 > [!tip]
@@ -50,7 +50,7 @@ impl ServerHook for ResponseMiddleware {
 
 ## prologue_hooks
 
-在函数体之前注入代码，但接受的是**函数名或方法表达式**（而非属性宏）。每个钩子函数签名为 `async fn(&mut Stream, &mut Context) -> Status`：
+在函数体之前注入代码，但接受的是**函数名或方法表达式**（而非属性宏）。每个表达式按参数顺序以 `(stream, ctx).await` 调用，返回值被丢弃；因此返回 `Status::Reject` 不会终止 pipeline。需要拒绝时请使用普通 `ServerHook` 或过滤宏：
 
 ```rust
 async fn check_auth(stream: &mut Stream, ctx: &mut Context) -> Status {
@@ -95,7 +95,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 ## epilogue_hooks
 
-在函数体之后注入代码，接受函数名或方法表达式：
+在函数体之后注入代码，接受函数名或方法表达式。表达式按参数顺序以 `(stream, ctx).await` 调用，返回值同样被丢弃：
 
 ```rust
 async fn cleanup(stream: &mut Stream, ctx: &mut Context) -> Status {

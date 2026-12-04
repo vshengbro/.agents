@@ -1,6 +1,6 @@
 # HTTP/1.x wire behaviour (RFC 9110 / 9112)
 
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 Source: `type/src/response/impl.rs`, `type/src/chunked/`, `type/src/stream/`, `core/src/protocol/`, and `request/src/request/parser/` at the baseline above.
 
@@ -57,7 +57,7 @@ serializer. It reads the recorded wire method first:
 So a middleware that rewrites the method to `GET` does not make a HEAD request
 answer with a body.
 
-The no-argument macros call `ctx.try_send_response(stream).await`. `#[try_send]` discards the `Result`; `#[send]` tries one NUL-byte send after failure and panics only if that second send fails. An attribute **with** an argument sends the expression verbatim.
+The no-argument macros call `ctx.try_send_response(stream).await`. `#[try_send]` discards the `Result`; `#[send]` unwraps it and panics on the first send failure. An attribute **with** an argument sends the expression verbatim.
 
 The unit tests are in `type/tests/response/fn.rs`
 (`response_build_head_preserves_encoding_without_generating_a_length`,
@@ -72,7 +72,7 @@ The unit tests are in `type/tests/response/fn.rs`
 
 `core/tests/protocol/limits/` covers the same behaviour over HTTP/2 and
 HTTP/3 (`http2_head_response_carries_headers_without_a_body`,
-`h3_head_and_no_body_statuses_carry_no_body`).
+`http3_head_and_no_body_statuses_carry_no_body`).
 
 ## Chunked request bodies
 
@@ -184,8 +184,7 @@ for the multiplexed protocols.
 
 The interim response is sent only when it applies:
 
-- the request must be **HTTP/1.1** (`expects_http_continue` checks
-  `request.get_version().is_http1_1()`);
+- for HTTP/1.x, `expects_http_continue` requires **HTTP/1.1**; HTTP/2 and HTTP/3 use separate framer paths;
 - for a **fixed-length** body the body must not already have arrived — for
   HTTP/1.x the server compares the declared length against the bytes already
   in the read buffer, and for HTTP/2 the stream must not already be ended. A
@@ -255,18 +254,18 @@ Locked by `core/tests/protocol/limits/assert.rs`:
 | `request/src/request/parser/fn.rs` | the framing helpers |
 
 `parse_response_headers(headers_bytes, is_head)` returns the framing and
-the redirect target, or `None` for an **interim** response (status < 200).
-`find_final_response_head(bytes, search_start, is_head)` skips the interim
-heads, drains them out of the buffer and returns the offset of the final head
-with its framing.
+the redirect target, or `None` for an interim `1xx` response other than `101`.
+`find_parsed_final_head(bytes, search_start, is_head, interim_count)` discards preceding
+`1xx` heads, updates `interim_count`, and returns
+`Result<Option<ParsedFinalHead>, RequestError>`; `None` means more bytes are needed.
 
 The rules:
 
 - a status below `100` or above `599`, a status line that is not
   `HTTP/x.y <code>`, or a malformed status line is
   `RequestError::Request(INVALID_RESPONSE_FRAMING)`;
-- `101 Switching Protocols`, `204 No Content` and `304 Not Modified` end the
-  body at the headers;
+- `101 Switching Protocols`, `204 No Content`, `205 Reset Content` and
+  `304 Not Modified` end the body at the headers;
 - a **HEAD** response ends at the headers regardless of the framing fields it
   carries — the length it announces is representation metadata (RFC 9112
   §6.3);
@@ -274,7 +273,7 @@ The rules:
 - no `Content-Length` and no chunked coding means the body ends at EOF
   (`ResponseFraming::Close`).
 
-`get_content_length` returns `Option<usize>` — it distinguishes an absent
+`get_content_length` returns `Result<Option<usize>, RequestError>` — it distinguishes an absent
 `Content-Length` from a declared zero.
 
 The client accepts the bad whitespace RFC 9112 §7.1.1 permits before a chunk

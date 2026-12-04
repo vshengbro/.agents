@@ -1,6 +1,6 @@
 # The hyperlane performance harness
 
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 Source: `performance/` in the hyperlane workspace at the baseline above.
 
@@ -31,9 +31,10 @@ commands below.
 
 The control speaks the same protocol as the row it references. A control that
 spoke HTTP/1.1 could not say what the machine allowed for HTTP/3, so the
-control would be an incomparable number in every row but one. The control has no
-dependency on the framework at all, which is what keeps it an independent
-reference.
+control would be an incomparable number in every row but one. The control
+binary's code does not use Hyperlane APIs, which keeps it an independent
+reference even though it shares the `hyperlane-performance` package with the
+other binaries.
 
 `hyperlane-performance-server` depends on the framework through the **path**
 `hyperlane = { workspace = true }`, so it measures the working tree, not a
@@ -140,9 +141,9 @@ well, so the generator caps its connection rate: without the cap the kernel
 runs out of ports and the run fails with `EADDRNOTAVAIL`, which reads as a
 server defect and is not one.
 
-Every protocol is driven by its own client library. `curl` cannot speak
-HTTP/2 without TLS, cannot speak HTTP/2 in cleartext, and cannot speak
-HTTP/3 at all, so the harness uses `h2`, `h3` and `quinn` directly.
+Every protocol is driven by its own client library. The harness uses `h2`,
+`h3`, and `quinn` directly for cleartext HTTP/2 and HTTP/3; it does not shell
+out to `curl`.
 
 ## The knobs
 

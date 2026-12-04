@@ -1,6 +1,6 @@
 # http-compress public API
 
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 Crate name: `http-compress` (directory `compress/`). The crate root publicly exports only `Compress` and `XxHash3_64`; `brotli`, `gzip`, and `deflate` are private implementation modules.
 
@@ -23,6 +23,8 @@ pub fn encode_into(&self, data: &[u8], out: &mut Vec<u8>) -> bool
 ```
 
 `encode_into` appends to `out` and avoids a new allocation when capacity suffices. It returns `false` when the selected codec fails; `Unknown` copies the input and returns `true`.
+
+Trait implementations are also public API: `Compress` implements `Default` (`Unknown`), `FromStr<Err = ()>` (unknown tokens become `Unknown`), and `Display` (the coding token, empty for `Unknown`).
 
 ```rust
 use http_compress::Compress;

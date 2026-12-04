@@ -1,6 +1,6 @@
 # Request processing pipeline
 
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 The current pipeline is `CompiledPipeline::run_request` in `core/src/protocol/inline/impl.rs`.
 
@@ -67,7 +67,7 @@ sequenceDiagram
 
 ## Contract details
 
-- `run_request` is asynchronous and returns whether the connection should remain open.
+- `run_request` returns a future and resolves to whether the connection should remain open. The compiled pipeline uses static tables plus segment tries for dynamic/regex routes and a single inline future slot across middleware phases.
 - Original HEAD is recorded before request middleware, so method rewrites do not turn a wire HEAD into a body response.
 - A missing route is not a parse error and does not invoke request-error hooks. With no writing response middleware, it produces zero bytes; with a sender, the default response may be `200`.
 - `Status::Reject` stops later hooks. Connection closure depends on request keep-alive, `stream.closed`, and the response `Connection` policy.

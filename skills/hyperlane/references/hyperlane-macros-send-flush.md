@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 
 > [!warning]
@@ -53,7 +53,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 ### send（失败时 panic）
 
-无参 `#[send]` 与 `#[try_send]` 一样调用 `ctx.try_send_response(stream).await`；首次失败后尝试发送一个 NUL 字节，只有第二次发送失败才 panic。带参数形式直接调用 `stream.send(expr).await`：
+无参 `#[send]` 与 `#[try_send]` 一样调用 `ctx.try_send_response(stream).await`，但会 `unwrap()`，第一次发送失败即 panic。带参数形式直接调用 `stream.send(expr).await`：
 
 ```rust
 #[response_body("Hello")]
@@ -140,7 +140,7 @@ impl ServerHook for ClosedRoute {
 
 ### try_get_http_request
 
-从 TCP 流中读取并解析下一个 HTTP 请求。仅在成功读取数据后执行函数体：
+从 TCP 流中持续读取并解析 HTTP 请求，直到读取失败或连接关闭。每次成功读取后执行函数体；无变量形式原地填充当前请求，带变量形式绑定本次请求。宏自带最终的 `Status::Continue`，函数体语句应以分号结束：
 
 ```rust
 use hyperlane::*;
@@ -156,7 +156,6 @@ impl ServerHook for NextRequestRoute {
 
     #[try_get_http_request]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        Status::Continue
     }
 }
 ```
@@ -167,13 +166,12 @@ impl ServerHook for NextRequestRoute {
 #[try_get_http_request(request)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
     // request 变量包含读取到的 HTTP 请求数据
-    Status::Continue
 }
 ```
 
 ### try_get_websocket_request
 
-从 TCP 流中读取 WebSocket 请求数据。仅在成功读取数据后执行函数体：
+从 TCP 流中持续读取 WebSocket 请求数据，直到读取失败或连接关闭。每次成功读取后执行函数体，并把本次 payload 写入请求体。宏自带最终的 `Status::Continue`：
 
 ```rust
 use hyperlane::*;
@@ -192,11 +190,10 @@ impl ServerHook for WsRoute {
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
         let body_list: Vec<ResponseBody> = WebSocketFrame::create_frame_list(&body);
         stream.send_list(body_list).await;
-        Status::Continue
     }
 }
 ```
 
 > [!tip]
 >
-> `#[try_get_websocket_request]` 支持传变量名存储读取的数据；不传变量名时仅在成功读取后执行函数体。
+> `#[try_get_websocket_request]` 会持续读取直到失败或连接关闭；传变量名时绑定本次 payload，不传变量名时只把 payload 写入当前请求体。

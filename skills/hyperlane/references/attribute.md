@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 
 > [!tip]
@@ -15,7 +15,10 @@ ctx.set_attribute("key", "value");
 ### 获取某个临时上下文属性
 
 ```rust
+// 克隆值
 let value: Option<String> = ctx.try_get_attribute("key");
+// 不克隆，借用存储值
+let value_ref: Option<&String> = ctx.try_get_attribute_ref("key");
 ```
 
 ### 移除某个临时上下文属性

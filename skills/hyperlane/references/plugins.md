@@ -1,8 +1,8 @@
 # Hyperlane plugin crates
 
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-The workspace has **40 plugin crates**. Together with the root facade, core, macros, CLI, four HTTP support crates, and performance harness, `cargo metadata --no-deps --format-version 1` reports **49 packages / 49 workspace members**, all at `23.3.0`.
+The workspace has **40 plugin crates**. Together with the root facade, core, macros, CLI, four HTTP support crates, and performance harness, `cargo metadata --no-deps --format-version 1` reports **49 packages / 49 workspace members**, all at `23.4.1`.
 
 ## Current plugin inventory
 
@@ -53,7 +53,7 @@ Orders are the literal `#[hyperlane::request_middleware(N)]` / `#[hyperlane::res
 
 ## Attachment model
 
-**33 of 40** attach through attribute macros. The macro expands to `inventory::submit!`; `#[hyperlane(server: Server)]` collects submitted hooks, checks order uniqueness, sorts them, and installs them. A dependency alone activates the hooks.
+**33 of 40** attach through attribute macros. The macro expands to `inventory::submit!`; `#[hyperlane(server: Server)]` collects submitted hooks, checks order uniqueness, sorts them, and installs them. A manually constructed `Server` must explicitly iterate `hyperlane::inventory::iter()` and call `handle_hook`; adding a dependency alone does not mutate a server.
 
 The seven non-attribute crates are:
 
@@ -80,7 +80,7 @@ Do not append `.await`. `#[send]` sends the response bytes but does not bypass l
 
 ## Configuration contracts are not uniform
 
-Most plugins expose `pub fn init(...) -> &'static Self` backed by `OnceLock`. Repeated calls return the first installed value; they do not report a duplicate-set error. Read each crate's signature instead of assuming one shape.
+Most plugins expose `pub fn init(...) -> &'static Self` backed by `OnceLock`. Successful repeated calls return the first installed value; they do not report a duplicate-set error. Fallible initializers may still validate or construct a runtime before consulting `OnceLock`, so a later invalid configuration can fail even after initialization. Read each crate's signature instead of assuming one shape.
 
 | contract | crates |
 |---|---|
@@ -91,7 +91,7 @@ Most plugins expose `pub fn init(...) -> &'static Self` backed by `OnceLock`. Re
 
 `scheduler` has no process-global `init`; construct it, add interval/cron jobs, and call `start()`.
 
-An unconfigured attribute hook must return `Status::Continue`. `negotiate` is deliberately different: `CompressMiddleware` uses `CompressConfig::default()` when no configuration was installed.
+Most attribute hooks bypass with `Status::Continue` when their singleton is absent, but this is not a universal transparency rule: `negotiate` falls back to `CompressConfig::default()`, and configured hooks may reject after handling a request. Read each hook and `init` contract.
 
 ## Ordering traps
 
@@ -118,6 +118,7 @@ let plugin: &'static CompressionPlugin = CompressionPlugin::init(CompressionConf
 
 ## Other contracts worth reading
 
+- Complete public root exports and primary `init` signatures for all 40 plugins: [api-plugins](api-plugins.md).
 - `logger`: `init` installs the process logger and returns `Result<(), String>`; a second logger installation fails.
 - `static-files`: `init` canonicalizes the configured root and can fail before serving files.
 - `rewrite`: `init` compiles rewrite rules and returns `RewriteError` on invalid configuration.

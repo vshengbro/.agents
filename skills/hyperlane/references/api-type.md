@@ -1,10 +1,10 @@
 # http-type public API and internal index
 
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 Source: `type/src/`. Crate name: `http-type` (directory `type/`). Use `http_type::*` directly or the `hyperlane::*` facade; `hyperlane::http_type` is not a public module path.
 
-The crate root re-exports the public modules and the items from `http_compress`, `http_constant`, `serde_json`, and `tokio`. Public data fields are crate-internal; generated accessors remain public. Internal entries below are not consumer API.
+The crate root glob-re-exports public items from private implementation modules, plus `http_compress`, `http_constant`, `serde_json`, and `tokio`. Public data fields are crate-internal; generated accessors remain public. Internal entries below are not consumer API.
 
 
 ### `any::trait`
@@ -223,7 +223,7 @@ The crate root re-exports the public modules and the items from `http_compress`,
 - `fn` **`check_http_path_size`** — `pub(crate) fn check_http_path_size(path: &str, max_size: usize) -> Result<(), RequestError> {...}`
 - `fn` **`get_http_query`** — `pub(crate) fn get_http_query( path: &str, query_index: Option<usize>, hash_index: Option<usize>, ) -> &str {...}`
 - `fn` **`get_http_path`** — `pub(crate) fn get_http_path( path: &str, query_index: Option<usize>, hash_index: Option<usize>, ) -> &str {...}`
-- `fn` **`fill_http_querys`** — `pub(crate) fn fill_http_querys(query: &str, querys: &mut RequestQuerys) {...}`
+- `fn` **`fill_http_querys`** — `pub(crate) fn fill_http_querys(query: &str, querys: &mut RequestQuerys, max_count: usize) -> Result<(), RequestError> {...}`
 - `fn` **`check_http_header_count`** — `pub(crate) fn check_http_header_count( count: usize, max_count: usize, ) -> Result<(), RequestError> {...}`
 - `fn` **`check_http_header_key_size`** — `pub(crate) fn check_http_header_key_size( key: &str, max_size: usize, ) -> Result<(), RequestError> {...}`
 - `fn` **`check_http_header_value_size`** — `pub(crate) fn check_http_header_value_size( value: &str, max_size: usize, ) -> Result<(), RequestError> {...}`
@@ -378,9 +378,9 @@ get_read_timeout_ms / set_read_timeout_ms
 - `fn` **`default_content_type`** — `pub(crate) fn default_content_type() -> &'static str {...}`
 - `fn` **`render_length`** — `pub(crate) fn render_length(length: usize, buffer: &mut [u8]) -> &str {...}`
 
-### `response::static`
+### `response::const`
 
-- `static` **`DEFAULT_CONTENT_TYPE`** — `pub(crate) static DEFAULT_CONTENT_TYPE: OnceLock<String> = OnceLock::new();`
+- `const` **`DEFAULT_CONTENT_TYPE_VALUE`** — `pub(crate) const DEFAULT_CONTENT_TYPE_VALUE: &str = "text/html; charset=utf-8";`
 
 ### `status::enum`
 
@@ -408,7 +408,6 @@ get_read_timeout_ms / set_read_timeout_ms
 - `fn` **`get_request_target_slice`** — `pub fn get_request_target_slice(&self) -> Option<&str>`
 - `fn` **`try_get_http_request`** — `pub async fn try_get_http_request(&mut self) -> Result<Request, RequestError> {...}`
 - `fn` **`try_get_websocket_request`** — `pub async fn try_get_websocket_request(&mut self) -> Result<RequestBody, RequestError> {...}`
-- `fn` **`get_websocket_from_stream`** — `pub(crate) async fn get_websocket_from_stream( &mut self, duration_opt: Option<Duration>, ) -> Result<Option<usize>, RequestError> {...}`
 - `fn` **`try_fill_http_request`** — `pub async fn try_fill_http_request( &mut self, request: &mut Request, ) -> Result<(), RequestError> {...}`
 - `fn` **`try_send`** — `pub async fn try_send<D>(&mut self, data: D) -> Result<(), ResponseError> where D: AsRef<[u8]>, {...}`
 - `fn` **`send`** — `pub async fn send<D>(&mut self, data: D) where D: AsRef<[u8]>, {...}`
@@ -513,6 +512,26 @@ let result: Result<(), ResponseError> = ctx.try_send_response(stream).await;
 ### `websocket_frame::struct`
 
 - `struct` **`WebSocketFrame`** — `pub struct WebSocketFrame {`
+
+## Generated accessor inventory
+
+`lombok-macros` generates the following public accessors in addition to the hand-written methods above. Fields remain crate-private.
+
+| type | generated public surface |
+|---|---|
+| `BodyPart` | `new`; generated field accessors are `pub(super)`, not public. Public reads are hand-written `try_get_name`, `try_get_file_name`, `try_get_content_type`, `try_get_header`, `try_get_data`, and `try_get_text` |
+| `CookieBuilder` | generated getters for all fields; generated public setters only for `name` and `value`. Attribute mutators such as `expires`, `max_age`, `domain`, `path`, `secure`, `http_only`, and `same_site` use `#[set(skip)]`; use the hand-written builder methods |
+| `HttpUrlComponents` | generated public getters for `protocol`, `host`, `port`, `path`, `query`, and `fragment`; generated mutators stay `pub(super)` |
+| `PanicData` | `new`; getters for `message`, `location`, `payload` |
+| `Protocol` | `new` |
+| `Request` | getters/setters for `method`, `host`, `version`, `path`, `querys`, `headers`, `body` |
+| `RequestConfig` | `new`; getters/setters for `buffer_size`, `max_path_size`, `max_header_count`, `max_header_key_size`, `max_header_value_size`, `max_body_size`, `read_timeout_ms` |
+| `Response` | getters/setters for `version`, `status_code`, `reason_phrase`, `headers`, `body`; `set_reason_phrase` and `set_body` are hand-written |
+| `Stream` | public getters for `stream`, `request_config`, `closed`, `leftover`, `leftover_start`, `leftover_end`, `line_buffer`, `header_line_buffer`; public `set_closed`; other mutators are crate-internal |
+| `Task` | getters/setters for `pool`, `counter`, `shutdown`, `notifies` |
+| `WebSocketFrame` | getters for `fin`, `opcode`, `mask`, `payload_data` |
+
+`Transport` requires `peer_addr` and `local_addr`. Its optional `as_any_mut`, `supports_direct_response`, and `poll_write_response` methods are `#[doc(hidden)]` extension points for structured HTTP/2 and HTTP/3 transports; ordinary consumers should not implement them unless providing such a transport.
 
 ### `chunked::const`
 

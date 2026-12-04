@@ -1,44 +1,48 @@
 # Reactivity: Signal, Memo, Effect, Scope, Selector, batch
 
-Source: `core/src/reactive/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Source: `core/src/reactive/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
 Verification: names/signatures checked against this source tree; runtime behavior requires target/device verification.
 
 
-The runtime is an **arena of generation-indexed slots**; every handle is a
-`Copy` id plus a `PhantomData<fn() -> T>` marker. There is no `Rc<RefCell<…>>`
-in user code and no context/hook lookup: `Signal::new(0)` is a plain
-constructor, and reading inside an `Effect`/`Memo`/`reactive_text` closure
+The runtime is an **arena of generation-indexed slots**. `Signal`, `Memo`,
+`LocalState`, `GlobalState`, `Effect`, and `Scope` are `Copy` handles;
+`Selector` is an owned `Rc<RefCell<…>>` handle and is not `Copy`.
+User-facing constructors take no context/hook argument: `Signal::new(0)` is a
+plain constructor, and reading inside an `Effect`/`Memo`/`reactive_text` closure
 records the dependency automatically.
 
 ## Handles
 
 | handle | construction | key methods |
 |---|---|---|
-| `Signal<T>` (`T: 'static`) | `Signal::new(v)`, `Signal::new_detached(v)` | `get`, `get_untracked`, `try_get`, `try_get_untracked`, `with`, `set`, `set_if_changed`, `track`, `id`, `dispose` |
-| `Memo<T>` | `Memo::new(f)` / `computed!(…)` | `get`, `try_get`, `id`, `dispose` |
-| `Effect` | `Effect::new(f)` / `watch!(…)` | `id`, `dispose` |
-| `LocalState<T>` | `state!(init)` | `get`, `get_untracked`, `set`, `set_if_changed`, `dispose` |
-| `GlobalState<T>` | `state!(global Type [= init])` | `get`, `get_untracked`, `set`, `set_if_changed`, `dispose` |
-| `Scope` | `Scope::run(\|scope\| …)` → `(Scope, R)` | `enter`, `id`, `dispose` |
-| `Selector<K>` (`K: Clone + Eq + Hash`) | `Selector::new(source)` | `is_selected(key)`, `dispose` |
+| `Signal<T>` (`T: 'static`) | `Signal::new(v)`, `Signal::new_detached(v)` | `get`, `get_untracked`, `try_get`, `try_get_untracked`, `with`, `with_ref`, `try_with_ref`, `try_with_ref_untracked`, `set`, `set_if_changed`, `track`, `has_subscribers`, `subscriber_count`, `is_inline`, `id`, `dispose` |
+| `Memo<T>` (`T: Clone + PartialEq + 'static` for `new`) | `Memo::new(f)` / `computed!(…)` | `get`, `try_get`, `with_ref`, `try_with_ref`, `id`, `dispose` |
+| `Effect` | `Effect::new(f)` / `watch!(…)` | `id`, `dependency_count`, `dependency_edge_snapshot`, `dispose` |
+| `LocalState<T>` | `state!(init)` | `signal`, `get`, `get_untracked`, `try_get_untracked`, `set`, `set_if_changed`, `watch`, `dispose` |
+| `GlobalState` (unit handle; methods are generic over the store type) | `state!(global Type [= init])` | `provide`, `use_state`, `use_or_init`, `get`, `get_untracked`, `set`, `set_if_changed`, `watch`, named-store helpers |
+| `Scope` | `Scope::run(\|scope\| …)` → `(Scope, R)` | `enter`, `id`, `freeze`, `resume`, `is_frozen`, `dispose` |
+| `Selector<K>` (`K: Clone + Eq + Hash + 'static`) | `Selector::new(source)` | `is_selected(key)`, `dispose` |
 
 Rules that bite:
 
 - **`get` tracks, `get_untracked` does not.** Use `get_untracked` inside event
-  handlers and one-shot reads (`state.get_route().get_untracked()`), otherwise a
-  click handler re-runs forever.
+  handlers and one-shot reads (`state.get_route().get_untracked()`) when the
+  handler may execute inside a reactive scope; use tracking reads only where
+  a subscription is intended.
 - `set` returns `true` when the signal is alive and the write succeeds, even
   when the replacement equals the previous value. `set_if_changed` returns
   `true` only when the stored value actually changes. Bind the result with
   `let _: bool = sig.set_if_changed(v);` when the caller needs that distinction.
 - `Signal::new_detached` creates a slot that no scope owns; it is **not**
   disposed with its parent scope.
-- `Selector<K>` notifies only the previously and newly selected keys — O(1)
-  switch instead of O(n) — and its source closure must return the active key.
+- `Selector<K>` notifies only the previously and newly selected keys — average
+  O(1) switching between registered keys instead of O(n) — and its source
+  closure must return the active key.
 - `Scope::run` returns the scope together with the closure result, so
   `let (scope, effect): (Scope, Effect) = Scope::run(|_| Effect::new(…));` is
-  the idiomatic pairing. `ctx.attach_scope(node_id, scope)` ties node lifetime
-  to effect lifetime; unmounting the node disposes the scope.
+  the idiomatic pairing. Attach the scope to a node through the scene tree with
+  `scene.mutate(|tree| tree.attach_scope(node_id, scope))`; unmounting the
+  node disposes the scope.
 
 ## Free functions (`reactive::runtime`)
 
@@ -46,14 +50,20 @@ Rules that bite:
 - `untracked(|| …)` — read without recording dependencies.
 - `on_cleanup(|| …)` — register a cleanup for the current scope.
 - `flush_effects()` — drain the pending queue synchronously (tests).
-- `reactive_stats()` / `reset_reactive_runtime()` — telemetry and test reset.
+- `reactive_stats()` / `reactive_graph_metrics()` / `reset_reactive_runtime()` — telemetry and test reset.
+
+## Typed events
+
+`CustomEvent` is the marker trait (`Clone + 'static`); `EventBus::emit` and
+`EventBus::on` provide the typed runtime path. `#[event]`, `emit!`, and `on!`
+generate/forward to these APIs, and subscriptions are scope-owned `Effect`s.
 
 ## Binding scene nodes
 
-`SceneHandle` owns `bind_text` / `bind_style` (both return `Effect`); `Context::bind_style` returns `()`. Construct or retrieve a scene handle through the app, then use:
+`SceneHandle` owns `bind_text` / `bind_style` (both return `Effect`); `Context::bind_children` owns structural rebuilds, and `Context::bind_style` returns `()`. Use the ambient context plus the scene handle:
 
 ```rust
-scene.bind_children(host, move || { /* rebuild subtree on dependency change */ });
+ctx.bind_children(host, move || { /* rebuild subtree on dependency change */ });
 let _: Effect = scene.bind_text(node_id, move || format!("{}", count.get()));
 let _: Effect = scene.bind_style(node_id, move || if dark.get() { dark_style() } else { light_style() });
 ```
@@ -69,5 +79,5 @@ the string.
 |---|---|
 | effect re-runs in a loop | a `get()` (tracking) read inside the effect writes the same signal |
 | state survives a route change | signal created outside the scope that owns the route's nodes; attach the scope with `attach_scope` |
-| derived value is stale | `Memo` reads with `get_untracked`, or the memo captured a `Signal` by copy before it was reassigned |
+| derived value is stale | the memo closure used untracked reads, or its captured signal was disposed before recomputation |
 | list of 1000 rows stutters | per-row `Effect`s; use a `Selector` or bind the container once with `bind_children` |

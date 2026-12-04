@@ -1,11 +1,14 @@
 # Platforms, window and OS integration
 
-Source: `core/src/platform/`, `core/src/window/`, `core/src/system/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Source: `core/src/platform/`, `core/src/window/`, `core/src/system/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
 Verification: names/signatures checked against this source tree; runtime behavior requires target/device verification.
 
 
-euv talks to the OS **directly** — no WebView, no browser shell, no Tauri. One
-`euv-core` runtime compiles for all 13 production targets plus headless testing and swaps only the
+euv's default UI path does not require a WebView or browser shell; native
+backends call OS APIs directly, while Web uses browser Canvas/WebGPU/WebGL2.
+Optional host bridges can embed a WebView sheet. `PlatformKind` models 13
+production values plus `Headless`; actual compilation and available backends
+are target/cfg-dependent, and platform-specific modules extend beyond the
 `PlatformBackend` implementation.
 
 ## `PlatformKind` and the backends
@@ -30,7 +33,10 @@ euv talks to the OS **directly** — no WebView, no browser shell, no Tauri. One
 `PlatformKind::all_targets()` returns seven targets. Use
 `PlatformKind::all_supported_targets() -> [Self; 13]` for the production set;
 `Headless` is excluded. Cargo targets, CLI target selectors and platform kinds
-are different counts; see [CLI API](api-cli.md).
+are different counts; see [CLI API](api-cli.md). Source modules under
+`core/src/platform/` also include `harmony`, `miniapp`, `quickapp`, `terminal`,
+`viewport`, and `wearable`; their public items are re-exported at the crate
+root. See [Platform API](api-platform.md).
 
 `DeviceFormFactor` (`Desktop`, `Tablet`, `Phone`, `Foldable`, `Watch`, `Tv`,
 `Automotive`, `MiniProgram`, `Browser`, `Terminal`, `Headless`) drives
@@ -102,5 +108,5 @@ haptics, tray, protocol registration and permission prompts.
 
 `SafeAreaInsets` and `DisplayInfo` ride on `WindowState`; `euv-ui`'s
 `use_window()` hook returns `(Signal<SafeAreaInsets>, Signal<ThemeMode>)` so a
-view can pad itself without reading the platform directly. DPI scaling is
-applied by the layout engine — pass **logical** pixels to `set_size`.
+view can pad itself without reading the platform directly. Layout uses
+**logical** pixels; the renderer applies the physical scale factor.

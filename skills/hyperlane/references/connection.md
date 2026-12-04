@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 
 > [!tip]
@@ -52,7 +52,7 @@ let keep_alive: bool = stream.is_keep_alive(ctx.get_request().is_enable_keep_ali
 > 框架默认会处理长连接，对开发者也提供了手动管理长连接的方式。
 
 ```rust
-while stream.try_get_http_request().await.is_ok() {
+while stream.try_fill_http_request(ctx.get_mut_request()).await.is_ok() {
     if !ctx.get_request().is_enable_keep_alive() {
         stream.set_closed(true);
         break;

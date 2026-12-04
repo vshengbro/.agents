@@ -1,6 +1,6 @@
 # euv-macros syntax reference
 
-Source: `macros/src/` at `cac868b59e1e540ffd4ca1eb53dd58764ef3571c` / `0.50.0`.
+Source: `macros/src/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
 Scope: names and syntax verified from source; code examples below are illustrative and were not compiled as standalone crates.
 
 **Thirteen exported proc-macro definitions, including `Props` derive.** All are re-exported at the `euv` root (`pub use {euv_core::*, euv_macros::*}` in `src/lib.rs`), so `use euv::*` is enough.
@@ -8,7 +8,7 @@ Scope: names and syntax verified from source; code examples below are illustrati
 | macro | expands to |
 |---|---|
 | `view! { ... }` | `::euv::NodeId` — retained scene-graph construction |
-| `style! { ... }` | `#[must_use] fn name() -> ::euv::Style` or inline `Style` |
+| `style! { ... }` | `#[must_use] fn name(...) -> ::euv::Style` or inline `Style` |
 | `var! { ... }` | span-preserving typed `const` design tokens |
 | `watch!(...)` | `::euv::Effect::new(...)` / global-state watch |
 | `computed!(...)` | `::euv::Memo::new(...)` |
@@ -21,7 +21,7 @@ Scope: names and syntax verified from source; code examples below are illustrati
 | `#[component]` | split `impl` into `Lifecycle` + `Component` |
 | `#[derive(Props)]` | `ComponentProps` + span-preserving named-prop setters |
 
-The public macro set is the table above; HTML/JSX macros, `Mountable`, and `Style::empty()` are not part of the current API. Use `Component`/`Lifecycle` and `Style::default()`.
+The public macro set is the table above. Use `Component`/`Lifecycle` and `Style::default()` for current component and empty-style construction.
 
 ## `view!`
 
@@ -45,16 +45,40 @@ let root: NodeId = view! {
 };
 ```
 
-Loose style attributes (`width: ...`, `gap: ...`, `font_size: ...`) inside `view!` are compile errors. Only pre-bound `style: my_style` is accepted for styles. Use `column` for vertical flex; `col` is not a current tag alias.
+Loose style attributes (`width: ...`, `gap: ...`, `font_size: ...`) inside `view!` are compile errors. Use a pre-bound `Style` value or a style-function call for `style: ...`; inline blocks, `style! { ... }`, and `Style::...` builder chains are rejected. Use `column` for vertical flex.
 
 Child forms:
 
 - **element** — `tag { props... children... }`.
-- **static string literal** — becomes `ctx.text(::euv::into_text(lit), ::euv::Style::default())`.
-- **closure** — `ctx.reactive_text(::euv::Style::default(), closure)`; re-runs on dependency change.
+- **static string literal** — becomes `::euv::mount_plain_text_str(lit)` (or `mount_text_str` when a style is supplied).
+- **closure** — `::euv::mount_reactive_text(::euv::Style::default(), closure)`; re-runs on dependency change.
 - **other expression** — must implement `::euv::Component`; expands to `::euv::Component::mount(expr)`. An already-mounted `NodeId` implements `Component` as a zero-overhead pass-through, so `{ node }` reattaches that handle.
+- **spread** — `..nodes` splices a `Vec<NodeId>` into the current parent.
 
-### Custom components: named props only
+Control-flow blocks are part of the same grammar:
+
+```rust
+view! {
+    column {
+        for label in labels.iter() {
+            text { { label.as_str() } }
+        }
+        if let Some(detail) = detail {
+            text { { detail.as_str() } }
+        } else {
+            text { "No details" }
+        }
+        match mode {
+            Mode::Compact => row { text { "Compact" } },
+            _ => column { text { "Expanded" } },
+        }
+    }
+}
+```
+
+`for` accepts a Rust pattern and iterable; `if` supports boolean conditions and `if let`; `match` supports guards. These blocks mount retained nodes, not virtual-DOM placeholders.
+
+### Struct components: named props; function components may take arguments
 
 ```rust
 #[derive(Props)]
@@ -76,9 +100,9 @@ view! {
 }
 ```
 
-Positional `Component(...)` arguments fail with `ERR_COMPONENT_POSITIONAL_ARGS`. `#[prop(...)]` supports `custom` (suppress a generated setter when a hand-written one exists) and `default = <expr>`. `String` fields accept `Into<String>`; generated setters preserve field spans for IDE navigation.
+Positional arguments on a PascalCase struct/type component fail with `ERR_COMPONENT_POSITIONAL_ARGS`; lowercase component-function paths are expanded as ordinary function calls and may take constructor arguments. `#[prop(...)]` supports `custom` (suppress a generated setter when a hand-written one exists) and `default = <expr>`. `String` fields accept `Into<String>`; generated setters preserve field spans for IDE navigation.
 
-`#[component]` (optionally `#[component(retention = Freeze)]`) turns an `impl MyComponent { fn render(&self) -> NodeId { … } }` block into `impl Lifecycle` + `impl Component`; `Component::mount(self)` runs `on_create` → `render` → `on_mount` and registers the lifecycle observer.
+`#[component]` accepts an optional `retention` option (`Freeze`, `Destroy`, or `Alive`) and turns an `impl MyComponent { fn render(&self) -> NodeId { … } }` block into `impl Lifecycle` + `impl Component`; `Component::mount(self)` runs `on_create` → `render` → `on_mount` and registers the lifecycle observer.
 
 ### Tags
 
@@ -91,18 +115,22 @@ Positional `Component(...)` arguments fail with `ERR_COMPONENT_POSITIONAL_ARGS`.
 | `text` | text run |
 | `input` | editable text input (`value`, `placeholder`) |
 | `image` | bitmap node (requires `source: ImageBuffer`) |
-| `canvas` | vector surface (requires `painter: \|bounds: Rect, dl: &mut DisplayList\|`) |
+| `canvas` | vector surface (requires `painter: \|bounds: Rect, dl: &mut DisplayList\|`; optional `caching: CanvasCaching`) |
 | `slot` | component-level dynamic OTA slot (requires `id: "..."`) |
 | `page_slot` | page-level dynamic OTA slot (requires `route: "/..."`) |
 
 ### Non-style property keywords
 
-Events: `on_click`, `on_change`, `on_scroll`, `on_pointer_down`,
-`on_pointer_move`, `on_pointer_up`, `on_hover`, `on_key`.
+Common reactive/structure props: `style`, `bind_style`, `bind_children`, `node_ref`, `focusable`.
 
-Element-specific: `value`/`placeholder` (`input`), `source` (`image`),
-`painter` (`canvas`), `id` (`slot`), `route` (`page_slot`),
-`hub`/`fallback` (`slot`/`page_slot`), `role`/`a11y_label`/`a11y_hint`.
+Events: `on_click`, `on_change`, `on_scroll`, `on_pointer_down`,
+`on_pointer_move`, `on_pointer_up`, `on_pointer_enter`, `on_pointer_leave`,
+`on_hover`, `on_key`, `on_focus`, `on_blur`.
+
+Element-specific: `value`/`placeholder`/`password`/`multiline`/`disabled`/`caret` (`input`), `source` (`image`),
+`painter`/`caching` (`canvas`), `id` (`slot`), `route` (`page_slot`),
+`hub`/`fallback` (`slot`/`page_slot`), `role`/`a11y_label`/`a11y_hint`/
+`a11y_value`/`a11y_disabled`/`a11y_checked` or a complete `a11y` value.
 
 Only non-style properties remain in `view!`; styles use typed `StyleApply` expressions in `style!`. Unknown property names produce Levenshtein-ranked suggestions against `KNOWN_VIEW_PROPS`. Wrong-tag properties are hard errors, including `ERR_SOURCE_ONLY_ON_IMAGE`, `ERR_CANVAS_MISSING_PAINTER`, `ERR_INPUT_PROP_ONLY_ON_INPUT`, and `ERR_ID_ONLY_ON_SLOT`.
 
@@ -112,8 +140,8 @@ HTML tag names are rejected with mapping hints: `div`/`section`/`header`/`ul`/`f
 
 ```rust
 let count: LocalState<i32> = state!(42);
-let global: GlobalState<Banner> = state!(global Banner);
-let initialized: GlobalState<Banner> = state!(global Banner = Banner::default());
+let global: GlobalState = state!(global Banner);
+let initialized: GlobalState = state!(global Banner = Banner::default());
 let _subscription: Effect = on!(PulseEvent => move |event: &PulseEvent| {
     let _: bool = count.set(count.get_untracked() + 1);
 });

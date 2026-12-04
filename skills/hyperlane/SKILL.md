@@ -8,40 +8,81 @@ license: MIT
 
 ## Index
 
-§1 Mandatory Rules · §2 Project Architecture & Standards · §3 Verification & Delivery
+§1 Source and mandatory rules · §2 Fast path · §3 Architecture · §4 API map · §5 Contracts · §6 Errors · §7 Verification and release
 
-## 1. Mandatory Rules
+## 1. Source and mandatory rules
 
-1. **Global Skill Interlocks**: Apply `~/.agents/skills/rust-standards` before editing any `.rs` or `Cargo.toml` file, `~/.agents/skills/agents-standards` for `AGENTS.md` and `README.md` governance, and `~/.agents/skills/git-standards` plus `~/.agents/skills/gh-pr-creation-workflow` for commits and PRs.
-2. **Root-Cause Redesign Over Patchwork**: Fix protocol, wire, and transport defects at their source in wire and core layers rather than adding route-level or plugin-level workarounds.
-3. **Human Documentation Isolation**: Keep root `README.md`, crate `README.md` files, and `plugin/README.md` strictly free of `AGENTS.md`, `.agents/`, or AI skill references; follow the fixed `README.md` templates in `~/.agents/skills/agents-standards`.
-4. **Source-of-Truth Discipline**: Resolve authoritative workspace crate membership and versions directly from root `Cargo.toml` and `cargo metadata --no-deps --format-version 1`.
+- Baseline: Hyperlane `23.4.1` at `c112428af5fa118623a285ec4d723a4e20e322e5`. Use the checked-out source, not crates.io or an older local checkout, as truth.
+- Apply `~/.agents/skills/rust-standards` before editing `.rs` or `Cargo.toml`, `~/.agents/skills/agents-standards` for `AGENTS.md`/`README.md` governance, and `~/.agents/skills/git-standards` plus `~/.agents/skills/gh-pr-creation-workflow` for commits and PRs.
+- Keep root and crate READMEs free of `AGENTS.md`, `.agents/`, and AI-skill references.
+- Fix protocol, wire, and transport defects in `type/`, `core/src/protocol/`, or the relevant codec—not in routes or plugins.
+- Resolve workspace membership and versions from root `Cargo.toml` plus `cargo metadata --no-deps --format-version 1`.
 
-## 2. Project Architecture & Standards
+## 2. Fast path
 
-### Workspace Layer Boundaries
+```sh
+cargo metadata --no-deps --format-version 1
+cargo run -p hyperlane-cli -- --help
+cargo run -p hyperlane-cli -- --version
+```
 
-| Layer         | Path           | Architectural Responsibility                                                               |
-| :------------ | :------------- | :----------------------------------------------------------------------------------------- |
-| Facade        | `src/`         | Re-exports server core and procedural macros; contains no protocol or middleware logic     |
-| Constants     | `constant/`    | Zero-dependency canonical HTTP protocol constants shared across the workspace              |
-| Compression   | `compress/`    | Leaf bounded compression codecs and content-encoding negotiation without runtime coupling  |
-| Wire Types    | `type/`        | RFC-compliant HTTP wire types, parsers, builders, and transport primitives                 |
-| HTTP Client   | `request/`     | Standalone sync and async HTTP client layered on wire types without server-core coupling   |
-| Server Core   | `core/`        | Multi-protocol async server engine (`HTTP/1.x`, `HTTP/2`, `HTTP/3`), router, and hooks     |
-| Proc Macros   | `macros/`      | Procedural attribute macros for routing, lifecycle hooks, and middleware registration      |
-| Developer CLI | `cli/`         | Workspace formatting (`hyperlane fmt`), project scaffolding, templates, and watch tooling  |
-| Benchmarks    | `performance/` | Reproducible native and container throughput, latency, and allocation benchmark harness    |
-| Plugin Suite  | `plugin/*/`    | Opt-in, mutually decoupled framework plugins with zero inter-plugin dependencies           |
+1. Confirm the source HEAD/version and the 49 workspace members; 40 are `hyperlane-plugin-*` crates.
+2. Trace consumer API from crate-root `pub use`/`pub mod`, then inspect the exported item and generated accessors.
+3. For plugins, read `references/plugins.md` and `references/api-plugins.md`: attribute hooks and explicit helpers have different attachment models.
+4. For wire or macro changes, read `references/wire-behaviour.md` and the matching macro reference before editing.
+5. Run the checks in §7; report any example that was not compiled as unverified.
 
-### Core Engineering Standards
+## 3. Architecture
 
-- **Acyclic Layering & Encapsulation**: Preserve strict one-way workspace dependencies from leaf constants/codecs through wire types to core, client, facade, and independent plugins. Keep internal transport, listener, TLS, and protocol modules crate-private, and keep public struct fields crate-private behind generated accessors.
-- **Server, Hook & Wire Contracts**: Keep route and middleware registrations synchronous; propagate server bind failures without masking; accept `stream` before `ctx` in hooks; send response wire bytes before rejecting downstream pipelines; maintain strict RFC wire conformance, smuggling/CRLF rejection, decompression bounds, and keep-alive `Context` resets.
-- **Opt-In Plugin Transparency**: Keep every plugin inactive and transparent (`Status::Continue`) when unconfigured, free of hook-priority collisions, and registered in root `Cargo.toml` and release CI workflows when publishable.
-- **Hygienic Macros & Layered Formatter**: Emit fully qualified paths with zero `use` statements in proc macros; keep `hyperlane fmt` layered on `crate-cli` with double-run idempotency; exercise real wire bytes in protocol tests and reclaim all listeners and child processes on exit.
+| Layer | Path | Responsibility |
+|---|---|---|
+| Facade | `src/` | Re-exports `hyperlane-core` and `hyperlane-macros`; no protocol logic |
+| Constants | `constant/` | Zero-dependency HTTP constants |
+| Compression | `compress/` | Bounded Brotli/Deflate/Gzip codecs and `XxHash3_64` |
+| Wire types | `type/` | HTTP types, parsers, builders, streams, WebSocket frames, concurrency helpers |
+| HTTP client | `request/` | Sync/async client, connection pools, proxy and TLS support |
+| Server core | `core/` | HTTP/1.x, HTTP/2, HTTP/3, router, hooks, TLS and transport |
+| Proc macros | `macros/` | Route/lifecycle/middleware registration and handler injection |
+| Developer CLI | `cli/` | `watch`, `new`, `template`, `fmt`, help and version |
+| Benchmarks | `performance/` | Reproducible native/container performance harness |
+| Plugins | `plugin/*/` | Opt-in middleware, protocol and infrastructure crates |
 
-## 3. Verification & Delivery
+Preserve one-way dependencies from constants/codecs through wire types to core, client, facade, and independent plugins. Keep transport, listener, TLS, and protocol modules crate-private. Encapsulate public data fields behind generated accessors by default; explicit external-consumer DTO/config exceptions such as CLI `Args` may keep public fields.
+
+## 4. API map
+
+- Core server/config/context/hooks: [api-core](references/api-core.md)
+- HTTP wire types and generated accessors: [api-type](references/api-type.md)
+- HTTP client: [api-request](references/api-request.md)
+- Compression and constants: [api-compress](references/api-compress.md), [api-constant](references/api-constant.md)
+- All 78 proc macros: [api-macros](references/api-macros.md)
+- CLI library and commands: [api-cli](references/api-cli.md)
+- Plugin inventory, attachment and initialization: [plugins](references/plugins.md), [api-plugins](references/api-plugins.md)
+- Focused guides: [request](references/request.md), [response](references/response.md), [send](references/send.md), [stream](references/stream.md), [cookies](references/cookie.md), [WebSocket](references/websocket.md), [SSE](references/sse.md)
+- Operational checks: [pitfalls](references/pitfalls.md), [release flow](references/release-bump-flow.md), [bench](references/bench.md)
+
+## 5. Contracts that must not drift
+
+- `ServerHook::new(&mut Stream, &mut Context)` and `handle(self, &mut Stream, &mut Context)` are async; registration methods on `Server` are synchronous.
+- `Server::run().await` returns `Result<ServerControlHook, Box<ServerError>>`; it starts listeners and does not wait for shutdown.
+- Attribute macros submit `HookType` values to `inventory`. `#[hyperlane(server: Server)]` collects, validates and sorts them. A manually built `Server` must collect/install them explicitly; a dependency alone does not mutate an existing server.
+- Smaller hook orders run first. `None` sorts before `Some(isize)`; uniqueness is checked per hook kind.
+- No-argument `#[try_send]` discards the `Result`. No-argument `#[send]` calls `ctx.try_send_response(stream).await.unwrap()` and panics on the first error; there is no NUL-byte retry.
+- `#[try_get_http_request]` and `#[try_get_websocket_request]` loop until read failure/closure and append the final `Status::Continue`; decorated bodies must not end with an unsemicolonized tail expression. The HTTP form without a variable fills the current request in place; the WebSocket form stores each payload in the request body.
+- `prologue_hooks`/`epilogue_hooks` await each expression and discard its return value; returning `Status::Reject` from such a helper does not reject the pipeline.
+- Prefer `ctx.build_response()` or `ctx.try_send_response(stream)` for HEAD-aware serialization. Explicit `stream.send(...)` writes bytes verbatim.
+- Neither core WebSocket helpers nor `hyperlane-plugin-websocket` sends the `101` handshake automatically; applications must send it before entering the WebSocket read/broadcast loop.
+- Unconfigured attribute hooks remain transparent; explicit helpers and special plugins follow their own contracts (for example, negotiate can still perform default compression negotiation before initialization). Read each `init` signature and plugin contract; fallible initializers may validate before returning an existing singleton.
+
+## 6. Error handling
+
+- Propagate bind/TLS/DNS/QUIC startup errors from `run().await?`; never replace them with `ServerControlHook::default()`.
+- Use `try_*` methods when a missing header, query, cookie, route parameter, attribute, or JSON body is recoverable.
+- Treat `Status::Reject` as pipeline control, not as a transport close. Connection closure is decided from keep-alive policy, `stream.closed`, and response headers.
+- A missing route is not a parse error. Response middleware still runs; without a sender it may produce zero bytes, while a sender may emit the default response.
+- Do not call private codec modules, private protocol modules, or crate-internal generated accessors.
+
+## 7. Verification and release
 
 ```sh
 cargo run -p hyperlane-cli -- fmt && cargo run -p hyperlane-cli -- fmt && cargo run -p hyperlane-cli -- fmt --check
@@ -51,5 +92,7 @@ cargo test --workspace --all-features
 cargo check --release --workspace --all-features
 ```
 
-- **Tier 2 Release Cascade**: Confirm upstream `ctares` crates are live before bumping `[workspace.package].version` and internal `[workspace.dependencies]` pins in `Cargo.toml`, run `crate sync` and double-pass `hyperlane fmt`, verify CI publish/release finishes green, then cascade to downstream Tier 3/4 repositories.
-- Pass all structural, dependency-ordering, and pure-English gates in `~/.agents/skills/rust-standards`, `~/.agents/skills/agents-standards`, and `~/.agents/skills/git-standards` without bypassing git hooks.
+- `hyperlane fmt` runs unified `crate-cli` formatting, workspace `cargo fmt`, Hyperlane attribute normalization, then a second `cargo fmt` only when attributes changed and not checking.
+- Release from source truth: bump only `[workspace.package].version`; the `master` publish job runs `crate sync`, `crate fmt`, `hyperlane fmt`, repeats formatting when it created the sync commit, then publishes and releases.
+- `PACKAGES` in the release workflow is release-note input, not publish order. Downstream repository cascades are external policy and are not established by this source tree.
+- Pass structural, dependency-ordering, and pure-English gates without bypassing hooks. Verify remote SHA/content after any push performed by the integrating agent.

@@ -1,77 +1,70 @@
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
+# WebSocket
 
-> [!tip]
+> [!important]
 >
-> `hyperlane` 框架支持 `websocket` 协议，服务端自动处理协议升级，支持请求中间件，路由处理，响应中间件。
+> 核心 `Stream` API 和 [hyperlane-plugin-websocket](hyperlane-plugin-websocket.md) 都不会自动发送 `101 Switching Protocols`。应用必须先显式完成握手，再进入 WebSocket 读取或房间广播循环。
 
-### 服务端代码
-
-> [!tip]
->
-> `hyperlane` 框架发送 `websocket` 响应使用 `stream.try_send_list` 发送帧列表。
-> 由于 `websocket` 协议基于 `http`，所以可以像使用 `http` 一样处理请求，
-> 但是需要注意响应数据需要通过 `WebSocketFrame::create_frame_list` 进行帧处理。
-> 对于 `websocket` 响应，请统一使用 `stream.try_send_list` 或 `stream.try_send` 方法。
-
-#### 单点发送
+## 核心 API 最小示例
 
 ```rust
-struct WebsocketRoute;
+use hyperlane::*;
 
-impl WebsocketRoute {
-    async fn try_send_body_hook(
-        &self,
-        stream: &mut Stream,
-        ctx: &mut Context,
-    ) -> Result<(), ResponseError> {
-        let send_result: Result<(), ResponseError> = if ctx.get_request().is_ws_upgrade_type() {
-            let body: &ResponseBody = ctx.get_response().get_body();
-            let frame_list: Vec<ResponseBody> = WebSocketFrame::create_frame_list(body);
-            stream.try_send_list(&frame_list).await
-        } else {
-            let body: &Vec<u8> = ctx.get_response().get_body();
-            stream.try_send(body).await
-        };
-        if send_result.is_err() {
-            stream.set_closed(true);
-        }
-        send_result
-    }
-}
+#[route("/ws")]
+struct WsRoute;
 
-impl ServerHook for WebsocketRoute {
+impl ServerHook for WsRoute {
     async fn new(_: &mut Stream, _: &mut Context) -> Self {
         Self
     }
 
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
+        if !ctx.get_request().is_ws_upgrade_type() {
+            return Status::Continue;
+        }
+        let Some(key) = ctx.get_request().try_get_header_back(SEC_WEBSOCKET_KEY) else {
+            return Status::Reject;
+        };
+        let accept: String = WebSocketFrame::generate_accept_key(key);
+        let head: Vec<u8> = ctx
+            .get_mut_response()
+            .set_version(HttpVersion::Http1_1)
+            .set_status_code(101)
+            .set_header(UPGRADE, WEBSOCKET)
+            .set_header(CONNECTION, "Upgrade")
+            .set_header(SEC_WEBSOCKET_ACCEPT, &accept)
+            .build();
+        if stream.try_send(head).await.is_err() {
+            return Status::Reject;
+        }
+
         while let Ok(body) = stream.try_get_websocket_request().await {
-            ctx.get_mut_response().set_body(body);
-            if self.try_send_body_hook(stream, ctx).await.is_err() {
-                return Status::Reject;
+            let frames: Vec<ResponseBody> = WebSocketFrame::create_frame_list(&body);
+            if stream.try_send_list(frames).await.is_err() {
+                break;
             }
         }
+        stream.set_closed(true);
         Status::Continue
     }
 }
 ```
 
-#### 属性宏写法
+`WebSocketFrame::create_frame_list` 把 payload 编码为 RFC 6455 帧；`try_get_websocket_request` 处理分片、ping/pong 和关闭帧。显式 `stream.send(...)` 写入的是调用者提供的原始字节，不会自动添加 WebSocket 帧。
 
-> [!tip]
->
-> 可以使用 `#[is_ws_upgrade_type]` 和 `#[try_get_websocket_request]` 属性宏简化 WebSocket 处理。
-> `#[try_get_websocket_request]` 支持传入变量名来存储读取的请求数据。
+## 属性宏形式
+
+`#[try_get_websocket_request(body)]` 会持续读取直到失败或连接关闭，每次把 payload 写入当前请求体并执行函数体。宏自带最终的 `Status::Continue`，因此函数体语句应以分号结束：
 
 ```rust
 use hyperlane::*;
 use hyperlane_macros::*;
 
-#[route("/ws_upgrade_type")]
-struct Websocket;
+#[route("/ws")]
+struct WsMacroRoute;
 
-impl ServerHook for Websocket {
+impl ServerHook for WsMacroRoute {
     async fn new(_: &mut Stream, _: &mut Context) -> Self {
         Self
     }
@@ -79,45 +72,20 @@ impl ServerHook for Websocket {
     #[is_ws_upgrade_type]
     #[try_get_websocket_request(body)]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        let body_list: Vec<ResponseBody> = WebSocketFrame::create_frame_list(&body);
-        stream.send_list(body_list).await;
-        Status::Continue
+        let frames: Vec<ResponseBody> = WebSocketFrame::create_frame_list(&body);
+        stream.send_list(frames).await;
     }
 }
 ```
 
-> [!tip]
->
-> `#[try_get_websocket_request]` 不传变量名时，仅在成功读取数据后执行函数体；传变量名时，将读取的数据存储到指定变量中。
+此简化形式仍要求先由应用完成 `101` 握手；插件只负责握手后的读取、广播和生命周期。
 
-#### 广播发送
-
-> [!tip]
->
-> 需要阻塞住当前处理函数，将后续所有请求在处理函数中处理。
-> 这里使用 `tokio` 的 `select` 来处理多个请求，使用 [`hyperlane-broadcast`](hyperlane-broadcast.md) 来实现广播。
-
-### 客户端代码
+## 客户端
 
 ```js
-const ws = new WebSocket('ws://localhost:60000/websocket');
-
-ws.onopen = () => {
-  console.log('WebSocket opened');
-  setInterval(() => {
-    ws.send(`Now time: ${new Date().toISOString()}`);
-  }, 1000);
-};
-
-ws.onmessage = (event) => {
-  console.log('Receive: ', event.data);
-};
-
-ws.onerror = (error) => {
-  console.error('WebSocket error: ', error);
-};
-
-ws.onclose = () => {
-  console.log('WebSocket closed');
-};
+const ws = new WebSocket('ws://127.0.0.1:60000/ws');
+ws.onopen = () => ws.send('hello');
+ws.onmessage = (event) => console.log(event.data);
+ws.onerror = (error) => console.error(error);
+ws.onclose = () => console.log('closed');
 ```

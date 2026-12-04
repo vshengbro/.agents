@@ -1,6 +1,6 @@
 # Hyperlane pitfall index
 
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 Use this as a pre-change checklist. Details live in the linked reference; source and compiler output remain authoritative.
 
@@ -27,7 +27,9 @@ Use this as a pre-change checklist. Details live in the linked reference; source
 |---|---|---|
 | Wrong macro crate | Macros come from `hyperlane_macros` (also re-exported by `hyperlane`); there is no `hyperlane-utils` crate here | [api-macros](api-macros.md) |
 | Assuming no-arg `#[try_send]` returns an error | It discards the `Result` | [send/flush](hyperlane-macros-send-flush.md) |
-| Assuming no-arg `#[send]` panics on first failure | It tries one NUL-byte send and panics only if that fails | [send/flush](hyperlane-macros-send-flush.md) |
+| Assuming no-arg `#[send]` has a retry | It unwraps the first send result and panics on failure | [send/flush](hyperlane-macros-send-flush.md) |
+| Assuming `prologue_hooks` can reject | Helper return values are discarded; use a normal hook or filter macro | [composition](hyperlane-macros-composition.md) |
+| Assuming stream macros read once | `try_get_http_request` / `try_get_websocket_request` loop until failure or closure | [send/flush](hyperlane-macros-send-flush.md) |
 | Assuming filter macros reject the connection | `filter`, `reject`, method/host/version filters return `Status::Continue` to skip the current function | [filter](hyperlane-macros-filter.md) |
 | Wrong dynamic route syntax | Use `{id}`; `[id]` is literal and `:id` is not a parameter | [route params](hyperlane-macros-route-params.md) |
 | Wrong regex escaping | In a Rust string, write `/users/{id:\\d+}` | [route params](hyperlane-macros-route-params.md) |
@@ -40,6 +42,7 @@ Use this as a pre-change checklist. Details live in the linked reference; source
 |---|---|---|
 | Stale package counts | 49 packages, 40 plugin crates, 49 workspace members | [plugins](plugins.md), [release](release-bump-flow.md) |
 | Confusing compression with negotiate | `plugin/compression` and `plugin/negotiate` both exist with different responsibilities | [plugins](plugins.md#compression-and-negotiate-coexist) |
+| Assuming a dependency mutates a manual `Server` | Attribute hooks enter inventory; `#[hyperlane]` or explicit `handle_hook` installs them | [plugins](plugins.md#attachment-model) |
 | One plugin `init` contract | Most return `&'static Self`; logger/negotiate/static-files/rewrite have fallible contracts | [plugins](plugins.md#configuration-contracts-are-not-uniform) |
 | Six CLI subcommands | Four subcommands: `watch`, `new`, `template`, `fmt`; help/version are flags | [api-cli](api-cli.md) |
 | Duplicate fmt passes | Unified fmt already runs `cargo fmt`; Hyperlane reruns it only after attribute changes | [api-cli](api-cli.md) |
@@ -56,4 +59,4 @@ Use this as a pre-change checklist. Details live in the linked reference; source
 - **Unexpected 200 on missing route:** a response middleware sender ran after route resolution.
 - **Bind failure hidden:** `run().await.unwrap_or_default()` replaced the error with a no-op control hook.
 - **Wrong hook order:** read the attribute in `src/struct.rs`; smaller values run first.
-- **Publish/version mismatch:** run `cargo sync` through CI policy, not a manual member-file `sed` loop.
+- **Publish/version mismatch:** run `crate sync` through CI policy, not a manual member-file `sed` loop.

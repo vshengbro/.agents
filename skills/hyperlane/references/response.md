@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 
 > [!warning]
@@ -18,13 +18,7 @@
 
 > [!tip]
 >
-> `hyperlane` 框架对 `ctx` 额外封装了子字段的方法，可以直接调用大部分子字段的 `get` 和 `set` 方法名称，
-> 例如：调用 `response` 上的 `get_status_code` 方法。
->
-> **调用规律**
->
-> - 原 `response` 的 `get` 方法的 `get` 名称后加 `response` 名称，中间使用\_拼接。
-> - 原 `response` 的 `set` 方法的 `set` 名称后加 `response` 名称，中间使用\_拼接。
+> `Context` exposes `get_response()` / `get_mut_response()` and generated response-field accessors; it does not flatten child methods such as `get_status_code` onto `Context`. Use `ctx.get_response().get_status_code()` and `ctx.get_mut_response().set_status_code(...)`. `build()` / `build_into()` or the send methods serialize the response to wire bytes.
 
 ### 获取响应
 
@@ -144,7 +138,7 @@ let body: T = ctx.get_response().get_body_json::<T>();
 #### 设置 `response`
 
 ```rust
-ctx.get_mut_response().set_response(Response::default());
+ctx.set_response(Response::default());
 ```
 
 #### 设置响应版本
@@ -185,6 +179,13 @@ ctx.get_mut_response().add_header(SERVER, "hyperlane");
 
 ```rust
 ctx.get_mut_response().set_header(CONTENT_TYPE, APPLICATION_JSON);
+```
+
+#### 批量设置（替换）响应头
+
+```rust
+ctx.get_mut_response()
+    .set_headers_batch(&[(CONTENT_TYPE, APPLICATION_JSON), (SERVER, HYPERLANE)]);
 ```
 
 #### 移除响应头

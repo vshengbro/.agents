@@ -1,9 +1,9 @@
-> Source baseline: Hyperlane `23.3.0` / `abd761daac7e6f06e1055fb632e9673cfcecc825`.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
 
 > [!tip]
 >
-> `hyperlane` 框架中 `Stream` 是对底层 `TCP` 连接的封装，提供了请求数据读取、响应数据发送、连接状态管理等功能。
+> `hyperlane` 框架中 `Stream` 是对底层 `Transport` 的封装，可以是 TCP、TLS 或测试用 duplex 传输，提供了请求数据读取、响应数据发送、连接状态管理等功能。
 > `Stream` 作为 `ServerHook` 的 `handle` 方法的参数传入，可在路由和中间件中使用。
 
 ## 读取请求数据
@@ -172,7 +172,7 @@ impl ServerHook for TrySendRoute {
 
 > [!tip]
 >
-> 自动在函数执行后发送响应。无参形式首次失败后会尝试发送一个 NUL 字节，第二次失败才 panic。
+> 自动在函数执行后发送响应。无参形式调用 `ctx.try_send_response(stream).await.unwrap()`，第一次发送失败即 panic。
 
 ```rust
 use hyperlane::*;
@@ -249,7 +249,7 @@ impl ServerHook for ClosedRoute {
 
 > [!tip]
 >
-> 可以使用 `#[try_get_http_request]` 属性宏从 `TCP` 流中读取并解析下一个 `HTTP` 请求。
+> 可以使用 `#[try_get_http_request]` 属性宏持续读取 HTTP 请求，直到读取失败或连接关闭。无变量形式原地填充当前请求；带变量形式为每次请求绑定一个变量。宏自带最终的 `Status::Continue`。
 
 ```rust
 use hyperlane::*;
@@ -265,7 +265,6 @@ impl ServerHook for TryGetHttpRequestRoute {
 
     #[try_get_http_request]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        Status::Continue
     }
 }
 ```
@@ -274,7 +273,7 @@ impl ServerHook for TryGetHttpRequestRoute {
 
 > [!tip]
 >
-> 可以使用 `#[try_get_websocket_request]` 属性宏从 `TCP` 流中读取 `WebSocket` 请求数据，支持传入变量名存储读取结果。
+> 可以使用 `#[try_get_websocket_request]` 属性宏持续读取 WebSocket 数据，直到失败或连接关闭；传变量名时绑定本次 payload，宏自带最终的 `Status::Continue`。
 
 ```rust
 use hyperlane::*;
@@ -293,7 +292,6 @@ impl ServerHook for Websocket {
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
         let body_list: Vec<ResponseBody> = WebSocketFrame::create_frame_list(&body);
         stream.send_list(body_list).await;
-        Status::Continue
     }
 }
 ```
