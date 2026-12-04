@@ -1,5 +1,5 @@
 {
-  "version": 25,
+  "version": 26,
   "skills": {
     "agent-skills-source-sync": {
       "source": "local",
@@ -8,6 +8,14 @@
       "installedAt": "2026-08-15T01:08:07.343Z",
       "updatedAt": "2026-10-23T03:29:33.126Z",
       "skillFolderHash": "812166968e888a9b822cd6d93ec3698f27154ab1"
+    },
+    "agents-standards": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": "skills/agents-standards/SKILL.md",
+      "installedAt": "2026-12-04T00:45:48.590Z",
+      "updatedAt": "2026-12-04T00:45:48.590Z",
+      "skillFolderHash": "a8a9c1a0c6059c4ad7e27eded695b11e9d305f96"
     },
     "android-native-dev": {
       "source": "MiniMax-AI/skills",
