@@ -152,26 +152,26 @@ impl MetricTile {
 | :-- | :-- | :-- |
 | Primary/secondary/outline/ghost/destructive/link/icon buttons | `EuvButton`, `EuvButtonGroup`, `EuvActionRow` | Use `EuvActionRow` for equal-width single-row action bars; `InteractionRole` guarantees contrast across 34 themes |
 | Toggles, switches, checkboxes, radios, sliders, ratings | `EuvToggle`, `EuvToggleGroup`, `EuvSwitch`, `EuvCheckbox`, `EuvRadioGroup`, `EuvSlider`, `EuvRating` | Micro-motion `MOTION_MICRO_SECS = 0.22s`; full-pill `RADIUS_PILL` on tracks/thumbs |
-| Text inputs, OTP, number steppers, textareas, tag inputs, forms | `EuvForm`, `EuvField`, `EuvLabel`, `EuvInput`, `EuvInputGroup`, `EuvInputOtp`, `EuvTextarea`, `EuvNumberInput`, `EuvTagInput` | Use `EuvField` for unified label + control + inline error message |
-| Dropdowns, selects, searchable comboboxes, date/time/color pickers | `EuvDropdown`, `EuvSelect`, `EuvNativeSelect`, `EuvCombobox`, `EuvDatePicker`, `EuvTimePicker`, `EuvCalendar`, `EuvColorPicker` | Trigger height `geometry.get_control_md()`; popup width matched 1:1 to trigger |
+| Text inputs, OTP, number steppers, textareas, tag inputs, forms | `EuvForm`, `EuvField`, `EuvLabel`, `EuvInput`, `EuvInputGroup`, `EuvInputOtp`, `EuvTextarea`, `EuvNumberInput`, `EuvTagInput` | Use `EuvField` with reactive `error_signal` for unified label + control + live error caption |
+| Dropdowns, selects, searchable comboboxes, date/time/color pickers | `EuvDropdown`, `EuvSelect`, `EuvNativeSelect`, `EuvCombobox`, `EuvDatePicker`, `EuvTimePicker`, `EuvCalendar`, `EuvColorPicker` | Trigger height `geometry.get_control_md()`; popup width matched 1:1 to trigger; register on `EuvOverlayStack` and clear subtree hover on close |
 
 ### Overlays, Feedback & Navigation Portals
 | Visual Pattern | Authoritative `euv-ui` Component | Key Restoration Notes |
 | :-- | :-- | :-- |
-| Centered dialog / destructive confirmation / command palette | `EuvModal`, `EuvAlertDialog`, `EuvCommand` | Register in `EuvOverlayStack` (LIFO Back/Escape); use `EuvCommand::frameless(true)` inside `EuvModal` |
-| Side slide-over drawer / mobile bottom sheet / in-app WebView sheet | `EuvDrawer`, `EuvSheet`, `EuvWebViewSheet`, `EuvExternalLink` | Monotonic zero-overshoot `EaseOutQuint`/`EaseOutCubic`, reactive `SafeAreaInsets`, interactive drag grabber |
-| Anchored popover, hover card, tooltip, right-click menu | `EuvPopover`, `EuvHoverCard`, `EuvTooltip`, `EuvContextMenu` | `Z_INDEX_TOOLTIP (140)` / `Z_INDEX_FLOATING (150)`; explicit 4px-grid padding |
+| Centered dialog / destructive confirmation / command palette | `EuvModal`, `EuvAlertDialog`, `EuvCommand` | Register in `EuvOverlayStack` (LIFO Back/Escape); use `EuvCommand::frameless(true)` inside `EuvModal`; never set `StopScrollPropagation(true)` on `EuvCommand` |
+| Side slide-over drawer / mobile bottom sheet / in-app WebView sheet | `EuvDrawer`, `EuvSheet`, `EuvWebViewSheet`, `EuvExternalLink` | Monotonic zero-overshoot `EaseOutQuint`/`EaseOutCubic`, reactive `SafeAreaInsets`, compact single-row `EuvWebViewSheet` header (no redundant protocol badge), interactive drag grabber |
+| Anchored popover, hover card, tooltip, right-click menu | `EuvPopover`, `EuvHoverCard`, `EuvTooltip`, `EuvContextMenu` | `Z_INDEX_TOOLTIP (140)` / `Z_INDEX_FLOATING (150)`; register on `EuvOverlayStack`; clear subtree hover on close |
 | Toasts, banners, alerts, progress, loading skeletons, empty states | `EuvToast`, `EuvSonner`, `EuvNotification`, `EuvAlert`, `EuvProgress`, `EuvSkeleton`, `EuvSpinner`, `EuvLoading`, `EuvEmpty` | Semantic `EuvTone` colors with guaranteed readable foreground |
 
 ### Data Display, Rich Content, Media, AI Chat & 3D
 | Visual Pattern | Authoritative `euv-ui` Component | Key Restoration Notes |
 | :-- | :-- | :-- |
 | Typography, badges, tags, avatars, vector icons, keycaps | `EuvTypography`, `EuvBadge`, `EuvTag`, `EuvAvatar`, `EuvIcon` (`EuvIconName`), `EuvKbd` | Prefer native vector `EuvIcon` (`Copy`, `Check`, `Maximize`, `Minimize`, `Close`, `Search`, `Sun`, `Moon`, `Palette`, `Menu`, `Play`, `Pause`, `Refresh`, `Trash`, `ChevronDown`, `ArrowLeft`, `ArrowRight`) |
-| Lists, trees, timelines, tables, data tables, virtualized lists, carousels | `EuvList`, `EuvItem`, `EuvTree`, `EuvTimeline`, `EuvTable`, `EuvDataTable`, `EuvVirtualList`, `EuvCarousel` | Use `EuvVirtualList` for large datasets (>100 rows) to preserve 0-alloc scroll speed |
-| Markdown, syntax-highlighted code blocks, Mermaid diagrams | `EuvMarkdown` (`EuvMarkdownTable`), `EuvCodeBlock`, `EuvMermaid` | GFM/math/alerts; `EuvCodeBlockSizeMode::AutoExpand` + `TextOverflow::Clip`; 11 vector Mermaid families + 2D scroll + fullscreen |
+| Lists, trees, timelines, tables, data tables, virtualized lists, carousels | `EuvList`, `EuvItem`, `EuvTree`, `EuvTimeline`, `EuvTable`, `EuvDataTable`, `EuvVirtualList`, `EuvCarousel` | `EuvTimeline` aligns dots inline via `FlexDirection::Row`; use `EuvVirtualList` for large datasets (>100 rows) |
+| Markdown, syntax-highlighted code blocks, Mermaid diagrams | `EuvMarkdown` (`EuvMarkdownTable`), `EuvCodeBlock`, `EuvMermaid` | GFM/math/alerts; stretched `H1`/TOC accent bars; `EuvCodeBlockSizeMode::AutoExpand` + `TextOverflow::Clip`; 11 vector Mermaid families + 2D scroll + fullscreen |
 | Charts & dashboards (20+ ECharts series or lightweight chart) | `EuvEChart` (`EuvChartOption`), `EuvChart` | Full Apache ECharts parity (`Line`, `Bar`, `Pie`, `Scatter`, `Radar`, `Candlestick`, `Heatmap`, `Treemap`, `Sunburst`, `Sankey`, `Gauge`, `Graph`, `GeoMap`, etc.) with zero top clipping, DataZoom, and fullscreen |
 | Video, audio, PDF, AI chat bubbles/traces/attachments | `EuvVideoPlayer`, `EuvAudioPlayer`, `EuvPdfViewer`, `EuvBubble`, `EuvAttachment`, `EuvTrace`, `EuvMarker`, `EuvQuestionnaire` | Media playback freezes to 0% CPU/GPU on `SystemEvent::Background` |
-| Interactive 3D viewport / Blender / glTF / shader studio | `EuvViewport3D` (`World3D`, `Renderer3D`) | Camera sync, inspector rail, full GPU shader parity across Metal/GLES3/D3D11/WebGL2, edge-to-edge fullscreen |
+| Interactive 3D viewport / Blender / glTF / shader studio | `EuvViewport3D` (`EuvViewport3DMode::Game`/`Studio`, `World3D`, `Renderer3D`) | Camera sync, collapsible Studio inspector rail, global monotonic mesh revisions, full GPU shader parity across Metal/GLES3/D3D11/WebGL2, edge-to-edge fullscreen |
 
 ---
 
@@ -184,8 +184,8 @@ impl MetricTile {
   let theme_state: UiThemeState = use_theme(DesignScheme::Shadcn, ThemeMode::Light);
   provide_theme(theme_state.clone());
   ```
-- Read reactively inside style closures with `let live: ThemeTokens = use_live_tokens(fallback_tokens);`.
-- Pair backgrounds and foregrounds via `live.surface(SurfaceRole::Card)` or `live.interaction_colors(InteractionRole::OutlineSurface, active, hovered, pressed)` so text contrast never drops below WCAG `4.5:1` (`3.0:1` for muted/UI chrome).
+- Read reactively inside style closures with `let live: ThemeTokens = use_live_tokens(fallback_tokens);` (and `live_tokens_untracked(fallback_tokens)` inside `bind_children` and handlers).
+- Pair backgrounds and foregrounds via `live.surface(SurfaceRole::Card)` or `live.interaction_colors(InteractionRole::OutlineSurface, active, hovered, pressed)` so text contrast stays `>= 4.5:1` across all 34 themes and hover/press mutates background tint only (`hover.fg == idle.fg`, `pressed.fg == idle.fg`, `hover.border == idle.border`, `pressed.border == idle.border`).
 
 ### Exact 1:1 Brand Mockup Override Pattern
 When restoring an external design mockup or screenshot with specific brand colors, corner radii, or control heights that differ from the 17 built-in presets:

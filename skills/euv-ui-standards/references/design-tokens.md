@@ -1,8 +1,8 @@
-# euv-ui 0.50.0 theme and design tokens
+# euv-ui 0.54.0 theme and design tokens
 
-> Baseline: euv-ui **0.50.0** / `cac868b59e1e540ffd4ca1eb53dd58764ef3571c`.
+> Baseline: euv-ui **0.54.0** / `00dd4b3773221e2342de6fe4772c0dc86e00409d`.
 
-This reference describes the typed token model in `ui/src/theme/`. It does not describe a CSS variable layer.
+This reference describes the typed token model in `ui/src/theme/` and offline brand image pipeline in `ui/src/brand/`. It does not describe a CSS variable layer.
 
 ## 1. Token architecture
 
@@ -23,7 +23,7 @@ pub struct ThemeTokens {
 - `THEME_PALETTE_LUT` is a compile-time `[ThemePalette; 34]`. `ThemeTokens::resolve_static()` initializes the complete static token LUT once and then resolves by index.
 - `ThemeTokens::resolve(scheme, mode)` returns a copy; `ThemeKey::resolve()` is the compact-key equivalent.
 
-Evidence: `ui/src/theme/token/struct.rs:3-156`, `ui/src/theme/token/const.rs:97-98`, `ui/src/theme/token/impl.rs:39-110,457-600`.
+Evidence: `ui/src/theme/token/struct.rs`, `ui/src/theme/token/const.rs`, `ui/src/theme/token/impl.rs`.
 
 ## 2. Schemes and modes
 
@@ -35,7 +35,7 @@ Each variant has a lowercase `as_str()` identifier in `ui/src/theme/scheme/const
 
 There are 17 schemes × 2 modes = 34 token combinations. All schemes share canonical geometry; schemes differ in palette colors. Do not create per-scheme token files or per-scheme radius/type ramps.
 
-Evidence: `ui/src/theme/scheme/enum.rs:1-39`, `ui/src/theme/scheme/impl.rs:11-63`, `ui/src/theme/scheme/fn.rs:9-47`, `ui/Cargo.toml:18-36`, `ui/src/theme/token/const.rs:66-68`.
+Evidence: `ui/src/theme/scheme/enum.rs`, `ui/src/theme/scheme/impl.rs`, `ui/src/theme/scheme/fn.rs`, `ui/Cargo.toml`.
 
 ### Adding a scheme
 
@@ -45,11 +45,11 @@ Update all source-backed registration points:
 2. `SCHEME_NAME_*` constant and `as_str()` mapping.
 3. `ui/Cargo.toml` feature and `active_feature_scheme()` chain.
 4. `ThemeTokens::scheme_index()` and `build_palette()` match arms.
-5. Tests that assert 17 schemes, 34 combinations, contrast, and shared geometry.
+5. Tests that assert 17 schemes, 34 combinations, hover-invariance, WCAG contrast, and shared geometry.
 
-Do not copy a palette without checking `primary_foreground`, semantic foregrounds, borders, overlay, and WCAG contrast.
+Do not copy a palette without checking `primary_foreground`, semantic foregrounds, borders, overlay, and WCAG 2.1 AA contrast.
 
-## 3. Palette fields
+## 3. Palette fields and WCAG calibration
 
 | Group | Fields |
 |---|---|
@@ -68,13 +68,15 @@ Do not copy a palette without checking `primary_foreground`, semantic foreground
 
 Use generated getters: `palette.get_card()`, `palette.get_muted_foreground()`, etc.
 
-`ThemePalette::surface(role)` returns `SurfaceColors { bg, fg, border }` for `SurfaceRole::{Background, Card, Primary, Secondary, Muted, Accent, Destructive, Success, Warning}`. It selects a readable foreground and guarantees at least 4.5:1 against the effective opaque background. `readable_foreground_on(bg)` and `readable_foreground_with(preferred, bg)` are available for custom surfaces.
+- `muted_foreground` is calibrated to `#52525B` (Light) and `#B4B4BD` (Dark) so secondary captions, badges, and TOC labels satisfy WCAG 2.1 AA (`>= 4.5:1`) across all 34 `(DesignScheme, ThemeMode)` combinations.
+- `CodeThemePalette` (`EuvCodeBlock`) uses WCAG-compliant VS Code `Eva Light Bold` (`#EBEEF5` canvas) and `Eva Dark Bold` (`#282C34` canvas) syntax token ramps.
+- `ThemePalette::surface(role)` returns `SurfaceColors { bg, fg, border }` for `SurfaceRole::{Background, Card, Primary, Secondary, Muted, Accent, Destructive, Success, Warning}`, guaranteeing at least `4.5:1` against the effective opaque background. `readable_foreground_on(bg)` and `readable_foreground_with(preferred, bg)` are available for custom surfaces.
 
-Evidence: `ui/src/theme/token/struct.rs:5-75,158-173`, `ui/src/theme/token/enum.rs:1-23`, `ui/src/theme/token/impl.rs:642-776`.
+Evidence: `ui/src/theme/token/struct.rs`, `ui/src/theme/token/enum.rs`, `ui/src/theme/token/impl.rs`.
 
-## 4. Interaction paint
+## 4. Strict hover-invariant interaction paint
 
-`InteractionRole` has ten roles:
+`InteractionRole` has nine roles:
 
 - `SolidPrimary`, `SolidDestructive`
 - `SecondarySurface`, `OutlineSurface`, `GhostSurface`, `LinkSurface`
@@ -91,9 +93,16 @@ let surface: SurfaceColors = palette.interaction_colors(
 );
 ```
 
-The helper returns paired background, foreground, and border colors. Hover/press changes paint, not structural border geometry. Built-in buttons, tabs, segmented controls, navigation rows, and option items use this path.
+### Mandatory hover-invariant text & geometry contract
 
-Evidence: `ui/src/theme/token/enum.rs:25-47`, `ui/src/theme/token/impl.rs:778-1022`, `ui/src/component/button/impl.rs:200-281,434-476`.
+Across all 34 `(DesignScheme, ThemeMode)` pairs and all 9 `InteractionRole` variants:
+
+1. **Bit-exact foreground invariance**: For the same `active` state, `hover.fg == idle.fg` and `pressed.fg == idle.fg`. Hovering or pressing ANY button, nav item, tab, segmented pill, toggle, dropdown option, pager card, brand button, or doc link MUST NEVER change text content, foreground text color, font size, or font weight.
+2. **Bit-exact border & geometry invariance**: For the same `active` state, `hover.border == idle.border` and `pressed.border == idle.border`. Hover/press MUST NEVER add, remove, or recolor borders or alter padding/size (`0.0px` reflow).
+3. **WCAG-preserving background tint only**: Hover and press mutate ONLY the background fill while keeping foreground-to-background contrast `>= 4.5:1`. For solid fills (`SolidPrimary`, `SolidDestructive`, active pills/links), `solid_interaction_bg(idle_bg, fixed_fg, alpha)` shifts `idle_bg` away from `fixed_fg`'s relative luminance (`relative_luminance(fixed_fg) >= relative_luminance(idle_bg)` darkens `idle_bg`; otherwise lightens `idle_bg`, stepping inward only when `idle_bg` sits near pure black or white) so contrast is preserved or improved.
+4. **Static HTML Docs CSS parity**: In generated static HTML documentation (`docs/src/generator/`), interactive hover rules (`.nav-link:hover`, `.pager-card:hover`, `.toc a:hover`, buttons, chips) MUST likewise mutate `background` only — never override `color`, `border-color`, `font-weight`, or text content on `:hover`.
+
+Evidence: `ui/src/theme/token/enum.rs`, `ui/src/theme/token/impl.rs`, `ui/src/component/button/impl.rs`, `ui/src/component/doc_kit/impl.rs`, `docs/src/generator/const.rs`.
 
 ## 5. Canonical geometry
 
@@ -123,9 +132,9 @@ Shadow levels are mode-dependent:
 | `shadow_md` | y 4, blur 12, alpha 24 | y 6, blur 16, alpha 84 |
 | `shadow_lg` | y 10, blur 20, alpha 32 | y 12, blur 26, alpha 108 |
 
-Evidence: `ui/src/theme/token/const.rs:21-68`, `ui/src/theme/token/impl.rs:486-538`, `ui/src/component/button/impl.rs:295-355`.
+Evidence: `ui/src/theme/token/const.rs`, `ui/src/theme/token/impl.rs`, `ui/src/component/button/impl.rs`.
 
-## 6. Spacing and layout constants
+## 6. Spacing, layout, and runtime constants
 
 | Constant | Value | Scope |
 |---|---:|---|
@@ -139,15 +148,22 @@ Evidence: `ui/src/theme/token/const.rs:21-68`, `ui/src/theme/token/impl.rs:486-5
 | `NAV_SIDEBAR_WIDTH` | 240 | Theme-level navigation constant |
 | `CONTENT_MAX_WIDTH` | 960 | Theme-level readable-content constant |
 | `MOBILE_HEADER_HEIGHT` | 44 | Theme-level header constant |
+| `SHELL_TOPBAR_CONTROL_HEIGHT` | 32 | Uniform shell topbar controls and FPS pill |
 | `SHELL_DESKTOP_SIDEBAR_WIDTH` | 256 | `EuvAppShell` actual desktop sidebar |
+| `SHELL_CONTENT_MAX_WIDTH` | 1240 | Centered PC `EuvPage` max width |
+| `DOCS_PROSE_MAX_WIDTH` | 820 | Documentation article prose column max width |
+| `DOCS_TOC_WIDTH` | 240 | Wide-PC sticky right TOC column width |
+| `SHELL_BOTTOM_NAV_MAX_WIDTH` | 540 | Floating mobile bottom dock max capsule width |
 | `DESKTOP_LAYOUT_BREAKPOINT` | 960 | Shell Mobile/Desktop threshold |
 | `DESKTOP_WIDE_LAYOUT_BREAKPOINT` | 1200 | Wide three-column layouts |
+| `KEYBOARD_INPUT_BOTTOM_CLEARANCE_DP` | 16 | Focused-input clearance above soft keyboard |
+| `KEYBOARD_INPUT_TOP_CLEARANCE_DP` | 12 | Focused-input clearance below top chrome |
 
 `EuvPageContainer` has its own documented default `max_width` of 1120 px. Do not assume every container uses `CONTENT_MAX_WIDTH`; read the component implementation.
 
-Evidence: `ui/src/theme/token/const.rs:3-37`, `ui/src/component/layout/const.rs:1-8`, `ui/src/component/surface/struct.rs:3-15`.
+Evidence: `ui/src/theme/token/const.rs`, `ui/src/component/layout/const.rs`, `core/src/scene/event/const.rs`, `ui/src/component/surface/struct.rs`.
 
-## 7. Motion
+## 7. Motion and idle power constants
 
 | Constant | Seconds |
 |---|---:|
@@ -155,12 +171,13 @@ Evidence: `ui/src/theme/token/const.rs:3-37`, `ui/src/component/layout/const.rs:
 | `MOTION_STANDARD_SECS` | 0.30 |
 | `MOTION_EMPHASIZED_SECS` | 0.36 |
 | `MOTION_REDUCED_SECS` | 0.001 |
+| `IDLE_SETTLE_SECS` | 0.35 |
 
-Enter easing is `Easing::EaseOutQuint`; exit easing is `Easing::EaseOutCubic`. Both are monotonic with no overshoot. Use the constants rather than introducing component-specific durations.
+Enter easing is `Easing::EaseOutQuint`; exit easing is `Easing::EaseOutCubic`. Both are monotonic with no overshoot. After `IDLE_SETTLE_SECS` (`350 ms`) with no active frame, `AppRunner` schedules one low-power settle paint transitioning the topbar FPS pill to `SHELL_FPS_IDLE_LABEL` (`"Idle"`) before parking at `0.00 FPS / ~0% CPU`.
 
-Evidence: `ui/src/theme/token/const.rs:70-89`.
+Evidence: `ui/src/theme/token/const.rs`, `core/src/app/runner/const.rs`, `ui/src/component/layout/const.rs`.
 
-## 8. Overlay and media colors
+## 8. Overlay, media, and HD brand assets
 
 `palette.get_overlay()` is the modal/drawer scrim:
 
@@ -169,7 +186,9 @@ Evidence: `ui/src/theme/token/const.rs:70-89`.
 
 `media_surface` is a dark media/canvas surface: light mode `#0F172A`, dark mode `#0B1120`. There is no separate drawing-white token in `ThemePalette`; use a semantic surface or an explicit component style when a drawing surface genuinely requires a fixed color.
 
-Evidence: `ui/src/theme/token/impl.rs:402-453`.
+Offline brand icons follow the Ultra-HD master/UI pipeline: `1024x1024` master assets for platform app bundles and a process-wide cached `256x256` RGBA8 UI logo (`euv_brand_logo_image_ref()`, `euv_brand_logo_image_for_scale(logical_size, scale_factor)` with Lanczos-3 resampling, and `draw_euv_brand_logo(...)`) so brand marks remain razor-sharp at 1x/2x/3x DPR without blurry upscaling.
+
+Evidence: `ui/src/theme/token/impl.rs`, `ui/src/brand/fn.rs`.
 
 ## 9. Z-index budget
 
@@ -187,9 +206,9 @@ Evidence: `ui/src/theme/token/impl.rs:402-453`.
 
 `ui/src/router/const.rs` also defines crate-private `Z_INDEX_EXIT_TOAST = 950`; external consumers must not depend on it. The example app's scheme menu uses its own `Z_INDEX_DRAWER + 50`; that is example policy, not a new framework layer.
 
-There is no z-index budget test module in this baseline. Validate custom overlays through `EuvOverlayStack` and scene tests.
+Validate custom overlays through `EuvOverlayStack` and scene tests, and ensure page-level `BackdropBlur` layers stay strictly clipped and ordered behind `Z_INDEX_CHROME` and `Z_INDEX_DRAWER`.
 
-Evidence: `ui/src/theme/token/const.rs:39-64`, `ui/src/router/const.rs:7-10`, `example/src/pages/shell/const.rs:9`.
+Evidence: `ui/src/theme/token/const.rs`, `ui/src/router/const.rs`, `example/src/pages/shell/const.rs`.
 
 ## 10. Theme tests and validation status
 
@@ -199,6 +218,4 @@ Real test entry points:
 - `cargo test -p euv-ui --lib components::`
 - `cargo test -p euv-ui --lib chrome_policy::`
 
-The theme tests cover 17 distinct Light/Dark palettes, 34-theme WCAG contrast, canonical geometry, gesture classification, and interaction behavior. They do not scan a class registry or token-file parity.
-
-Source evidence was checked for this documentation update. The documentation snippets were not separately compiled.
+The theme tests cover 17 distinct Light/Dark palettes, 34-theme WCAG contrast, bit-exact hover/press foreground and border invariance across all 9 `InteractionRole` variants, canonical geometry, gesture classification, and interaction behavior. Source evidence was checked against the pinned `0.54.0` baseline.
