@@ -1,61 +1,59 @@
 ---
 name: euv
-description: 'Use when implementing, refactoring, or verifying an euv cross-platform native Rust UI: view!/keyless style! macros, Signal::set, semantic naming, 13 production targets, dual-track OTA, or CLI/PR release gates.'
+description: "Use when developing, refactoring, or releasing the euv native Rust UI monorepo: workspace architecture, declarative macros, state, UI chrome, rendering, OTA, automation, and verification gates. Excludes unrelated Rust projects."
 license: MIT
-metadata:
-  hermes:
-    related_skills: [rust-standards, euv-ui-standards, git-standards]
 ---
 
-# euv Workspace Standards and Workflow
+# Euv Architecture and Engineering Standards
 
-Source baseline: `0.50.0` / `cac868b59e1e540ffd4ca1eb53dd58764ef3571c`. Source and compiler output are authoritative; these references are verified lookup aids, not guarantees for later commits.
+## Index
 
-## Mandatory Standards
+§1 Mandatory Rules · §2 Project Architecture & Standards · §3 Verification & Delivery
 
-1. Load `rust-standards` before editing `.rs` or `Cargo.toml`; load `euv-ui-standards` for `euv-ui` work. Resolve membership/version from `Cargo.toml` and `cargo metadata --no-deps --format-version 1`.
-2. `euv` is a **13-production-target direct-OS-API native Rust UI framework**: `Web`, `Android`, `Ios`, `IpadOs`, `MacOs`, `Windows`, `Linux`, `HarmonyOs`, `Wearable`, `MiniApp`, `QuickApp`, `Terminal`, `TerminalCli`. `Headless` is a test backend. Root `euv` re-exports core + macros, **not** `euv-ui`.
-3. Enforce zero-cost declarative macro and state discipline (`AGENTS.md` §2):
-   - **Pre-bound styles only**: define `let panel: Style = style! { Width(...) Padding(...) };` before `view!`, then pass `style: panel`. Inline `style: style! { ... }`, inline blocks/chains, and loose style attributes in `view!` are compile errors.
-   - **Keyless typed `style!`**: one `StyleApply` expression per line, no `key: value`, no `col` alias, no semicolons; multiple rules on one line are rejected.
-   - **Minimal expansions**: use `NodeInitPatch`, `finish_node_basic`/`finish_node_full`, and `StyleApply::into_base_style`/`apply_in_place`; emit no `use` statements or synthetic doc bloat; guard inline hints for non-wasm.
-   - **Named props**: custom components derive `Props` and mount as `Component { prop: value }`; optional overrides use `style: Option<Style>`. Bind multi-statement handlers/painters/closures outside macros.
-   - **Unified mutation**: use `.set(...)` / `.set_if_changed(...)` on `Signal`, `LocalState`, `GlobalState`, and `#[store]`; never `.update(...)`. Use Lombok accessors (`.get_*()`, `.set_*()`, `.get_mut_*()`, `.try_get_*()`).
-   - **Semantic naming**: clear English names for every identifier; no single letters or opaque abbreviations; keep doc comments current.
-4. Enforce UI/rendering/OTA invariants (`AGENTS.md` §3):
-   - Resolve interaction colors through `ThemePalette::interaction_colors(InteractionRole, ...)` across **17 schemes × 2 modes = 34 themes**; do not add hover borders.
-   - Thread physical `scale_factor` through glyphs, canvas text, chart tooltips and cache keys; precompile `UiUber`, `BackdropBlur`, `Engine3dPbr`, `FluidOceanOptical` via `precompile_shaders`/`precompile_shaders_async` and `PrewarmWorkKind::PipelineWarmup`, using PSO caches and Metal binary archives.
-   - Use `EuvChromeLayoutPolicy` and `resolve_fullscreen_safe_layout`; keep auto-hiding chrome outside document flow, re-anchor drag baselines at scroll limits, and request active sidebar items into view.
-   - Hyperlane v1 shares manifest/pin/rollback contracts across `WasmComponent` and `DeclarativeData` (default tracks `abi-v1-wasm` / `abi-v1-data`); use `euv update` or `euv dev --hot-ota` / `--watch-ota`.
+## 1. Mandatory Rules
 
-## CLI Targets and Minimal Path
+1. **Global Skill Interlocks**: Apply `~/.agents/skills/rust-standards` before editing any `.rs` or `Cargo.toml` file, `~/.agents/skills/agents-standards` for `AGENTS.md` and `README.md` governance, and `~/.agents/skills/git-standards` plus `~/.agents/skills/gh-pr-creation-workflow` for commits and PRs.
+2. **Root-Cause Redesign Over Patchwork**: Fix architectural, layout, rendering, and API flaws at their source rather than layering workarounds across themes, components, or platforms.
+3. **Human Documentation Isolation**: Keep root `README.md`, crate `README.md` files, and user docs strictly free of `AGENTS.md`, `.agents/`, or AI skill references; follow the fixed `README.md` templates in `~/.agents/skills/agents-standards`.
+4. **Zero-Cost Native Architecture**: Preserve `euv`'s zero-WebView, zero-DOM, zero-VDOM direct-OS-API architecture across Web, Mobile, Desktop, HarmonyOS, Wearables, MiniApps, QuickApps, and Terminal. Root `euv` re-exports `euv-core` and `euv-macros` only (never `euv-ui`).
 
-`TargetArg` exposes **48 selectors: 38 concrete targets plus 10 groups**. `euv targets --json` lists the **38 concrete targets**; `euv build --all --plan` (or `--target all`) plans **36 production targets**, excluding `ios-sim`/`ipad-sim`. These are not the 13 `PlatformKind` values. Use `--target` repeatably/comma-separated; `--plan` prints without executing. See [CLI API](references/api-cli.md).
+## 2. Project Architecture & Standards
 
-## Formatting and Verification
+### Workspace Crate Boundaries
 
-`euv fmt` runs base unified formatting, then root `cargo fmt`, then macro formatting; only when macros changed and not in `--check` mode does it run root `cargo fmt` again. Run the required local gates before committing (`AGENTS.md` §4):
+| Crate             | Path           | Architectural Responsibility                                                                          |
+| :---------------- | :------------- | :---------------------------------------------------------------------------------------------------- |
+| `euv`             | `src/`         | Umbrella facade crate re-exporting `euv-core` and `euv-macros` (never re-exports `euv-ui`)            |
+| `euv-core`        | `core/`        | Core runtime: reactivity, layout, scene tree, fonts, GPU/software/terminal renderers, game/media, OTA |
+| `euv-macros`      | `macros/`      | Zero-cost declarative UI, style, reactive, lifecycle, event, and `Props` procedural macros            |
+| `euv-ui`          | `ui/`          | Standalone adaptive component library, theme system, responsive shell/chrome policy, router, rich UI  |
+| `euv-cli`         | `cli/`         | Multi-target build/dev CLI, layered `euv fmt` formatter, and embedded OTA update server               |
+| `euv-docs`        | `docs/`        | Zero-JS static and multi-locale WASM documentation site generator and viewer                          |
+| `euv-automation`  | `automation/`  | Headless UI automation, layout anomaly auditor, E2E record/replay, and debug-only AI bridge           |
+| `euv-performance` | `performance/` | Reproducible CPU/GPU/allocation/TTFF benchmarks, high-Hz stress matrix, and observability reports     |
+| `euv-example`     | `example/`     | Modular cross-platform reference showcase application exercising `euv` and `euv-ui`                   |
+
+### Core Engineering Standards
+
+- **Macros, State & Naming**: Pre-bind every `style!` outside `view!` using keyless one-rule-per-line typed rules with zero semicolons; keep multi-statement closures outside macros; keep proc-macro expansions minimal with zero emitted `use` statements; derive `Props` with `style: Option<Style>` on custom components; mutate reactive state strictly via `.set(...)` / `.set_if_changed(...)`; prefer Lombok accessors over `self.field`; enforce semantic English naming and fresh `///`/`//!` docstrings.
+- **UI Design, Themes & Motion**: Never hardcode visual literals in business pages; resolve interactive states through unified theme tokens with WCAG contrast across Light/Dark schemes without hover border mutations; route shell chrome and fullscreen overlays through safe-area policies with zero layout shift; reveal hidden top/bottom navigation chrome automatically on route transitions; use strictly monotonic zero-overshoot overlay transitions with LIFO dismissal and universal scroll chaining.
+- **Rendering, 3D/Fluid & Lifecycle**: Thread physical `scale_factor` across text, vector, and canvas rendering; keep hot rendering, layout, and game loops steady-state allocation-free and flicker-free; maintain solid 3D collision without overlapping static world geometry; suspend continuous work to 0% CPU/GPU in background and resume losslessly.
+- **Automation, E2E & Observability**: Strip debug automation bridges to zero bytes in release and WASM builds; enforce same-frame captures, secret/pixel redaction, strict unique-locator and occlusion checks, and assertion-preserving locator migrations; emit truthful schema-validated observability reports (never fake zeros for unobservable metrics) meeting high-refresh release budgets.
+- **OTA & Layered Tooling**: Maintain dual-track dynamic OTA parity across targets and keep `euv fmt` layered on `crate-cli` with double-run idempotency.
+
+## 3. Verification & Delivery
 
 ```sh
-cargo run --profile cli-fast -p euv-cli -- fmt && cargo run --profile cli-fast -p euv-cli -- fmt && cargo run --profile cli-fast -p euv-cli -- fmt --check
-cargo fmt --all -- --check
-cargo clippy -p euv-cli --no-default-features --all-targets -- -D warnings
+cargo run -p euv-cli -- fmt && cargo run -p euv-cli -- fmt && cargo run -p euv-cli -- fmt --check
+crate fmt && cargo fmt --all -- --check
 cargo clippy -p euv-ui --no-default-features --all-targets -- -D warnings
 cargo clippy --all-features --workspace --all-targets -- -D warnings
+cargo clippy --manifest-path performance/Cargo.toml --all-targets -- -D warnings
+cargo test -p euv-ui --no-default-features
+cargo test --all-features --workspace
 ./scripts/test/e2e-all.sh
-python3 ~/.agents/skills/rust-standards/scripts/staged_file_gate.py .
-python3 ~/.agents/skills/rust-standards/scripts/verify_dep_order.py .
-python3 ~/.agents/skills/git-standards/scripts/verify_english_only.py text AGENTS.md .agents/skills/*/SKILL.md
 ```
 
-`e2e-all.sh` also covers no-default-features workspace tests, release automation stripping, observability self-test, and release benchmarks. For UI changes, run cross-target checks (including wasm), headless smokes (`euv-example --headless --software`, `euv-docs --headless`, `euv-cli doctor`), and visual checks on relevant platforms. A green command is evidence only for the targets/features it actually exercised.
-
-## Release and Auto-Merge
-
-1. Bump root `[workspace.package].version` and internal pins only. `scripts/build/build-*.sh` are thin shims delegating to `euv build`; do not hand-edit mobile/web script versions.
-2. Pass gates, validate English-only commit/PR text, commit on a feature branch without `--no-verify`, push, create the PR with `gh pr create`, enable `gh pr merge --auto --squash --delete-branch`, and watch `gh pr checks --watch` until green.
-3. `rust.yml` jobs: `setup`, `check`, `tests`, `clippy`, `build`, `package-android`, `package-native`, `package-web-wasm`, `package-ios-sim`, `publish`, `release`. Update docs and affected skills in the same PR.
-
-## Reference Index
-
-[Macros](references/api-macros.md) · [Reactivity](references/reactive.md) · [Scene](references/scene.md) · [Layout](references/layout.md) · [Rendering](references/render.md) · [Platform](references/platform.md) · [UI/Theme](references/theme.md) · [Core API](references/api-core.md) · [UI API](references/api-ui.md) · [CLI API](references/api-cli.md) · [Docs API](references/api-docs.md) · [Automation](references/api-automation.md) · [Performance](references/api-performance.md) · [Pitfalls](references/pitfalls.md) · Companion skill: [euv-ui-standards](../euv-ui-standards/SKILL.md)
+- Pass all Rust, dependency-order, and pure-English gates in `~/.agents/skills/rust-standards` and `~/.agents/skills/git-standards`.
+- Bump `[workspace.package].version`, internal `[workspace.dependencies]` pins in `Cargo.toml`, and client build scripts in `scripts/build/`.
+- Deliver via feature branch, hooks-verified English commits, verified CI, and clean squash-merge per `~/.agents/skills/gh-pr-creation-workflow`.

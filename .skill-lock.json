@@ -14,8 +14,8 @@
       "sourceType": "local",
       "skillPath": "skills/agents-standards/SKILL.md",
       "installedAt": "2026-12-04T00:45:48.590Z",
-      "updatedAt": "2026-12-04T00:58:39.587Z",
-      "skillFolderHash": "c4c4f58163c61f3beb5749c7c3b209a06840c065"
+      "updatedAt": "2026-12-04T01:13:28.561Z",
+      "skillFolderHash": "6ea2bc598293162186ee295a149090a0f77a1b9c"
     },
     "android-native-dev": {
       "source": "MiniMax-AI/skills",
@@ -64,8 +64,8 @@
       "sourceType": "local",
       "skillPath": "skills/euv/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-03T19:39:47.655Z",
-      "skillFolderHash": "0e1ae1a6539ecc9e2d673424dac20995383bc054"
+      "updatedAt": "2026-12-04T01:13:28.561Z",
+      "skillFolderHash": "688be6a66b2436199db05385cdba84a170dea4cb"
     },
     "euv-ui-standards": {
       "source": "local",
@@ -112,8 +112,8 @@
       "sourceType": "local",
       "skillPath": "skills/hyperlane/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-03T16:57:04.577Z",
-      "skillFolderHash": "21a7ff0fe80cfc4000ef039c634825ae152ed7c8"
+      "updatedAt": "2026-12-04T01:13:28.561Z",
+      "skillFolderHash": "582cdf1edbd189500449d65d55e352d2fb3765a1"
     },
     "hyperlane-quick-start": {
       "source": "local",
