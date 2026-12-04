@@ -1,5 +1,5 @@
 {
-  "version": 27,
+  "version": 28,
   "skills": {
     "agent-skills-source-sync": {
       "source": "local",
@@ -120,8 +120,8 @@
       "sourceType": "local",
       "skillPath": "skills/hyperlane/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-04T01:13:28.561Z",
-      "skillFolderHash": "582cdf1edbd189500449d65d55e352d2fb3765a1"
+      "updatedAt": "2026-12-04T14:51:21.504Z",
+      "skillFolderHash": "775307098027d454966c80db1e2931c80e19ad05"
     },
     "hyperlane-quick-start": {
       "source": "local",
@@ -130,14 +130,6 @@
       "installedAt": "2026-11-27T02:25:56.210Z",
       "updatedAt": "2026-11-27T14:16:20.666Z",
       "skillFolderHash": "2c88e6e434c88bc073f8a924c295e99c8a2d00f2"
-    },
-    "hyperlane-upload": {
-      "source": "local",
-      "sourceType": "local",
-      "skillPath": "skills/hyperlane-upload/SKILL.md",
-      "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-10-23T03:29:33.126Z",
-      "skillFolderHash": "33fcd95c59b1caaf62c3b61cbe2c8219e0dca1f2"
     },
     "engineering-code-review": {
       "source": "MiniMax-AI/mcode-stack",

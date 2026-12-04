@@ -12,7 +12,7 @@ license: MIT
 
 ## 1. Mandatory Rules
 
-1. **Global Skill Interlocks**: Apply `~/.agents/skills/rust-standards` before editing any `.rs` or `Cargo.toml` file, `~/.agents/skills/agents-standards` for `AGENTS.md` and `README.md` governance, and `~/.agents/skills/git-standards` plus `~/.agents/skills/gh-pr-creation-workflow` for commits and PRs. Use `~/.agents/skills/hyperlane-upload` for ltpp.vip uploads.
+1. **Global Skill Interlocks**: Apply `~/.agents/skills/rust-standards` before editing any `.rs` or `Cargo.toml` file, `~/.agents/skills/agents-standards` for `AGENTS.md` and `README.md` governance, and `~/.agents/skills/git-standards` plus `~/.agents/skills/gh-pr-creation-workflow` for commits and PRs.
 2. **Root-Cause Redesign Over Patchwork**: Fix protocol, wire, and transport defects at their source in wire and core layers rather than adding route-level or plugin-level workarounds.
 3. **Human Documentation Isolation**: Keep root `README.md`, crate `README.md` files, and `plugin/README.md` strictly free of `AGENTS.md`, `.agents/`, or AI skill references; follow the fixed `README.md` templates in `~/.agents/skills/agents-standards`.
 4. **Source-of-Truth Discipline**: Resolve authoritative workspace crate membership and versions directly from root `Cargo.toml` and `cargo metadata --no-deps --format-version 1`.

@@ -200,16 +200,6 @@
     "expected": "hyperlane"
   },
   {
-    "id": "upload-zh",
-    "prompt": "把静态网页发布到 ltpp.vip，给我可访问的分享链接。",
-    "expected": "hyperlane-upload"
-  },
-  {
-    "id": "upload-en",
-    "prompt": "Upload this file to the chosen ltpp.vip hosting service and verify the returned share URL.",
-    "expected": "hyperlane-upload"
-  },
-  {
     "id": "blocked-zh",
     "prompt": "获取公开网页时遇到 429 限流，使用合规的恢复路径重试读取。",
     "expected": "blocked-page-recovery"
