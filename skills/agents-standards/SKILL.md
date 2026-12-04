@@ -1,6 +1,6 @@
 ---
 name: agents-standards
-description: "Use when creating, updating, or auditing AGENTS.md files or .agents skills to enforce fixed templates, directory-only skill references, and architecture-only scope. Excludes runtime coding or source-fact auditing."
+description: "Use when creating, updating, or auditing AGENTS.md, .agents skills, or human-facing README boundaries to enforce fixed templates, directory-only skill refs, and AI-free user docs. Excludes runtime coding or source-fact auditing."
 license: MIT
 ---
 
@@ -17,6 +17,7 @@ license: MIT
 3. **Directory-Only Skill References**: Reference workspace and global skills exclusively by directory path (e.g., `.agents/skills/euv`, `~/.agents/skills/rust-standards`). NEVER write full `SKILL.md` filenames or internal `.agents` script paths inside `AGENTS.md` or across skills.
 4. **Explicit Creation Only**: Never create a new skill unprompted; only add one when the user explicitly requests it. Prefer tightening existing entries over creating duplicate entry points.
 5. **Pure English & Strict Line Budgets**: Author `AGENTS.md` (`<= 90` lines) and `SKILL.md` (`<= 160` lines) in pure English unless the user explicitly specifies another language. Never leave temporary files, caches, or `__pycache__` inside `.agents`.
+6. **Human-Facing Documentation Boundary**: Keep human-facing documentation (`README.md`, crate `README.md`, `CONTRIBUTING.md`, guides, and documentation sites) strictly for human users and contributors. NEVER mention, link, or expose AI/agent governance artifacts (`AGENTS.md`, `.agents/`, skills, prompt instructions, or agent workflows) in human-facing docs; isolate all AI governance exclusively inside root `AGENTS.md` and `.agents/skills/`. (Distinguish user-facing product features such as runtime UI automation APIs from coding-agent governance.)
 
 ## 2. Fixed `AGENTS.md` Format
 
@@ -105,5 +106,5 @@ license: MIT
 ## 4. Verification & Delivery
 
 - **In `~/.agents`**: Run the structural audit, reconcile the skill lock file cleanly (`--check` passes with zero drift), verify pure-English text, and commit + direct-push ONLY reviewed paths to `master` per `~/.agents/skills/git-standards` (never open a PR for `~/.agents`).
-- **In Project Repositories**: Verify zero sub-package `AGENTS.md` files (unless requested), zero `SKILL.md` filenames or external `.agents` script paths in `AGENTS.md`, pure-English compliance, and zero diffs under the repository formatter before committing.
+- **In Project Repositories**: Verify zero sub-package `AGENTS.md` files (unless requested), zero `SKILL.md` filenames or external `.agents` script paths in `AGENTS.md` or across skills, zero AI/agent/skill governance mentions in any human-facing `README.md` or user guide, pure-English compliance, and zero diffs under the repository formatter before committing.
 - **Source-Fact Synchronization**: When auditing factual claims against source repositories, combine this standard with `~/.agents/skills/agent-skills-source-sync`.
