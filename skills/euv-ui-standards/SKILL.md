@@ -11,6 +11,7 @@ metadata:
       - cross-platform
     related_skills:
       - euv
+      - euv-design-restoration
       - rust-standards
 ---
 
@@ -18,7 +19,7 @@ metadata:
 
 > Baseline: euv-ui **0.50.0** / `cac868b59e1e540ffd4ca1eb53dd58764ef3571c`.
 
-Use this skill when adding or reviewing `euv-ui` pages, components, themes, navigation, overlays, or platform layout. Load `rust-standards` for Rust edits and `euv` for workspace-wide macro/state rules. Do not use this skill for renderer internals or pure reactive-state design.
+Use this skill when adding or reviewing `euv-ui` pages, components, themes, navigation, overlays, or platform layout. Load `rust-standards` for Rust edits and `euv` for workspace-wide macro/state rules. For 1:1 restoration from images, screenshots, design mockups, videos, recordings, or natural-language descriptions into native Rust `euv` and `euv-ui` code, use `~/.agents/skills/euv-design-restoration`. Do not use this skill for renderer internals or pure reactive-state design.
 
 ## Index
 

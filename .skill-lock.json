@@ -1,5 +1,5 @@
 {
-  "version": 26,
+  "version": 27,
   "skills": {
     "agent-skills-source-sync": {
       "source": "local",
@@ -67,13 +67,21 @@
       "updatedAt": "2026-12-04T01:13:28.561Z",
       "skillFolderHash": "688be6a66b2436199db05385cdba84a170dea4cb"
     },
+    "euv-design-restoration": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": "skills/euv-design-restoration/SKILL.md",
+      "installedAt": "2026-12-04T14:47:03.307Z",
+      "updatedAt": "2026-12-04T14:47:03.307Z",
+      "skillFolderHash": "8f4afac3888a3f64ebfd66151bf6d6fd68befd0c"
+    },
     "euv-ui-standards": {
       "source": "local",
       "sourceType": "local",
       "skillPath": "skills/euv-ui-standards/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-03T20:55:50.204Z",
-      "skillFolderHash": "d98ad5c7d6b6fb2edf4d23dc8004ecb13ae4d34c"
+      "updatedAt": "2026-12-04T14:47:03.307Z",
+      "skillFolderHash": "4d7196ca9efa3955fe8abf784ec48d35750900c3"
     },
     "gh-pr-creation-workflow": {
       "source": "local",
