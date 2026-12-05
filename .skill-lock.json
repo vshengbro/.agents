@@ -1,5 +1,5 @@
 {
-  "version": 29,
+  "version": 30,
   "skills": {
     "agent-skills-source-sync": {
       "source": "local",
@@ -64,8 +64,8 @@
       "sourceType": "local",
       "skillPath": "skills/euv/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-04T23:11:46.440Z",
-      "skillFolderHash": "7b4637cc4084f2939b441442e0ae842d8e25a1b2"
+      "updatedAt": "2026-12-05T09:33:34.196Z",
+      "skillFolderHash": "f1e1396471e3ab31a02653cc34c7d8e5300a35f1"
     },
     "euv-design-restoration": {
       "source": "local",
@@ -80,8 +80,16 @@
       "sourceType": "local",
       "skillPath": "skills/euv-ui-standards/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-04T22:31:55.613Z",
-      "skillFolderHash": "8c968cb01f762dd90caa27f2bedbbfd3b8169dde"
+      "updatedAt": "2026-12-05T09:33:34.196Z",
+      "skillFolderHash": "1e1d111ffaf0e936c4386f194bedf8c2db2648b5"
+    },
+    "euv-verify-protocol": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": "skills/euv-verify-protocol/SKILL.md",
+      "installedAt": "2026-12-05T09:33:34.196Z",
+      "updatedAt": "2026-12-05T09:33:34.196Z",
+      "skillFolderHash": "c070bce0e99cddc09bcec8fa991c9fa2d964a3e4"
     },
     "gh-pr-creation-workflow": {
       "source": "local",

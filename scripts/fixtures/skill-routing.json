@@ -120,6 +120,16 @@
     "expected": "euv-ui-standards"
   },
   {
+    "id": "euv-verify-zh",
+    "prompt": "用确定性验证协议跑 UI、交互、性能和画质非劣化门禁，并校验基线和 panic 堆栈上下文。",
+    "expected": "euv-verify-protocol"
+  },
+  {
+    "id": "euv-verify-en",
+    "prompt": "Run the deterministic euv verification protocol against the versioned baseline and inspect display snapshot, event trace, telemetry, and panic forensics.",
+    "expected": "euv-verify-protocol"
+  },
+  {
     "id": "pr-zh",
     "prompt": "把当前分支推上去创建 PR，检查通过后按我的授权合并。",
     "expected": "gh-pr-creation-workflow"
