@@ -1,206 +1,48 @@
----
-synced_from: docs-pages/src/hyperlane/middleware/timeout.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
+# 请求超时插件
 
+使用 `hyperlane-plugin-timeout` 实现全局和按路径前缀的请求 deadline，并由响应钩子自动生成 `504 Gateway Timeout`。不要通过裸指针把 `Context` 送入脱离请求生命周期的后台任务。
 
-<Share colorful />
-
-### 超时中间件
-
-#### 原生写法
+## 最小可用示例
 
 ```rust
-use hyperlane::{
-    tokio::{
-        spawn,
-        time::{sleep, timeout},
-    },
-    *,
-};
-use std::time::Duration;
+use hyperlane::*;
+use hyperlane_macros::*;
+use hyperlane_plugin_timeout::{TimeoutConfig, TimeoutPlugin};
 
-struct HttpVersionMiddleware;
-struct TimeoutMiddleware;
-struct IndexRoute;
-struct ResponseMiddleware;
-
-impl ServerHook for HttpVersionMiddleware {
-    async fn new(_: &mut Stream, _: &mut Context) -> Self {
-        Self
-    }
-
-    async fn handle(self, _: &mut Stream, ctx: &mut Context) -> Status {
-        ctx.get_mut_response().set_version(HttpVersion::Http1_1);
-        Status::Continue
-    }
-}
-
-impl ServerHook for TimeoutMiddleware {
-    async fn new(_: &mut Stream, _: &mut Context) -> Self {
-        Self
-    }
-
-    async fn handle(self, _: &mut Stream, ctx: &mut Context) -> Status {
-        let ctx_addr: usize = ctx.into();
-        let new_ctx: &mut Context = ctx_addr.into();
-        spawn(async move {
-            timeout(Duration::from_millis(100), async move {
-                new_ctx
-                    .get_mut_response()
-                    .set_status_code(504)
-                    .set_body("timeout");
-                let data: Vec<u8> = new_ctx.build_response();
-                // Note: stream is not available in spawned task in the new API
-            })
-            .await
-            .unwrap();
-        });
-        Status::Continue
-    }
-}
-
-impl ServerHook for IndexRoute {
-    async fn new(_: &mut Stream, _: &mut Context) -> Self {
-        Self
-    }
-
-    async fn handle(self, _: &mut Stream, ctx: &mut Context) -> Status {
-        sleep(Duration::from_secs(1)).await;
-        ctx.get_mut_response()
-            .set_status_code(200)
-            .set_body("Hello, world!");
-        Status::Continue
-    }
-}
-
-impl ServerHook for ResponseMiddleware {
-    async fn new(_: &mut Stream, _: &mut Context) -> Self {
-        Self
-    }
-
-    async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        if ctx.get_request().is_ws_upgrade_type() {
-            return Status::Continue;
-        }
-        let data: Vec<u8> = ctx.build_response();
-        if stream.try_send(data).await.is_err() {
-            stream.set_closed(true);
-            return Status::Reject;
-        }
-        Status::Continue
-    }
-}
-
+#[hyperlane(server: Server)]
 #[tokio::main]
-async fn main() {
-    let mut server: Server = Server::default();
-    server
-        .request_middleware::<HttpVersionMiddleware>()
-        .await
-        .request_middleware::<TimeoutMiddleware>()
-        .await
-        .response_middleware::<ResponseMiddleware>()
-        .await
-        .route::<IndexRoute>("/")
-        .await;
-    let server_control_hook: ServerControlHook = server.run().await.unwrap_or_default();
-    server_control_hook.wait().await;
+async fn main() -> Result<(), Box<ServerError>> {
+    TimeoutPlugin::init(
+        TimeoutConfig::default()
+            .with_default_timeout_ms(1_000)
+            .with_prefix_timeout("/slow", 5_000),
+    );
+
+    let control: ServerControlHook = server.run().await?;
+    control.wait().await;
+    Ok(())
 }
 ```
 
-#### 属性宏写法
+`TimeoutPlugin::init` 返回 `&'static TimeoutPlugin`。请求钩子优先级为 `-112`，响应钩子优先级为 `82`；它们由 `#[hyperlane(server: Server)]` 从 inventory 收集。未配置时插件透明返回 `Status::Continue`。
 
-```rust
-use hyperlane::{
-    tokio::{
-        spawn,
-        time::{sleep, timeout},
-    },
-    *,
-};
-use hyperlane_utils::*;
-use std::time::Duration;
+## 配置与辅助 API
 
-#[request_middleware(1)]
-struct HttpVersionMiddleware;
-#[request_middleware(2)]
-struct TimeoutMiddleware;
-#[route("/")]
-struct IndexRoute;
-#[response_middleware(1)]
-struct ResponseMiddleware;
+`TimeoutConfig` 支持：
 
-impl ServerHook for HttpVersionMiddleware {
-    async fn new(_: &mut Stream, _: &mut Context) -> Self {
-        Self
-    }
-
-    #[response_version(HttpVersion::Http1_1)]
-    async fn handle(self, _: &mut Stream, _: &mut Context) -> Status {
-        Status::Continue
-    }
-}
-
-impl ServerHook for TimeoutMiddleware {
-    async fn new(_: &mut Stream, _: &mut Context) -> Self {
-        Self
-    }
-
-    async fn handle(self, _: &mut Stream, ctx: &mut Context) -> Status {
-        let ctx_addr: usize = ctx.into();
-        let new_ctx: &mut Context = ctx_addr.into();
-        spawn(async move {
-            timeout(Duration::from_millis(100), async move {
-                new_ctx
-                    .get_mut_response()
-                    .set_status_code(504)
-                    .set_body("timeout");
-            })
-            .await
-            .unwrap();
-        });
-        Status::Continue
-    }
-}
-
-impl ServerHook for IndexRoute {
-    async fn new(_: &mut Stream, _: &mut Context) -> Self {
-        Self
-    }
-
-    #[response_status_code(200)]
-    #[response_body("Hello, world!")]
-    async fn handle(self, _: &mut Stream, _: &mut Context) -> Status {
-        sleep(Duration::from_secs(1)).await;
-        Status::Continue
-    }
-}
-
-impl ServerHook for ResponseMiddleware {
-    async fn new(_: &mut Stream, _: &mut Context) -> Self {
-        Self
-    }
-
-    #[send]
-    async fn handle(self, _: &mut Stream, _: &mut Context) -> Status {
-        Status::Continue
-    }
-}
-
-#[tokio::main]
-async fn main() {
-    let server_control_hook: ServerControlHook = Server::default().run().await.unwrap_or_default();
-    server_control_hook.wait().await;
-}
+```text
+with_default_timeout_ms(ms)
+with_prefix_timeout(prefix, ms)
+with_honor_client_header(enabled)
+with_expose_remaining_header(enabled)
 ```
 
-<Bottom />
+并暴露 `default_timeout_ms`、`prefix_timeouts`、`honor_client_header`、`client_header_name`、`expose_remaining_header`、`timeout_status`、`timeout_content_type`、`timeout_body` 的生成访问器。
+
+- `RequestDeadline::from_context(ctx) -> Option<RequestDeadline>`
+- `RequestDeadline::remaining()`, `elapsed()`, `is_expired()`
+- `timeout_future(ctx, future).await -> Result<T, TimeoutError>`
+
+`X-Request-Timeout` 只在 `honor_client_header` 启用时参与预算裁剪。完整插件清单见 [plugins](plugins.md)，全部公开导出见 [api-plugins](api-plugins.md)。

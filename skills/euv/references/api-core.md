@@ -1,23 +1,93 @@
-# euv-core full pub API
-
-Source: `core/src/` at `origin/master` (`aac1c450d6e8317c50c01dd6225dea7a29265495`, version 0.39.1), extracted from
-`pub` declarations in the committed tree.
-Re-verified against `origin/master` (`6ccb8599`, euv 0.43.0) on 2026-11-27: every declared API name below still resolves in that tree.
+Source: `core/src/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
+Curated public-API inventory, not an exhaustive rustdoc dump. Names were checked
+in source; cfg-gated signatures and runtime behavior require compiler/device verification.
 
 `euv-core` is re-exported at the `euv` crate root (`pub use {euv_core::*,
-euv_macros::*}` in `src/lib.rs`), so every item below is reachable as
-`euv::<name>`. `euv-core` itself depends only on `serde`, `serde_json`,
-`lombok-macros` and (on wasm) `js-sys`/`web-sys`/`wasm-bindgen`.
+euv_macros::*}` in `src/lib.rs`). Public items from the source modules below
+are glob-re-exported at the `euv-core` root and then the `euv` root; headings
+such as `app::router` are source paths, not public module paths.
+`euv-core` itself depends only on `serde`, `serde_json`, `lombok-macros` and
+(on wasm) `js-sys`/`web-sys`/`wasm-bindgen`.
 
-Top-level modules: `app`, `dynamic`, `font`, `game`, `layout`, `media`,
-`platform`, `reactive`, `render`, `scene`, `style`, `system`, `window`.
+Source groups: `app`, `dynamic`, `font`, `game`, `layout`, `media`,
+`parallel`, `platform`, `reactive`, `render`, `runtime`, `scene`, `style`,
+`system`, `window`.
 
-There is no `fetch` module any more: network access is not part of the core
-runtime, and the wasm-only `web-sys` surface is limited to the platform,
-render and font backends.
+There is no standalone `fetch` module. Hyperlane v1 adds public HTTP transport
+and update-engine APIs under `dynamic`; the wasm-only `web-sys` surface is used
+by platform, render and font backends. Newer public surfaces are detailed in
+[Runtime and Layout](api-runtime-layout.md), [Rendering and GPU](api-render-gpu.md),
+[Game and 3D](api-game3d.md), [Media and System](api-media-system.md), and
+[Platforms](api-platform.md).
+
+
+
+## Scene construction and ownership
+
+### Hyperlane v1 dynamic OTA (`dynamic::{contract,crypto,engine,manifest,state}`)
+
+`DeliveryChannelMode::{WasmComponent, DeclarativeData}` shares the same signed
+manifest, pinning, negotiation, cache and rollback contract. Constants in
+`manifest/const.rs`: schema/event/protocol/host ABI are all `1`; default tracks
+are `DEFAULT_TRACK_WASM_V1 = "abi-v1-wasm"` and
+`DEFAULT_TRACK_DATA_V1 = "abi-v1-data"`.
+
+Representative public API:
+
+- `manifest`: `ReleaseManifest`, `BlobArtifact`, `RouteManifest`,
+  `ArtifactKind::{WasmComponent, DeclarativeSpec, AssetBundle}`,
+  `DeliveryChannelMode`, `DynamicReleaseError`, `is_valid_sha256_hex`,
+  `sha256_bytes` / `sha256_hex`, `constant_time_eq`, `default_track_for`.
+- `contract` / `crypto`: typed component contracts, ABI checks and manifest
+  signature/key helpers; inspect `core/src/dynamic/{contract,crypto}/` for the
+  full cfg-sensitive surface.
+- `engine`: `UpdateClientConfig`, `DynamicReleaseRuntime`,
+  `HttpReleaseTransport`, `ReleaseTransport`, `CandidateMailbox`,
+  `HotUpdateProxyConfig`, `HotUpdateLiveStatus`.
+- `state`: `BusinessStateStore` and persistent active/previous release state.
+
+Minimal CLI path: `euv update init`, `keygen`, `build`, `stage`, `publish`,
+`verify`, then `euv update serve`; clients use `euv dev --hot-ota` or
+`--watch-ota`. See [CLI API](api-cli.md) for all 14 subcommands. Transport proxy,
+SSE, offline cache and real-device activation were not exercised in this doc sync.
+
+### Reactive state and event bus
+
+`reactive::{event_bus,state}` are re-exported by `reactive/mod.rs`.
+`Signal<T>` exposes `set` / `set_if_changed` (not `update`);
+`LocalState<T>` and the non-generic `GlobalState` handle also expose
+`set` / `set_if_changed` (the `GlobalState` methods are generic over the store
+type). `CustomEvent` + `EventBus` support typed `emit!` / `on!` macros. Use
+`get_untracked()` in event handlers to avoid accidental subscriptions.
+
+### Rendering modules and shader precompilation
+
+`render/mod.rs` additionally exports `adaptive`, `fallback`, `ring`,
+`telemetry`, and `terminal`. `ShaderProgramId` has exactly four programs:
+`UiUber`, `BackdropBlur`, `Engine3dPbr`, `FluidOceanOptical`.
+`precompile_shaders(backend: GraphicsBackend) -> ShaderPrecompileReport` is
+synchronous; `precompile_shaders_async(backend: GraphicsBackend)` schedules
+background compilation. `ShaderCompileState` distinguishes pending, compiling,
+hardware-compiled, binary-archive-loaded, fallback-validated and failed states.
+`RoutePrewarmer` uses `PrewarmWorkKind::PipelineWarmup`; process-wide PSO caches
+and Apple `MTLBinaryArchive` support reuse. See [Rendering](render.md).
+
+### Scene and 3D corrections
+
+`NodeInitPatch` is public in `scene/dsl/view_runtime/struct.rs`; `CanvasCaching`
+is public in `scene/kind/enum.rs`. The 3D AABB type is `AxisAlignedBox3D`
+(`game/engine3d/math/struct.rs`), with `intersects_bounds`, `world_bounds`, and
+`transform_bounds`.
+
+### Platform targets
+
+`PlatformKind::all_targets()` returns seven targets;
+`all_supported_targets() -> [Self; 13]` returns Web, Android, iOS, iPadOS, macOS,
+Windows, Linux, HarmonyOS, Wearable, MiniApp, QuickApp, Terminal and TerminalCli.
+Headless is an additional test backend. See [Platform](platform.md).
 
 ### app
-- (mod) pub use {router::*, runner::*, service::*};
+- (mod) pub use {accounting::*, gesture::*, prewarm::*, router::*, runner::*, service::*, telemetry::*};
 
 ### app::router
 - (const) pub const DEFAULT_ROUTE_PATH: &str = "/";
@@ -52,7 +122,7 @@ render and font backends.
 - (impl) pub fn run_frames(&mut self, max_frames: Option<u64>) -> Result<FrameStats, PlatformError> {
 - (impl) pub fn cancel_all_active_pointers(&mut self) {
 - (impl) pub fn reconcile_active_touch_ids(&mut self, live_ids: &[u64]) {
-- (mod) pub use r#struct::*;
+- (mod) pub use {r#enum::*, r#struct::*};
 - (struct) pub struct AppConfig {
 - (struct) pub struct App {
 
@@ -145,9 +215,9 @@ render and font backends.
 - (impl) pub fn routes_signal(&self) -> Signal<u64> {
 - (impl) pub fn telemetry(&self) -> Signal<DynamicTelemetry> {
 - (impl) pub fn last_action(&self) -> Signal<Option<DynamicActionEvent>> {
-- (impl) pub fn mount_component_or_fallback(&self, id: &str, fallback: &DynamicBuilderFn) -> NodeId {
-- (impl) pub fn mount_page_or_fallback(&self, route: &str, fallback: &DynamicBuilderFn) -> NodeId {
-- (mod) pub use {r#const::*, r#enum::*, r#fn::*, r#struct::*, r#type::*};
+- (impl) pub fn mount_component_or_fallback(&self, id: &str, fallback: &DynamicSlotFallback) -> NodeId {
+- (impl) pub fn mount_page_or_fallback(&self, route: &str, fallback: &DynamicSlotFallback) -> NodeId {
+- (mod) pub use {r#const::*, r#enum::*, r#fn::*, r#struct::*};
 - (struct) pub struct DynamicStyleSpec {
 - (struct) pub struct DynamicNodeSpec {
 - (struct) pub struct DynamicComponentUpdate {
@@ -158,15 +228,13 @@ render and font backends.
 - (struct) pub struct DynamicUpdateHub {
 - (struct) pub struct DynamicComponentSlot {
 - (struct) pub struct DynamicPageSlot {
-- (struct) pub struct DynamicPageOutlet {
-- (type) pub type DynamicBuilderFn = Rc<dyn Fn() -> NodeId>;
-- (type) pub type DynamicRouteFallbackFn = Rc<dyn Fn(&str) -> NodeId>;
-- (type) pub type DynamicActionCallback = Rc<RefCell<dyn FnMut(&DynamicActionEvent)>>;
+- (struct) pub struct DynamicPageOutlet;
 
 ### dynamic
-- (mod) pub use {hub::*, wasm::*};
+- (mod) pub use {contract::*, crypto::*, engine::*, hub::*, manifest::*, state::*, wasm::*};
 
 ### dynamic::wasm
+Despite the source-module name, this is the portable WASM binary parser/interpreter API; it is not wholesale `#[cfg(target_arch = "wasm32")]`.
 - (const) pub const WASM_BINARY_MAGIC: &[u8] = &[0x00, 0x61, 0x73, 0x6D];
 - (const) pub const WASM_BINARY_VERSION: &[u8] = &[0x01, 0x00, 0x00, 0x00];
 - (const) pub const WASM_ABI_VERSION: u32 = 1;
@@ -259,14 +327,14 @@ render and font backends.
 - (impl) pub fn get_or_rasterize_with( &mut self, key: GlyphKey, provider: &dyn SystemFontProvider, ) -> &RasterizedGlyph {
 - (impl) pub fn pack_rgba_atlas(&self) -> PackedGlyphAtlas {
 - (impl) pub fn clear(&mut self) {
-- (mod) pub use r#struct::*;
+- (mod) pub use {r#const::*, r#struct::*};
 - (struct) pub struct GlyphAtlas {
 
 ### font::glyph
 - (const) pub const BITMAP_GLYPH_WIDTH: usize = 5;
 - (const) pub const BITMAP_GLYPH_HEIGHT: usize = 7;
 - (const) pub const PROPORTIONAL_ADVANCE_RATIO: f32 = 0.58;
-- (const) pub const MONOSPACE_ADVANCE_RATIO: f32 = 0.62;
+- (const) pub const MONOSPACE_ADVANCE_RATIO: f32 = 0.60;
 - (fn) pub fn glyph_bitmap_rows(ch: char) -> [u8; BITMAP_GLYPH_HEIGHT] {
 - (fn) pub fn measure_char_advance(ch: char, style: TextStyle) -> f32 {
 - (fn) pub fn rasterize_glyph(key: GlyphKey) -> RasterizedGlyph {
@@ -283,7 +351,7 @@ render and font backends.
 - (trait) pub trait TextMeasurer {
 
 ### font
-- (mod) pub use {atlas::*, glyph::*, measurer::*, system::*};
+- (mod) pub use {atlas::*, glyph::*, measurer::*, shaping::*, system::*};
 
 ### font::system
 - (const) pub const FONT_FAMILY_DETERMINISTIC: &str = "euv-deterministic";
@@ -296,16 +364,15 @@ render and font backends.
 - (fn) pub fn is_wide_unicode(ch: char) -> bool {
 - (fn) pub fn rasterize_unicode_deterministic(key: GlyphKey) -> RasterizedGlyph {
 - (fn) pub fn probe_system_font() -> SystemFontInfo {
-- (fn) pub fn register_external_glyph_rasterizer(rasterizer: ExternalGlyphRasterizer) {
+- (fn) pub fn register_external_glyph_rasterizer(rasterizer: fn(GlyphKey) -> Option<RasterizedGlyph>) {
 - (fn) pub fn rasterize_native_glyph(key: GlyphKey) -> Option<RasterizedGlyph> {
 - (impl) pub fn system() -> Self {
 - (impl) pub fn deterministic() -> Self {
-- (mod) pub use {r#const::*, r#enum::*, r#fn::*, r#struct::*, r#trait::*, r#type::*};
+- (mod) pub use {r#const::*, r#enum::*, r#fn::*, r#struct::*, r#trait::*};
 - (struct) pub struct SystemFontInfo {
 - (struct) pub struct NativeSystemFont {
 - (struct) pub struct PackedGlyphAtlas {
 - (trait) pub trait SystemFontProvider {
-- (type) pub type ExternalGlyphRasterizer = fn(GlyphKey) -> Option<RasterizedGlyph>;
 
 ### game::audio
 - (enum) pub enum SoundCue {
@@ -335,7 +402,7 @@ render and font backends.
 
 ### game::clock
 - (impl) pub fn tick(&mut self, raw_dt_secs: f32) -> u32 {
-- (mod) pub use r#struct::*;
+- (mod) pub use {r#const::*, r#struct::*};
 - (struct) pub struct FrameClock {
 
 ### game::ecs
@@ -347,8 +414,8 @@ render and font backends.
 - (impl) pub fn static_body(restitution: f32) -> Self {
 - (impl) pub fn kinematic() -> Self {
 - (impl) pub fn circle(radius: f32, layer: u32, mask: u32, is_trigger: bool) -> Self {
-- (impl) pub fn aabb(width: f32, height: f32, layer: u32, mask: u32, is_trigger: bool) -> Self {
-- (impl) pub fn world_aabb(&self, center: Point) -> Rect {
+- (impl) pub fn axis_aligned_box(width: f32, height: f32, layer: u32, mask: u32, is_trigger: bool) -> Self {
+- (impl) pub fn world_bounds(&self, center: Point) -> Rect {
 - (impl) pub fn body_component(&self) -> Option<RigidBody2D> {
 - (impl) pub fn collider_component(&self) -> Option<Collider2D> {
 - (impl) pub fn sprite_component(&self) -> Option<Sprite2D> {
@@ -383,7 +450,7 @@ render and font backends.
 - (impl) pub fn normalize_time(&self, time_secs: f32) -> f32 {
 - (impl) pub fn add_joint( &mut self, name: &str, parent: Option<usize>, rest_transform: Transform3D, ) -> usize {
 - (impl) pub fn sample_world_matrices( &self, clip: &AnimationClip3D, time_secs: f32, root_world: Transform3D, ) -> Vec<Mat4> {
-- (mod) pub use r#struct::*;
+- (mod) pub use {r#const::*, r#enum::*, r#fn::*, r#struct::*};
 - (struct) pub struct Keyframe3D {
 - (struct) pub struct SkeletonJoint3D {
 - (struct) pub struct JointTrack3D {
@@ -436,7 +503,7 @@ render and font backends.
 - (impl) pub fn safe_inv_vec(dir: Vec3) -> Vec3 {
 - (impl) pub fn new(origin: Vec3, direction: Vec3) -> Self {
 - (impl) pub fn from_view_proj(vp: &Mat4) -> Self {
-- (impl) pub fn intersects_aabb(&self, aabb: &Aabb3D) -> bool {
+- (impl) pub fn intersects_bounds(&self, aabb: &AxisAlignedBox3D) -> bool {
 - (impl) pub fn forward(&self) -> Vec3 {
 - (impl) pub fn right(&self) -> Vec3 {
 - (impl) pub fn focal_length_to_fov_deg(focal_length_mm: f32, sensor_height_mm: f32) -> f32 {
@@ -448,7 +515,7 @@ render and font backends.
 - (mod) pub use r#struct::*;
 - (struct) pub struct Vec3 {
 - (struct) pub struct Mat4 {
-- (struct) pub struct Aabb3D {
+- (struct) pub struct AxisAlignedBox3D {
 - (struct) pub struct Ray3D {
 - (struct) pub struct Frustum3D {
 - (struct) pub struct Camera3D {
@@ -487,7 +554,7 @@ render and font backends.
 - (impl) pub fn import( format: ModelFormat, source: &str, fallback_material: PbrMaterial, ) -> Result<ImportedModel3D, String> {
 - (impl) pub fn parse_obj(source: &str, material: PbrMaterial) -> Result<ImportedModel3D, String> {
 - (impl) pub fn parse_gltf_json( source: &str, fallback_material: PbrMaterial, ) -> Result<ImportedModel3D, String> {
-- (mod) pub use {r#enum::*, r#struct::*};
+- (mod) pub use {r#const::*, r#enum::*, r#struct::*};
 - (struct) pub struct Vertex3D {
 - (struct) pub struct PbrMaterial {
 - (struct) pub struct BoxMeshDesc {
@@ -499,12 +566,12 @@ render and font backends.
 - (struct) pub struct ModelImporter3D;
 
 ### game::engine3d
-- (mod) pub use {animation::*, bvh::*, math::*, mesh::*, physics::*, quality::*, renderer::*, world::*};
+- (mod) pub use {animation::*, asset::*, blend::*, bvh::*, environment::*, gltf::*, lighting::*, lumen::*, material::*, math::*, mesh::*, niagara::*, occlusion::*, physics::*, quality::*, renderer::*, rhi::*, scene_graph::*, texture::*, tsr::*, world::*};
 
 ### game::engine3d::physics
 - (impl) pub fn dynamic_box(position: Vec3, half_extents: Vec3, mass: f32) -> Self {
 - (impl) pub fn static_box(position: Vec3, half_extents: Vec3) -> Self {
-- (impl) pub fn world_aabb(&self) -> Aabb3D {
+- (impl) pub fn world_bounds(&self) -> AxisAlignedBox3D {
 - (impl) pub fn apply_impulse(&mut self, impulse: Vec3) {
 - (impl) pub fn add_body(&mut self, body: RigidBody3D) -> usize {
 - (impl) pub fn step(&mut self, dt: f32) -> usize {
@@ -541,7 +608,7 @@ render and font backends.
 - (impl) pub fn to_mat4(&self) -> Mat4 {
 - (impl) pub fn transform_point(&self, p: Vec3) -> Vec3 {
 - (impl) pub fn transform_normal(&self, n: Vec3) -> Vec3 {
-- (impl) pub fn transform_aabb(&self, local: Aabb3D) -> Aabb3D {
+- (impl) pub fn transform_bounds(&self, local: AxisAlignedBox3D) -> AxisAlignedBox3D {
 - (impl) pub const fn from_u8(index: u8) -> Self {
 - (impl) pub const fn as_u8(self) -> u8 {
 - (impl) pub fn new(name: &str, mesh_id: usize) -> Self {
@@ -566,7 +633,7 @@ render and font backends.
 - (impl) pub fn create_open_world_city() -> Self {
 - (impl) pub fn cycle_camera_mode(&mut self) -> u8 {
 - (impl) pub fn step_simulation(&mut self, dt: f32, input: &InputState, actions: &ActionMap) {
-- (mod) pub use {r#enum::*, r#struct::*};
+- (mod) pub use {r#const::*, r#enum::*, r#struct::*};
 - (struct) pub struct Transform3D {
 - (struct) pub struct SpawnObjectDesc {
 - (struct) pub struct ImportModelDesc {
@@ -594,7 +661,7 @@ render and font backends.
 - (struct) pub struct ActionMap {
 
 ### game
-- (mod) pub use {
+- (mod) pub use {audio::*, audio_output::*, camera::*, clock::*, ecs::*, engine3d::*, fluid::*, input::*, pacing::*, particles::*, physics::*, snapshot::*, surface::*, tilemap::*, viewport::*};
 
 ### game::particles
 - (impl) pub fn with_capacity(capacity: usize) -> Self {
@@ -673,7 +740,7 @@ render and font backends.
 - (impl) pub fn press_key(&self, code: KeyCode) {
 - (impl) pub fn release_key(&self, code: KeyCode) {
 - (impl) pub fn mount_viewport(&self, style: Style) -> NodeId {
-- (mod) pub use {r#struct::*, r#trait::*};
+- (mod) pub use {r#fn::*, r#struct::*, r#trait::*};
 - (struct) pub struct GameRenderContext<'a> {
 - (struct) pub struct GameEngineHost {
 - (trait) pub trait GameScene {
@@ -691,56 +758,30 @@ render and font backends.
 - (struct) pub struct LayoutEngine {
 
 ### layout
-- (mod) pub use {cache::*, engine::*};
+- (mod) pub use {cache::*, engine::*, parallel::*, partition::*, soa::*};
+
+### parallel
+
+Public worker-pool API: `EngineWorkerPool`, `AlignedAtomicUsize`,
+`EnginePoolState`, `global_engine_worker_pool`, `try_get_ready_engine_worker_pool`,
+`warm_engine_worker_pool_async`, and spin/readiness controls. See
+[Runtime and Layout API](api-runtime-layout.md).
+
+### runtime
+
+Public runtime services: `UiDispatcher`, `DispatchPriority`,
+`DispatchBackpressurePolicy`, `DispatchError`, `ErrorBoundary`,
+`FaultRecord`, `AssetManager`, `AssetHandle`, `AssetBudgetConfig`, and
+`AssetError`. See [Runtime and Layout API](api-runtime-layout.md).
 
 ### crate root
-- (lib) pub use {
-
-### media::codec
-- (impl) pub fn detect_media_kind(uri: &str, bytes: &[u8]) -> MediaKind {
-- (impl) pub fn detect_image_format(uri: &str, bytes: &[u8]) -> ImageFormat {
-- (impl) pub fn decode_bmp(bytes: &[u8], alt_text: &str) -> Result<ImageAsset, String> {
-- (impl) pub fn decode_gif(bytes: &[u8], title: &str) -> Result<GifAnimation, String> {
-- (impl) pub fn decode_wav(bytes: &[u8], title: &str) -> Result<AudioTrack, String> {
-- (impl) pub fn parse_pdf(bytes: &[u8]) -> Result<PdfDocument, String> {
-- (impl) pub fn parse_html(raw: &str) -> HtmlDocument {
-- (impl) pub fn parse_and_rasterize_svg( raw_svg: &str, out_w: u32, out_h: u32, ) -> Result<SvgDocument, String> {
-- (impl) pub fn compute_waveform_peaks(samples: &[f32], bars: usize) -> Vec<f32> {
-- (impl) pub fn synthesize_frame( width: u32, height: u32, bg: Color, accent: Color, frame_idx: usize, ) -> ImageBuffer {
+- (lib) pub use {app::*, dynamic::*, font::*, game::*, layout::*, media::*, parallel::*, platform::*, reactive::*, render::*, runtime::*, scene::*, style::*, system::*, window::*};
 
 ### media
-- (mod) pub use types::*;
 
-### media::player
-- (impl) pub fn sample_photo(alt_text: &str) -> Self {
-- (impl) pub fn sample_neon_gif() -> Self {
-- (impl) pub fn step_ms(&mut self, dt_ms: u32) -> bool {
-- (impl) pub fn next_frame(&mut self) {
-- (impl) pub fn active_image(&self) -> ImageBuffer {
-- (impl) pub fn sample_live_photo() -> Self {
-- (impl) pub fn set_motion_playing(&mut self, active: bool) {
-- (impl) pub fn step_ms(&mut self, dt_ms: u32) {
-- (impl) pub fn active_image(&self) -> ImageBuffer {
-- (impl) pub fn sample_hdr_video() -> Self {
-- (impl) pub fn toggle_play(&mut self) {
-- (impl) pub fn seek(&mut self, secs: f32) {
-- (impl) pub fn step(&mut self, dt_secs: f32) {
-- (impl) pub fn active_frame(&self) -> ImageBuffer {
-- (impl) pub fn active_caption(&self) -> String {
-- (impl) pub fn sample_synth_wav() -> Self {
-- (impl) pub fn toggle_play(&mut self) {
-- (impl) pub fn seek(&mut self, secs: f32) {
-- (impl) pub fn step(&mut self, dt_secs: f32) {
-- (impl) pub fn preview_image(&self) -> Option<ImageBuffer> {
-- (impl) pub fn sample_pdf() -> Self {
-- (impl) pub fn next_page(&mut self) {
-- (impl) pub fn prev_page(&mut self) {
-- (impl) pub fn adjust_zoom(&mut self, delta: f32) {
-- (impl) pub fn active_page(&self) -> Option<&PdfPage> {
-- (impl) pub fn href_url(&self) -> Option<String> {
-- (impl) pub fn image_src(&self) -> Option<String> {
-- (impl) pub fn sample_html() -> Self {
-- (impl) pub fn sample_svg() -> Self {
+- (mod) pub use {gif::*, image::*, types::*, video::*};
+
+Public media decoders and pipelines are documented in [Media and System API](api-media-system.md).
 
 ### media::types
 - (enum) pub enum MediaKind {
@@ -767,9 +808,10 @@ render and font backends.
 - (struct) pub struct MediaCodecRegistry;
 
 ### platform::android
+The `android`, `ios`, `linux`, `macos`, `web`, and `windows` sections below are source modules gated by their corresponding `target_os`/`target_arch`; their items are not universally available.
 - (fn) pub fn android_query_window_size(native_window: usize) -> Option<(u32, u32)> {
 - (impl) pub fn attach_native_window(&mut self, native_window: usize, density_scale: f32) {
-- (mod) pub use {r#fn::*, r#struct::*};
+- (mod) pub use {r#const::*, r#fn::*, r#struct::*};
 - (struct) pub struct AndroidWindowRecord {
 - (struct) pub struct AndroidPlatform {
 
@@ -777,7 +819,7 @@ render and font backends.
 - (enum) pub enum PlatformError {
 - (fn) pub fn detect_current_platform() -> PlatformKind {
 - (fn) pub fn create_native_platform() -> Box<dyn PlatformBackend> {
-- (mod) pub use {r#enum::*, r#fn::*, r#trait::*};
+- (mod) pub use {r#enum::*, r#fn::*, r#struct::*, r#trait::*};
 - (trait) pub trait PlatformBackend: WindowController {
 
 ### platform::headless
@@ -805,7 +847,7 @@ render and font backends.
 - (impl) pub const fn is_mobile_or_tablet(&self) -> bool {
 - (impl) pub const fn all_targets() -> [Self; 7] {
 - (impl) pub fn for_platform(platform: PlatformKind) -> Self {
-- (mod) pub use {r#const::*, r#enum::*, r#struct::*};
+- (mod) pub use {r#const::*, r#enum::*, r#fn::*, r#struct::*};
 - (struct) pub struct PlatformCapabilities {
 
 ### platform::ios
@@ -817,14 +859,14 @@ render and font backends.
 - (struct) pub struct IosPlatform {
 
 ### platform::linux
-- (mod) pub use r#struct::*;
+- (mod) pub use {r#const::*, r#enum::*, r#struct::*, r#trait::*};
 - (struct) pub struct LinuxWindowRecord {
 - (struct) pub struct LinuxPlatform {
 
 ### platform::macos
 - (fn) pub fn macos_backing_scale_factor() -> f32 {
 - (fn) pub fn macos_system_theme() -> ThemeMode {
-- (mod) pub use {r#fn::*, r#struct::*};
+- (mod) pub use {r#enum::*, r#fn::*, r#struct::*};
 - (struct) pub struct MacOsWindowRecord {
 - (struct) pub struct MacOsPlatform {
 
@@ -835,17 +877,17 @@ render and font backends.
 - (mod) pub use macos::*;
 - (mod) pub use web::*;
 - (mod) pub use windows::*;
-- (mod) pub use {backend::*, headless::*, info::*};
+- (mod) pub use {backend::*, harmony::*, headless::*, info::*, miniapp::*, quickapp::*, terminal::*, viewport::*, wearable::*};
 
 ### platform::web
 - (fn) pub fn web_system_theme() -> ThemeMode {
 - (fn) pub fn web_device_pixel_ratio() -> f32 {
-- (mod) pub use {r#fn::*, r#struct::*};
+- (mod) pub use {r#enum::*, r#fn::*, r#struct::*};
 - (struct) pub struct WebWindowRecord {
 - (struct) pub struct WebPlatform {
 
 ### platform::windows
-- (mod) pub use r#struct::*;
+- (mod) pub use {r#enum::*, r#fn::*, r#struct::*};
 - (struct) pub struct WindowsWindowRecord {
 - (struct) pub struct WindowsPlatform {
 
@@ -874,6 +916,7 @@ render and font backends.
 - (struct) pub struct ScopeId(pub(crate) SlotId);
 
 ### reactive::memo
+`Memo::new` requires `T: Clone + PartialEq + 'static`; `Memo::get` additionally requires `T: Default`.
 - (impl) pub fn id(&self) -> MemoId {
 - (impl) pub fn new<F>(mut compute: F) -> Self where F: FnMut() -> T + 'static, {
 - (impl) pub fn try_get(&self) -> Option<T> {
@@ -883,7 +926,7 @@ render and font backends.
 - (struct) pub struct Memo<T> where T: 'static, {
 
 ### reactive
-- (mod) pub use {effect::*, id::*, memo::*, runtime::*, scope::*, selector::*, signal::*};
+- (mod) pub use {effect::*, event_bus::*, id::*, memo::*, runtime::*, scope::*, selector::*, signal::*, state::*};
 
 ### reactive::runtime
 - (enum) pub enum SubscriberId {
@@ -927,7 +970,6 @@ render and font backends.
 - (impl) pub fn with<F, R>(&self, reader: F) -> Option<R> where T: Clone, F: FnOnce(&T) -> R, {
 - (impl) pub fn set(&self, value: T) -> bool {
 - (impl) pub fn set_if_changed(&self, value: T) -> bool where T: PartialEq, {
-- (impl) pub fn update<F>(&self, updater: F) -> bool where T: Clone, F: FnOnce(&mut T), {
 - (impl) pub fn dispose(&self) {
 - (mod) pub use r#struct::*;
 - (struct) pub struct Signal<T> where T: 'static, {
@@ -983,15 +1025,19 @@ render and font backends.
 
 ### render::config
 - (const) pub const DEFAULT_TILE_SIZE: u32 = 64;
-- (const) pub const DEFAULT_MAX_FPS: u32 = 120;
+- (const) pub const DEFAULT_MAX_FPS: u32 = 0;
 - (enum) pub enum RenderMode {
 - (enum) pub enum GraphicsBackend {
 - (enum) pub enum PresentMode {
 - (enum) pub enum AntialiasingMode {
 - (enum) pub enum ColorSpace {
 - (impl) pub fn software() -> Self {
+- (impl) pub fn software_reference() -> Self {
 - (impl) pub fn hardware() -> Self {
+- (impl) pub fn hardware_direct() -> Self {
 - (impl) pub fn hybrid() -> Self {
+- (impl) pub fn adaptive() -> Self {
+- (impl) pub fn adaptive_auto_switch() -> Self {
 - (impl) pub fn preferred_backend_value(&self) -> Option<GraphicsBackend> {
 - (mod) pub use {r#const::*, r#enum::*, r#struct::*};
 - (struct) pub struct RenderConfig {
@@ -1005,19 +1051,20 @@ render and font backends.
 - (fn) pub fn probe_native_gpu(backend: GraphicsBackend) -> (GpuAdapterInfo, usize, usize, usize) {
 - (fn) pub fn submit_native_gpu_batches( device_handle: usize, queue_handle: usize, batches: &[GpuBatch], ) -> usize {
 - (fn) pub fn release_native_gpu_handles( device_handle: usize, queue_handle: usize, library_handle: usize, ) {
-- (fn) pub fn webgl2_compile_ui_program(gl: &WebGl2RenderingContext) -> Option<WebGlProgram> {
+- (fn) #[cfg(target_arch = "wasm32")] pub fn webgl2_compile_ui_program(gl: &WebGl2RenderingContext) -> Option<WebGlProgram> {
 - (impl) pub fn probe(backend: GraphicsBackend) -> Self {
 - (impl) pub fn switch_backend(&mut self, backend: GraphicsBackend) {
-- (mod) pub use {r#const::*, r#fn::*, r#struct::*};
+- (mod) pub use {r#const::*, r#enum::*, r#fn::*, r#struct::*};
 - (struct) pub struct GpuAdapterInfo {
 - (struct) pub struct NativeGpuDriver {
 
 ### render::hardware
-- (const) pub const WGSL_UI_SHADER: &str = r#" struct Uniforms {
-- (const) pub const MSL_UI_SHADER: &str = r#" #include <metal_stdlib> using namespace metal;
-- (const) pub const GLSL_ES3_UI_VERTEX_SHADER: &str = r#"#version 300 es precision highp float;
-- (const) pub const GLSL_ES3_UI_FRAGMENT_SHADER: &str = r#"#version 300 es precision highp float;
-- (const) pub const HLSL_UI_SHADER: &str = r#" struct PSInput {
+The public shader literals are declared in `core/src/render/hardware/const.rs`; this inventory records their type and source location instead of duplicating the complete WGSL/MSL/GLSL/HLSL bodies.
+- (const) pub const WGSL_UI_SHADER: &str;
+- (const) pub const MSL_UI_SHADER: &str;
+- (const) pub const GLSL_ES3_UI_VERTEX_SHADER: &str;
+- (const) pub const GLSL_ES3_UI_FRAGMENT_SHADER: &str;
+- (const) pub const HLSL_UI_SHADER: &str;
 - (const) pub const MAX_QUADS_PER_BATCH: usize = 4096;
 - (enum) pub enum GpuPrimitiveKind {
 - (impl) pub fn with_backend( backend: GraphicsBackend, width: u32, height: u32, config: RenderConfig, enable_readback: bool, ) -> Self {
@@ -1035,11 +1082,11 @@ render and font backends.
 - (impl) pub fn with_backend( gpu_backend: GraphicsBackend, width: u32, height: u32, config: RenderConfig, ) -> Self {
 - (impl) pub fn with_backend_and_font( gpu_backend: GraphicsBackend, width: u32, height: u32, config: RenderConfig, font_provider: NativeSystemFont, ) -> Self {
 - (impl) pub fn render( &mut self, display_list: &DisplayList, damage: DamageRegion, ) -> Result<(usize, usize), PlatformError> {
-- (mod) pub use r#struct::*;
+- (mod) pub use {r#const::*, r#fn::*, r#struct::*};
 - (struct) pub struct HybridRenderer {
 
 ### render
-- (mod) pub use {
+- (mod) pub use {adaptive::*, buffer::*, command::*, compute::*, config::*, fallback::*, gpu::*, graph::*, hardware::*, hybrid::*, pipeline::*, ring::*, software::*, telemetry::*, terminal::*};
 
 ### render::pipeline
 - (impl) pub fn new(viewport: Size) -> Self {
@@ -1054,7 +1101,7 @@ render and font backends.
 - (impl) pub fn render_with( &mut self, tree: &SceneTree, params: &FrameRenderParams, ) -> Result<FrameStats, PlatformError> {
 - (impl) pub fn record_skipped_frame(&mut self) -> FrameStats {
 - (impl) pub fn framebuffer(&self) -> Option<&Framebuffer> {
-- (mod) pub use r#struct::*;
+- (mod) pub use {r#enum::*, r#struct::*};
 - (struct) pub struct FrameRenderParams {
 - (struct) pub struct Renderer {
 
@@ -1117,7 +1164,9 @@ render and font backends.
 - (const) pub const DIRTY_SCROLL: u16 = 1 << 4;
 - (const) pub const DIRTY_SUBTREE_LAYOUT: u16 = 1 << 5;
 - (const) pub const DIRTY_SUBTREE_PAINT: u16 = 1 << 6;
-- (const) pub const DIRTY_ALL: u16 = DIRTY_LAYOUT | DIRTY_PAINT | DIRTY_TEXT | DIRTY_CHILDREN | DIRTY_SCROLL | DIRTY_SUBTREE_LAYOUT | DIRTY_SUBTREE_PAINT;
+- (const) pub const DIRTY_COMPOSITE: u16 = 1 << 7;
+- (const) pub const DIRTY_SUBTREE_COMPOSITE: u16 = 1 << 8;
+- (const) pub const DIRTY_ALL: u16 = DIRTY_LAYOUT | DIRTY_PAINT | DIRTY_TEXT | DIRTY_CHILDREN | DIRTY_SCROLL | DIRTY_SUBTREE_LAYOUT | DIRTY_SUBTREE_PAINT | DIRTY_COMPOSITE | DIRTY_SUBTREE_COMPOSITE;
 - (impl) pub const fn none() -> Self {
 - (impl) pub const fn all() -> Self {
 - (impl) pub fn insert(&mut self, mask: u16) {
@@ -1157,7 +1206,7 @@ render and font backends.
 ### scene::lifecycle
 - (enum) pub enum PageRetention {
 - (enum) pub enum LifecyclePhase {
-- (fn) pub fn mount_component<C>(component: C) -> NodeId
+- (fn) pub fn mount_component<C>(component: C) -> NodeId where C: Component,
 - (fn) pub fn dispatch_lifecycle_freeze(observers: &[(NodeId, Rc<dyn Lifecycle>)]) {
 - (fn) pub fn dispatch_lifecycle_resume(observers: &[(NodeId, Rc<dyn Lifecycle>)]) {
 - (fn) pub fn dispatch_lifecycle_activate(observers: &[(NodeId, Rc<dyn Lifecycle>)]) {
@@ -1168,7 +1217,8 @@ render and font backends.
 - (trait) pub trait ComponentProps: Sized {
 
 ### scene
-- (mod) pub use {animation::*, event::*, flags::*, focus::*, id::*, kind::*, lifecycle::*, node::*, tree::*};
+- (mod) pub use {animation::*, damage::*, dsl::*, event::*, flags::*, focus::*, id::*, kind::*, lifecycle::*, node::*, retained::*, selection::*, tree::*};
+- (type) pub type DynamicSlotFallback = Rc<dyn Fn() -> NodeId>; // scene::dsl::view_runtime
 
 ### scene::node
 - (impl) pub fn new(generation: u32, kind: NodeKind, style: Style) -> Self {
@@ -1260,9 +1310,9 @@ render and font backends.
 - (trait) pub trait TextNodeContent {
 
 ### style::color
-- (const) pub const COLOR_TRANSPARENT: Color = Color {
-- (const) pub const COLOR_BLACK: Color = Color {
-- (const) pub const COLOR_WHITE: Color = Color {
+- (const) pub const COLOR_TRANSPARENT: Color = Color { red: 0, green: 0, blue: 0, alpha: 0, };
+- (const) pub const COLOR_BLACK: Color = Color { red: 0, green: 0, blue: 0, alpha: 255, };
+- (const) pub const COLOR_WHITE: Color = Color { red: 255, green: 255, blue: 255, alpha: 255, };
 - (impl) pub const fn rgb(r: u8, g: u8, b: u8) -> Self {
 - (impl) pub const fn rgba(r: u8, g: u8, b: u8, a: u8) -> Self {
 - (impl) pub const fn hex(rgb: u32) -> Self {
@@ -1320,7 +1370,7 @@ render and font backends.
 - (struct) pub struct Rect {
 
 ### style
-- (mod) pub use {color::*, layout_prop::*, length::*, paint_prop::*, sheet::*, text_prop::*};
+- (mod) pub use {color::*, effect::*, layout_prop::*, length::*, paint_prop::*, sheet::*, text_prop::*};
 
 ### style::paint_prop
 - (enum) pub enum CursorIcon {
@@ -1339,7 +1389,6 @@ render and font backends.
 
 ### style::sheet
 - (enum) pub enum ThemeMode {
-- (impl) pub fn empty() -> Self {
 - (impl) pub fn display(mut self, display: Display) -> Self {
 - (impl) pub fn position(mut self, position: Position) -> Self {
 - (impl) pub fn row(mut self) -> Self {
@@ -1380,8 +1429,9 @@ render and font backends.
 - (impl) pub fn text_overflow(mut self, overflow: TextOverflow) -> Self {
 - (impl) pub fn stop_scroll_propagation(mut self, stop: bool) -> Self {
 - (impl) pub fn stop_event_propagation(mut self, stop: bool) -> Self {
+The preceding builders belong to `Style`; the following `resolve` belongs to `ResponsiveStyle`.
 - (impl) pub fn resolve(&self, breakpoint: Breakpoint) -> Style {
-- (mod) pub use {r#enum::*, r#struct::*};
+- (mod) pub use {r#enum::*, r#struct::*, r#trait::*};
 - (struct) pub struct Style {
 - (struct) pub struct ResponsiveStyle {
 
@@ -1421,7 +1471,7 @@ render and font backends.
 - (enum) pub enum IslandPresentationMode {
 - (enum) pub enum HapticStyle {
 - (enum) pub enum BiometricKind {
-- (fn) pub fn register_native_action_bridge(bridge: NativeActionBridge) {
+- (fn) pub fn register_native_action_bridge(bridge: fn(&str, &str, &str) -> bool) {
 - (fn) pub fn dispatch_native_action(kind: &str, arg1: &str, arg2: &str) -> bool {
 - (impl) pub fn progress(&self) -> Option<u8> {
 - (impl) pub fn badge(&self) -> Option<u32> {
@@ -1436,17 +1486,16 @@ render and font backends.
 - (impl) pub fn send_notification(&mut self, notification: SystemNotification) {
 - (impl) pub fn announce_a11y(&mut self, message: String, politeness: A11yLiveRegion) {
 - (impl) pub fn share(&self, payload: &SharePayload) -> Result<String, PlatformError> {
-- (mod) pub use {r#const::*, r#enum::*, r#fn::*, r#struct::*, r#type::*};
+- (mod) pub use {r#const::*, r#enum::*, r#fn::*, r#struct::*};
 - (struct) pub struct LiveActivityContent {
 - (struct) pub struct LiveActivityHandle {
 - (struct) pub struct SystemNotification {
 - (struct) pub struct SystemTrayConfig {
 - (struct) pub struct SharePayload {
 - (struct) pub struct PlatformServiceHub {
-- (type) pub type NativeActionBridge = fn(&str, &str, &str) -> bool;
 
 ### system
-- (mod) pub use {a11y::*, capabilities::*, permissions::*, protocol::*};
+- (mod) pub use {a11y::*, capabilities::*, event::*, permissions::*, protocol::*, text_edit::*};
 
 ### system::permissions
 - (enum) pub enum SystemPermission {

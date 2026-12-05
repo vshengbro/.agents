@@ -1,18 +1,5 @@
----
-synced_from: docs-pages/src/hyperlane/usage-introduction/attribute.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
-
-
-<Share colorful />
 
 > [!tip]
 >
@@ -28,7 +15,10 @@ ctx.set_attribute("key", "value");
 ### 获取某个临时上下文属性
 
 ```rust
+// 克隆值
 let value: Option<String> = ctx.try_get_attribute("key");
+// 不克隆，借用存储值
+let value_ref: Option<&String> = ctx.try_get_attribute_ref("key");
 ```
 
 ### 移除某个临时上下文属性
@@ -125,5 +115,3 @@ if let Some(value) = ctx.try_get_attribute::<String>("key") {
 ctx.set_attribute("key", "value");
 let value: String = ctx.get_attribute("key");
 ```
-
-<Bottom />

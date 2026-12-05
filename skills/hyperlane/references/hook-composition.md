@@ -1,18 +1,5 @@
----
-synced_from: docs-pages/src/hyperlane/usage-introduction/hook-composition.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
-
-
-<Share colorful />
 
 > [!tip]
 >
@@ -73,7 +60,7 @@ impl ServerHook for ResponseMiddleware {
 
 > [!tip]
 >
-> `prologue_hooks` 在函数体之前注入代码，与 `prologue_macros` 不同的是，它接受函数名或方法表达式（而非属性宏名称）作为参数，在函数体前依次调用这些函数。每个钩子函数签名为 `async fn(&mut Stream, &mut Context) -> Status`。
+> `prologue_hooks` 在函数体之前注入代码，与 `prologue_macros` 不同的是，它接受函数名或方法表达式（而非属性宏名称）作为参数，在函数体前依次调用这些函数。每个表达式按 `(stream, ctx).await` 调用，返回值被丢弃；返回 `Status::Reject` 不会终止 pipeline。
 
 ```rust
 async fn pre_check_hook(_: &mut Stream, ctx: &mut Context) -> Status {
@@ -94,7 +81,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 > [!tip]
 >
-> `epilogue_hooks` 与 `epilogue_macros` 功能类似，区别在于它接受函数名或方法表达式作为参数，在函数体之后依次调用。每个钩子函数签名为 `async fn(&mut Stream, &mut Context) -> Status`。
+> `epilogue_hooks` 与 `epilogue_macros` 功能类似，区别在于它接受函数名或方法表达式作为参数，在函数体之后依次调用。表达式按 `(stream, ctx).await` 调用，返回值被丢弃。
 
 ```rust
 async fn post_process_hook(_: &mut Stream, ctx: &mut Context) -> Status {
@@ -204,5 +191,3 @@ impl ServerHook for RequestMiddleware {
     }
 }
 ```
-
-<Bottom />

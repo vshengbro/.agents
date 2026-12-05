@@ -1,11 +1,14 @@
 # Platforms, window and OS integration
 
-Source: `core/src/platform/`, `core/src/window/`, `core/src/system/` at
-`origin/master` (`aac1c450d6e8317c50c01dd6225dea7a29265495`, version 0.39.1).
-Re-verified against `origin/master` (`6ccb8599`, euv 0.43.0) on 2026-11-27: every declared API name below still resolves in that tree.
+Source: `core/src/platform/`, `core/src/window/`, `core/src/system/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
+Verification: names/signatures checked against this source tree; runtime behavior requires target/device verification.
 
-euv talks to the OS **directly** — no WebView, no browser shell, no Tauri. One
-`euv-core` runtime compiles for all seven targets and swaps only the
+
+euv's default UI path does not require a WebView or browser shell; native
+backends call OS APIs directly, while Web uses browser Canvas/WebGPU/WebGL2.
+Optional host bridges can embed a WebView sheet. `PlatformKind` models 13
+production values plus `Headless`; actual compilation and available backends
+are target/cfg-dependent, and platform-specific modules extend beyond the
 `PlatformBackend` implementation.
 
 ## `PlatformKind` and the backends
@@ -19,9 +22,24 @@ euv talks to the OS **directly** — no WebView, no browser shell, no Tauri. One
 | `MacOs` | `aarch64-apple-darwin`, `x86_64-apple-darwin` | `libobjc` + AppKit `NSWindow`, CoreGraphics, `CAMetalLayer` |
 | `Windows` | `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc` | Win32 `user32`/`gdi32`/`kernel32`, Direct3D 12/11 |
 | `Linux` | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | runtime `dlopen` of Wayland and X11, Vulkan / OpenGL |
+| `HarmonyOs` | HarmonyOS/OpenHarmony triples | ArkUI `XComponent` / `OHNativeWindow` / NAPI, EGL / Vulkan |
+| `Wearable` | Wear OS / watchOS / HarmonyOS Watch / Vela / ZeppOS targets | compact native watch backends |
+| `MiniApp` | WeChat / Alipay / Douyin / Baidu / QQ / Kuaishou / HarmonyOS Atomic Service | super-app mini-program runtime |
+| `QuickApp` | QuickApp Alliance / Huawei QuickApp | native-like quick-app runtime |
+| `Terminal` | host | PTY character-cell grid with ANSI/VT output |
+| `TerminalCli` | host | non-interactive UTF-8 static/pipe output with exit-code propagation |
 | `Headless` | any | deterministic offscreen surface for parity tests and benchmarks |
 
-`DeviceFormFactor` (`Desktop`, `Tablet`, `Phone`, `Browser`, `Headless`) drives
+`PlatformKind::all_targets()` returns seven targets. Use
+`PlatformKind::all_supported_targets() -> [Self; 13]` for the production set;
+`Headless` is excluded. Cargo targets, CLI target selectors and platform kinds
+are different counts; see [CLI API](api-cli.md). Source modules under
+`core/src/platform/` also include `harmony`, `miniapp`, `quickapp`, `terminal`,
+`viewport`, and `wearable`; their public items are re-exported at the crate
+root. See [Platform API](api-platform.md).
+
+`DeviceFormFactor` (`Desktop`, `Tablet`, `Phone`, `Foldable`, `Watch`, `Tv`,
+`Automotive`, `MiniProgram`, `Browser`, `Terminal`, `Headless`) drives
 adaptive layout; on iPadOS the UIKit idiom is detected through
 `UIDevice.userInterfaceIdiom`.
 
@@ -31,6 +49,9 @@ adaptive layout; on iPadOS the UIKit idiom is detected through
 ns_view, metal_layer }`, `UiKit { ui_window, ui_view, metal_layer, is_ipad }`,
 `Win32 { hwnd, hinstance }`, `Xlib { window, display }`, `Wayland { surface,
 display }`, `AndroidNdk { native_window }`, `WebCanvas { canvas_id }` or
+`HarmonyXComponent { native_window, xcomponent }`,
+`WearableSurface { native_handle, vendor_tag }`,
+`MiniAppCanvas { canvas_id, vendor_tag }`, `TerminalPty { fd, is_tty }`, or
 `Headless`. It exists so a caller can create its own GPU surface; it is **not**
 a raw-window-handle crate dependency.
 
@@ -87,5 +108,5 @@ haptics, tray, protocol registration and permission prompts.
 
 `SafeAreaInsets` and `DisplayInfo` ride on `WindowState`; `euv-ui`'s
 `use_window()` hook returns `(Signal<SafeAreaInsets>, Signal<ThemeMode>)` so a
-view can pad itself without reading the platform directly. DPI scaling is
-applied by the layout engine — pass **logical** pixels to `set_size`.
+view can pad itself without reading the platform directly. Layout uses
+**logical** pixels; the renderer applies the physical scale factor.

@@ -1,18 +1,23 @@
-# euv-ui full pub API
+# euv-ui public API reference
 
-Source: `ui/src/` at `origin/master` (`aac1c450d6e8317c50c01dd6225dea7a29265495`, version 0.39.1), extracted from
-`pub` declarations.
-Re-verified against `origin/master` (`6ccb8599`, euv 0.43.0) on 2026-11-27: every declared API name below still resolves in that tree.
+Source: `ui/src/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
+This is a curated public-API inventory, not an exhaustive rustdoc dump; check
+source/compiler for signatures and cfg-gated availability.
 
 `euv-ui` is **not** re-exported through the `euv` root crate — add it as its
-own dependency (`cargo add euv-ui`) and `use euv_ui::*`. Its only dependency is
-`euv` (plus `lombok-macros`), and it ships 17 `theme-*` features plus
-`default`; there is no `theme-custom` feature.
+own dependency (`cargo add euv-ui`) and `use euv_ui::*`. Its direct dependencies
+are `euv` and `lombok-macros`; it has 17 `theme-*` features plus an empty
+`default`. Features select the compile-time default
+from `active_feature_scheme()`; all 17 schemes remain runtime-resolvable.
 
-Modules: `component` (16 component groups), `hook`, `overlay_stack`,
-`router`, `theme`. Components derive `Props` and implement `Component`, so
-they compose inside `view!` as named attributes (`{ EuvButton { label: … } }`)
-and mount with `Component::mount(...)`.
+Source modules (private; their public items are glob-re-exported at the crate
+root): `brand`, `chrome_policy`, `component` (20 child source modules),
+`hook`, `overlay_stack`, `router`, `theme`; root also re-exports
+`euv::TextSelectMode`. The 17 schemes × Light/Dark yield 34 themes
+(`THEME_TOKENS_LUT: OnceLock<[ThemeTokens; 34]>`). Component descriptors
+implement `Component`; most derive `Props` for named attributes
+(`{ EuvButton { label: … } }`), while `EuvRouterOutlet` is hand-written.
+They mount with `Component::mount(...)`.
 
 ### component::button
 - (enum) pub enum EuvButtonVariant {
@@ -25,8 +30,8 @@ and mount with `Component::mount(...)`.
 - (impl) pub fn ghost(self) -> Self {
 - (impl) pub fn destructive(self) -> Self {
 - (impl) pub fn link(self) -> Self {
-- (impl) pub fn sm(self) -> Self {
-- (impl) pub fn lg(self) -> Self {
+- (impl) pub fn small(self) -> Self {
+- (impl) pub fn large(self) -> Self {
 - (impl) pub fn icon(self) -> Self {
 - (impl) pub fn disabled(mut self, disabled: bool) -> Self {
 - (impl) pub fn resolved_style(&self) -> Style {
@@ -44,7 +49,7 @@ and mount with `Component::mount(...)`.
 ### component::data_display
 - (enum) pub enum EuvTypographyVariant {
 - (impl) pub fn selected(mut self, selected: Signal<Option<String>>) -> Self {
-- (mod) pub use {r#enum::*, r#struct::*};
+- (mod) pub use {r#enum::*, r#fn::*, r#struct::*};
 - (struct) pub struct EuvTag {
 - (struct) pub struct EuvAvatar {
 - (struct) pub struct EuvIcon {
@@ -74,7 +79,6 @@ and mount with `Component::mount(...)`.
 - (struct) pub struct EuvBadge {
 - (struct) pub struct EuvAlert {
 - (struct) pub struct EuvProgress {
-- (struct) pub struct EuvCodeBlock {
 - (struct) pub struct EuvVirtualList {
 - (struct) pub struct EuvTable {
 
@@ -121,7 +125,7 @@ and mount with `Component::mount(...)`.
 - (impl) pub fn section(mut self, node: NodeId) -> Self {
 - (impl) pub fn child(mut self, node: NodeId) -> Self {
 - (impl) pub fn card(mut self, node: NodeId) -> Self {
-- (mod) pub use r#struct::*;
+- (mod) pub use {r#const::{DESKTOP_LAYOUT_BREAKPOINT, DESKTOP_WIDE_LAYOUT_BREAKPOINT, DOCS_PROSE_MAX_WIDTH, DOCS_SHELL_MAX_WIDTH, DOCS_TOC_WIDTH, SHELL_BRAND_PAD_H, SHELL_BRAND_PAD_V, SHELL_BRAND_TARGET_HEIGHT, SHELL_CONTENT_MAX_WIDTH, SHELL_DESKTOP_HEADER_HEIGHT, SHELL_DESKTOP_SIDEBAR_WIDTH, SHELL_TOPBAR_CONTROL_HEIGHT, SHELL_TOPBAR_SAFE_BOTTOM_GAP, SHELL_TOPBAR_SAFE_TOP_GAP, SIDEBAR_BOTTOM_SPACER_PX}, r#enum::*, r#fn::{resolve_shell_fps_bucket, resolve_shell_hz_bucket}, r#struct::*};
 - (struct) pub struct EuvAppShell {
 - (struct) pub struct EuvDivider {
 - (struct) pub struct EuvPage {
@@ -140,7 +144,7 @@ and mount with `Component::mount(...)`.
 - (impl) pub fn new(state: Signal<PdfDocument>, tokens: ThemeTokens) -> Self {
 - (impl) pub fn new(document: HtmlDocument, tokens: ThemeTokens) -> Self {
 - (impl) pub fn on_link<F>(mut self, callback: F) -> Self where F: FnMut(String) + 'static, {
-- (mod) pub use {r#struct::*, r#type::*};
+- (mod) pub use {r#fn::*, r#struct::*, r#type::*};
 - (struct) pub struct EuvImage {
 - (struct) pub struct EuvSvgView {
 - (struct) pub struct EuvGifPlayer {
@@ -152,7 +156,7 @@ and mount with `Component::mount(...)`.
 - (type) pub type HtmlLinkCallback = Rc<RefCell<dyn FnMut(String)>>;
 
 ### component
-- (mod) pub use {
+- (mod) pub use {button::*, card::*, chart::*, data_display::*, display::*, doc_kit::*, form::*, form_extra::*, layout::*, markdown::*, media::*, mermaid::*, nav_extra::*, navigation::*, overlay::*, overlay_extra::*, shadcn_complete::*, shadcn_extra::*, surface::*, viewport3d::*};
 
 ### component::nav_extra
 - (impl) pub fn active(mut self, active: Signal<usize>) -> Self {
@@ -172,17 +176,16 @@ and mount with `Component::mount(...)`.
 - (struct) pub struct EuvTabs {
 
 ### component::overlay
-- (mod) pub use {r#struct::*, r#type::*};
+- (mod) pub use r#struct::*;
 - (struct) pub struct EuvModal {
 - (struct) pub struct EuvToast {
-- (type) pub type EuvDialog = EuvModal;
 
 ### component::overlay_extra
 - (impl) pub fn always_visible(mut self, always_visible: bool) -> Self {
 - (impl) pub fn open(mut self, open: Signal<bool>) -> Self {
 - (impl) pub fn selected(mut self, last_selected: Signal<Option<usize>>) -> Self {
 - (impl) pub fn tone(mut self, tone: EuvTone) -> Self {
-- (mod) pub use r#struct::*;
+- (mod) pub use {r#struct::*, r#type::*};
 - (struct) pub struct EuvDrawer {
 - (struct) pub struct EuvSheet {
 - (struct) pub struct EuvPopover {
@@ -272,12 +275,80 @@ and mount with `Component::mount(...)`.
 - (struct) pub struct EuvButtonGroup {
 - (struct) pub struct EuvToggle {
 
+### brand, chrome_policy and new component modules
+
+Root `brand::*` exports brand assets/helpers; `chrome_policy::*` exports
+`EuvChromeLayoutPolicy`, `ResolvedChromeLayout`, `ChromePosture`,
+`NavDockOrientation`, and `NavDockPlacement`. `EuvChromeLayoutPolicy::resolve`
+selects chrome geometry from `ShellViewportMetrics`.
+
+The component module now also publicly exports:
+
+- `chart`: `EuvEChart` and chart data/series types (HiDPI-aware tooltip/cache keys).
+- `markdown`: `EuvMarkdown` and inline/block part types.
+- `mermaid`: `EuvMermaid` and diagram parsing/rendering types.
+- `doc_kit`: `EuvDocToc`, `EuvDocTocItem`, section navigation and pager types.
+
+These are selected entry points, not complete per-module inventories; consult
+`ui/src/component/{chart,markdown,mermaid,doc_kit}/` for props and cfg details.
+
+### component::chart
+
+`EuvEChart` is the native chart component; `EuvChartOption` is the root
+configuration model. Public entry points include:
+
+- `EuvEChart::{new,from_signal,option,option_signal,option_loader,tokens,interactive,on_point_click,on_legend_change,on_zoom_change}`.
+- `EuvChartOption::{new,title,legend,add_grid,x_axis,y_axis,polar,radar,single_axis,calendar,geo,tooltip,data_zoom,visual_map,toolbox,dataset,color_palette,add_series,background}`.
+- Series/model types such as `EuvChartSeries`, `EuvChartLineSeries`,
+  `EuvChartBarSeries`, `EuvChartPieSeries`, `EuvChartScatterSeries`,
+  `EuvChartCandlestickSeries`, `EuvChartHeatmapSeries`, `EuvChartSankeySeries`,
+  `EuvChartGraphSeries`, and `EuvChartGeoMapSeries`.
+- Rendering/interaction helpers including `render_echart_to_display_list`,
+  `render_echart_in_viewport`, `hit_test_chart`, `EuvChartState`, and
+  `compute_chart_min_content_size`.
+
+### component::markdown
+
+`EuvMarkdown` mounts parsed GFM/native Markdown; `EuvCodeBlock` is public
+from this module (not `component::display`). Public helpers include
+`parse_markdown_blocks`, `parse_markdown_inlines`, `parse_markdown_echart_option`,
+`markdown_heading_slug`, `resolve_markdown_asset_url`, `tokenize_code_line`,
+and `format_latex_math`. Types include `EuvMarkdownBlock`, `EuvMarkdownInline`,
+`EuvCodeBlock`, `CodeThemePalette`, `CodeSpan`, and `EuvCodeBlockSizeMode`.
+
+### component::mermaid
+
+`EuvMermaid` renders native Mermaid diagrams. Public parsing/drawing helpers
+are `parse_mermaid_diagram`, `measure_mermaid_diagram`, and
+`draw_mermaid_diagram`; public model types include `MermaidDiagram`,
+`MermaidFlowchart`, `MermaidSequence`, `MermaidClassDiagram`, `MermaidErDiagram`,
+`MermaidGanttChart`, and `MermaidGitGraph`.
+
+### component::doc_kit
+
+Public documentation-navigation components are `EuvDocToc`, `EuvDocTocItem`,
+`EuvDocPager`, `EuvDocPagerLink`, `EuvDocSectionNav`, `EuvDocSectionGroup`,
+and `EuvDocMetaBar`.
+
+### component::viewport3d
+
+`EuvViewport3D` is a reusable 3D canvas with orbit/pan/zoom/keyboard controls,
+optional fullscreen, and a Studio inspector. Key public APIs:
+
+- `EuvViewport3D::{new,game,studio,mode,show_inspector,painter,on_key_input,on_select_node,on_material_change,on_live_link_toggle}`.
+- `EuvViewport3DCameraState` with `apply_orbit_delta`, `apply_pan_delta`,
+  `apply_zoom_delta`, `apply_key_navigation`, `to_camera3d`, and preset resets.
+- `EuvViewport3DMode::{Game,Studio}`, `EuvViewport3DInspectorTab`,
+  `EuvViewport3DNavigationMode`, and `EuvViewport3DLiveLinkStatus`.
+- `project_world_point_to_viewport`, `draw_viewport3d_studio_grid`,
+  `format_viewport3d_camera_readout`, and `viewport3d_status_label`.
+
 ### hook::context
 - (impl) pub fn new(initial_scheme: DesignScheme, initial_mode: ThemeMode) -> Self {
 - (impl) pub fn toggle_mode(&self) {
 - (impl) pub fn select_scheme(&self, scheme: DesignScheme) {
 - (impl) pub fn current_tokens(&self) -> ThemeTokens {
-- (mod) pub use r#struct::*;
+- (mod) pub use {r#fn::*, r#struct::*};
 - (struct) pub struct UiThemeState {
 
 ### hook::gesture
@@ -294,7 +365,7 @@ and mount with `Component::mount(...)`.
 ### hook::i18n
 - (impl) pub fn new(default_locale: String) -> Self {
 - (impl) pub fn insert(&mut self, locale: String, key: String, value: String) {
-- (impl) pub fn t(&self, key: &str) -> String {
+- (impl) pub fn translate(&self, key: &str) -> String {
 - (mod) pub use r#struct::*;
 - (struct) pub struct I18nCatalog {
 
@@ -313,7 +384,7 @@ and mount with `Component::mount(...)`.
 - (mod) pub use r#fn::*;
 
 ### crate root
-- (lib) pub use {component::*, hook::*, overlay_stack::*, router::*, theme::*};
+- (lib) pub use {brand::*, chrome_policy::*, component::*, euv::TextSelectMode, hook::*, overlay_stack::*, router::*, theme::*};
 
 ### overlay_stack
 - (impl) pub fn push<F>(label: &str, z_index: i32, on_dismiss: F) -> u64 where F: FnMut() + 'static, {
@@ -324,12 +395,12 @@ and mount with `Component::mount(...)`.
 - (impl) pub fn active_labels() -> Vec<String> {
 - (impl) pub fn clear() {
 - (impl) pub fn bind_signal(open: Signal<bool>, label: &str, z_index: i32) -> Effect {
-- (mod) pub use {r#struct::*, r#type::*};
+- (mod) pub use r#struct::*;
 - (struct) pub struct OverlayStackEntry {
 - (struct) pub struct EuvOverlayStack;
-- (type) pub type OverlayDismissCallback = Rc<RefCell<dyn FnMut()>>;
 
 ### router
+- (const) pub const DOUBLE_BACK_EXIT_PROMPT: &str = "Press back again to exit";
 - (impl) pub fn new(initial_path: &str) -> Self {
 - (impl) pub fn route<F>(self, pattern: &str, title: &str, builder: F) -> Self where F: Fn(&EuvRouteMatch) -> NodeId + 'static, {
 - (impl) pub fn with_dynamic_hub(self, hub: DynamicUpdateHub) -> Self {
@@ -338,15 +409,17 @@ and mount with `Component::mount(...)`.
 - (impl) pub fn back(&self) -> bool {
 - (impl) pub fn forward(&self) -> bool {
 - (impl) pub fn handle_system_back(&self) -> bool {
-- (impl) pub fn resolve(&self, raw_path: &str) -> (EuvRouteMatch, Option<EuvRouteBuilder>) {
+- (impl) pub fn resolve(&self, raw_path: &str) -> (EuvRouteMatch, Option<EuvRouteBuilderFn>) {
 - (impl) pub fn outlet<F>(&self, fallback: F) -> EuvRouterOutlet where F: Fn(&EuvRouteMatch) -> NodeId + 'static, {
-- (mod) pub use {r#struct::*, r#type::*};
+- (mod) pub use {r#const::DOUBLE_BACK_EXIT_PROMPT, r#struct::*};
 - (struct) pub struct EuvRouteMatch {
 - (struct) pub struct EuvRouteDef {
 - (struct) pub struct EuvRouter {
 - (struct) pub struct EuvRouterOutlet {
 - (struct) pub struct EuvLink {
-- (type) pub type EuvRouteBuilder = Rc<dyn Fn(&EuvRouteMatch) -> NodeId>;
+- (struct) pub struct EuvRouteBuilderFn {
+- (struct) pub struct EuvResolvedRoute {
+- (struct) pub struct EuvRouteLifecycleEntry {
 
 ### theme
 - (mod) pub use {scheme::*, token::*};
@@ -376,6 +449,10 @@ and mount with `Component::mount(...)`.
 - (mod) pub use {r#const::*, r#enum::*, r#fn::*};
 
 ### theme::token
+- (struct) pub struct ThemeKey {
+- (struct) pub struct SurfaceColors {
+- (impl) pub fn interaction_colors(&self, role: InteractionRole, active: bool, hovered: bool, pressed: bool) -> SurfaceColors {
+- (static) pub static THEME_TOKENS_LUT: OnceLock<[ThemeTokens; 34]>;
 - (const) pub const SPACE_XS: f32 = 4.0;
 - (const) pub const SPACE_SM: f32 = 8.0;
 - (const) pub const SPACE_MD: f32 = 12.0;
@@ -384,7 +461,7 @@ and mount with `Component::mount(...)`.
 - (const) pub const SPACE_2XL: f32 = 24.0;
 - (const) pub const NAV_SIDEBAR_WIDTH: f32 = 240.0;
 - (const) pub const CONTENT_MAX_WIDTH: f32 = 960.0;
-- (const) pub const MOBILE_HEADER_HEIGHT: f32 = 52.0;
+- (const) pub const MOBILE_HEADER_HEIGHT: f32 = 44.0;
 - (const) pub const Z_INDEX_CONTENT: i32 = 1;
 - (const) pub const Z_INDEX_CHROME: i32 = 100;
 - (const) pub const Z_INDEX_TOOLTIP: i32 = 140;
@@ -395,7 +472,7 @@ and mount with `Component::mount(...)`.
 - (const) pub const Z_INDEX_TOAST: i32 = 1100;
 - (impl) pub fn resolve(scheme: DesignScheme, mode: ThemeMode) -> Self {
 - (impl) pub fn card_style(&self) -> Style {
-- (mod) pub use {r#const::*, r#struct::*};
+- (mod) pub use {r#const::*, r#enum::*, r#fn::*, r#static::*, r#struct::*};
 - (struct) pub struct ThemePalette {
 - (struct) pub struct ThemeGeometry {
 - (struct) pub struct ThemeTokens {

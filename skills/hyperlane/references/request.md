@@ -1,30 +1,9 @@
----
-synced_from: docs-pages/src/hyperlane/usage-introduction/request.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
-
-
-<Share colorful />
 
 > [!tip]
 >
-> `hyperlane` 框架对 `ctx` 额外封装了子字段的方法，可以直接调用大部分子字段的 `get` 和 `set` 方法名称。
-> 例如：调用 `request` 上的 `get_method` 方法，
-> 一般需要从 `ctx` 解出 `request`，再调用`request.get_method()`，
-> 可以简化成直接调用 `ctx.get_request().get_method()`。
->
-> **调用规律**
->
-> - `request` 仅支持`get`，不支持`set`，框架保证请求信息不会被意外修改。
-> - 原 `request` 的 `get` 方法的 `get` 名称后加 `request` 名称，中间使用\_拼接。
+> `Context` exposes `get_request()` / `get_mut_request()` and generated request-field accessors; it does not flatten child methods such as `get_method` onto `Context`. Read or mutate through `ctx.get_request().get_method()` / `ctx.get_mut_request().set_method(...)`. The pipeline resets request state between keep-alive requests.
 
 ## 获取请求信息
 
@@ -308,7 +287,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 > [!tip]
 >
-> 可以使用 `#[try_get_http_request]` 属性宏从 TCP 流中读取并解析下一个 HTTP 请求。
+> 可以使用 `#[try_get_http_request]` 属性宏持续读取 HTTP 请求，直到读取失败或连接关闭。无变量形式原地填充当前请求；带变量形式为每次请求绑定一个变量。宏自带最终的 `Status::Continue`。
 
 ```rust
 use hyperlane::*;
@@ -324,7 +303,6 @@ impl ServerHook for TryGetHttpRequestRoute {
 
     #[try_get_http_request]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        Status::Continue
     }
 }
 ```
@@ -382,12 +360,12 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 > [!tip]
 >
-> `#[is_http_version]` 用于过滤**标准 HTTP 请求**（排除 WebSocket、h2c、TLS 等协议升级请求）。只有非升级请求才会执行 `handle` 方法。
+> `#[is_http_version]` 只检查 `RequestVersion::is_http()`（已知 HTTP 版本），不检查 `Upgrade` 头，也不会排除 WebSocket、h2c 或 TLS 升级。需要升级类型过滤时使用下面的 `is_*_upgrade_type` 宏。
 
 ```rust
 #[is_http_version]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // Only standard HTTP requests (non-upgrade) will reach here
+    // Known HTTP version only; Upgrade headers are not examined
     Status::Continue
 }
 ```
@@ -419,5 +397,3 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 ```rust
 ctx.get_request().to_string();
 ```
-
-<Bottom />

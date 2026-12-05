@@ -1,112 +1,50 @@
----
-synced_from: docs-pages/src/hyperlane/usage-introduction/sse.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
+# SSE 插件
 
+`hyperlane-plugin-sse` 提供 WHATWG SSE 帧编码、topic pub/sub、心跳、`Last-Event-ID` 回放和 CRLF 安全处理。优先使用插件，而不是手写 `data:` 帧和连接循环。
 
-<Share colorful />
-
-[GITHUB 地址](https://github.com/hyperlane-dev/hyperlane-quick-start/tree/sse)
-
-> [!tip]
->
-> `hyperlane` 框架支持 `sse`，服务端主动推送，下面是每隔 `1s` 完成一次推送，并在 `10` 次后关闭连接。
-
-> [!tip]
->
-> `sse` 规范: 服务器使用 `"content-type: text/event-stream"` 表示响应是一个 `sse` 事件流。
-> 接着使用 `"data"` 字段来发送事件数据，每个事件以 `"data:"` 开头，后面跟着事件的内容和一个空行。
-> 客户端收到这样的响应后，就可以解析其中的事件数据并进行相应的处理。
-> 对于 `sse`，首次响应使用 `stream.try_send` 发送完整 HTTP 响应，非首次响应请统一使用 `stream.try_send` 方法直接发送数据。
-
-### 原生写法
+## 初始化与发布
 
 ```rust
-struct SseRoute;
+use hyperlane_plugin_sse::{SseConfig, SseEvent, SsePlugin};
 
-impl ServerHook for SseRoute {
+let plugin: &'static SsePlugin = SsePlugin::init(SseConfig::default());
+let sequence: Result<u64, hyperlane_plugin_sse::SseError> =
+    plugin.get_hub().publish("news", SseEvent::new("hello"));
+```
+
+`SseConfig` 支持 `with_heartbeat_ms`、`with_retry_ms`、`with_replay_capacity`、`with_channel_capacity`、`with_max_topics`，并暴露对应的生成访问器。
+
+## 路由订阅
+
+```rust
+use hyperlane::*;
+use hyperlane_macros::*;
+use hyperlane_plugin_sse::{SsePlugin, SseStream};
+
+#[route("/events")]
+struct EventsRoute;
+
+impl ServerHook for EventsRoute {
     async fn new(_: &mut Stream, _: &mut Context) -> Self {
         Self
     }
 
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        let data: Vec<u8> = ctx
-            .get_mut_response()
-            .set_header(CONTENT_TYPE, TEXT_EVENT_STREAM)
-            .set_body(Vec::new())
-            .build();
-        if stream.try_send(data).await.is_err() {
-            stream.set_closed(true);
-            return Status::Reject;
-        }
-        for i in 0..10 {
-            let body: String = format!("data:{i}{HTTP_DOUBLE_BR}");
-            if stream.try_send(&body).await.is_err() {
-                break;
+        if let Some(plugin) = SsePlugin::get() {
+            let last_event_id: Option<String> = ctx.get_request().try_get_header_back("last-event-id");
+            let last_id: Option<&str> = last_event_id.as_deref();
+            if let Ok(subscription) = plugin.get_hub().subscribe("news", last_id) {
+                let _: Result<(), hyperlane_plugin_sse::SseError> =
+                    SseStream::serve_subscription(stream, ctx, subscription, plugin.get_config()).await;
             }
         }
-        stream.set_closed(true);
-        Status::Reject
+        Status::Continue
     }
 }
 ```
 
-### 客户端代码
+`SseStream::serve_subscription` 会发送响应头、持续发送事件和心跳，并在客户端断开或 topic 关闭后结束。`SseEvent` 支持 `new`、`comment_only`、`with_id`、`with_event`、`with_retry`、`encode` 和 `encode_into`。
 
-#### 断线重连
-
-```js
-const eventSource = new EventSource('http://127.0.0.1:60000');
-
-eventSource.onopen = function (event) {
-  console.log('Connection opened.');
-};
-
-eventSource.onmessage = function (event) {
-  const eventData = JSON.parse(event.data);
-  console.log('Received event data:', eventData);
-};
-
-eventSource.onerror = function (event) {
-  if (event.eventPhase === EventSource.CLOSED) {
-    console.log('Connection was closed.');
-  } else {
-    console.error('Error occurred:', event);
-  }
-};
-```
-
-#### 取消断线重连
-
-```js
-const eventSource = new EventSource('http://127.0.0.1:60000');
-
-eventSource.onopen = function (event) {
-  console.log('Connection opened.');
-};
-
-eventSource.onmessage = function (event) {
-  const eventData = JSON.parse(event.data);
-  console.log('Received event data:', eventData);
-};
-
-eventSource.onerror = function (event) {
-  if (event.eventPhase === EventSource.CLOSED) {
-    console.log('Connection was closed.');
-    // 关闭连接，防止自动重连
-    eventSource.close();
-  } else {
-    console.error('Error occurred:', event);
-  }
-};
-```
-
-<Bottom />
+该插件不是属性注册的中间件：调用 `SsePlugin::init` 后，由路由显式使用 `SseStream` 或 `SseHub`。完整插件清单见 [plugins](plugins.md)，全部公开导出见 [api-plugins](api-plugins.md)。

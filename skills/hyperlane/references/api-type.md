@@ -1,24 +1,10 @@
-# http-type complete pub API
+# http-type public API and internal index
 
-Source: `type/src/` — auto-extracted from `pub` declarations.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-Crate name: `http-type` (the directory is still called `type/`); use as `hyperlane::http_type::*` or `http_type::*`.
+Source: `type/src/`. Crate name: `http-type` (directory `type/`). Use `http_type::*` directly or the `hyperlane::*` facade; `hyperlane::http_type` is not a public module path.
 
-Verified against `origin/master` (`04dee24`, workspace version `22.13.0`). The
-`22.6.0` release added the `chunked` module, `Response::build_head`,
-`Request::matches_if_none_match` and `Context::build_response()`'s
-counterpart `RequestFraming`. The `22.8.0` release narrowed the public struct
-fields to `pub(crate)` — the generated accessors stay public.
-
-**Re-verified at `22.13.0`.** No `pub` item was removed; the only removals since
-`a1846f6` are the `pub(crate)` internals `build_full_frame` and `poll_once`,
-replaced by the bounded line reader (`read_http_line_bounded`,
-`HTTP_BODY_READ_CHUNK_SIZE`, `HTTP_HEADER_LINE_OVERHEAD`,
-`HTTP_REQUEST_LINE_OVERHEAD`, `HTTP_MAX_QUERY_PARAM_COUNT`) and the checked
-WebSocket frame decoder (`WebSocketParseStep`, `decode_ws_frame_checked`,
-`WEBSOCKET_FRAME_TOO_LARGE_ERROR`). The `WIRE_VERSION_0_9` / `WIRE_VERSION_2` /
-`WIRE_VERSION_3` `pub(crate)` byte-slice constants are gone with them. See
-[Wire behaviour](wire-behaviour.md).
+The crate root glob-re-exports public items from private implementation modules, plus `http_compress`, `http_constant`, `serde_json`, and `tokio`. Public data fields are crate-internal; generated accessors remain public. Internal entries below are not consumer API.
 
 
 ### `any::trait`
@@ -32,34 +18,15 @@ WebSocket frame decoder (`WebSocketParseStep`, `decode_ws_frame_checked`,
 
 ### `any::type`
 
-- `type` **`BoxAny`** — `pub type BoxAny = Box<dyn Any>;`
-- `type` **`RcAny`** — `pub type RcAny = Rc<dyn Any>;`
-- `type` **`ArcAny`** — `pub type ArcAny = Arc<dyn Any>;`
-- `type` **`BoxAnySend`** — `pub type BoxAnySend = Box<dyn Any + Send>;`
-- `type` **`RcAnySend`** — `pub type RcAnySend = Rc<dyn Any + Send>;`
-- `type` **`ArcAnySend`** — `pub type ArcAnySend = Arc<dyn Any + Send>;`
-- `type` **`BoxAnySync`** — `pub type BoxAnySync = Box<dyn Any + Sync>;`
-- `type` **`RcAnySync`** — `pub type RcAnySync = Rc<dyn Any + Sync>;`
-- `type` **`ArcAnySync`** — `pub type ArcAnySync = Arc<dyn Any + Sync>;`
-- `type` **`BoxAnySendSync`** — `pub type BoxAnySendSync = Box<dyn Any + Send + Sync>;`
-- `type` **`RcAnySendSync`** — `pub type RcAnySendSync = Rc<dyn Any + Send + Sync>;`
 - `type` **`ArcAnySendSync`** — `pub type ArcAnySendSync = Arc<dyn Any + Send + Sync>;`
 
 ### `arc_mutex::fn`
 
-- `fn` **`arc_mutex`** — `pub fn arc_mutex<T>(data: T) -> ArcMutex<T> {...}`
-
-### `arc_mutex::type`
-
-- `type` **`ArcMutex`** — `pub type ArcMutex<T> = Arc<Mutex<T>>;`
+- `fn` **`arc_mutex`** — `pub fn arc_mutex<T>(data: T) -> Arc<Mutex<T>> {...}`
 
 ### `arc_rwlock::fn`
 
-- `fn` **`arc_rwlock`** — `pub fn arc_rwlock<T>(data: T) -> ArcRwLock<T> {...}`
-
-### `arc_rwlock::type`
-
-- `type` **`ArcRwLock`** — `pub type ArcRwLock<T> = Arc<RwLock<T>>;`
+- `fn` **`arc_rwlock`** — `pub fn arc_rwlock<T>(data: T) -> Arc<RwLock<T>> {...}`
 
 ### `attribute::enum`
 
@@ -76,49 +43,27 @@ WebSocket frame decoder (`WebSocketParseStep`, `decode_ws_frame_checked`,
 
 ### `box_rwlock::fn`
 
-- `fn` **`box_rwlock`** — `pub fn box_rwlock<T>(data: T) -> BoxRwLock<T> {...}`
-
-### `box_rwlock::type`
-
-- `type` **`BoxRwLock`** — `pub type BoxRwLock<T> = Box<RwLock<T>>;`
+- `fn` **`box_rwlock`** — `pub fn box_rwlock<T>(data: T) -> Box<RwLock<T>> {...}`
 
 ### `body::impl`
 
-- `fn` **`get_boundary`** — `pub fn get_boundary<C>(content_type: C) -> Option<MultipartFormDataBoundary> where C: AsRef<str>, {...}`
+- `fn` **`get_boundary`** — `pub fn get_boundary<C>(content_type: C) -> Option<String> where C: AsRef<str>, {...}`
 - `fn` **`is_form_data`** — `pub fn is_form_data<C>(content_type: C) -> bool where C: AsRef<str>, {...}`
-- `fn` **`parse`** — `pub fn parse<B>(body: B, boundary: &str) -> Option<MultipartFormDataParts> where B: AsRef<[u8]>, {...}`
+- `fn` **`parse`** — `pub fn parse<B>(body: B, boundary: &str) -> Option<Vec<BodyPart>> where B: AsRef<[u8]>, {...}`
 - `fn` **`try_get_part`** — `pub fn try_get_part<K>(parts: &[BodyPart], name: K) -> Option<&BodyPart> where K: AsRef<str>, {...}`
-- `fn` **`try_get_part_text`** — `pub fn try_get_part_text<K>(parts: &[BodyPart], name: K) -> Option<BodyFormValue> where K: AsRef<str>, {...}`
-- `fn` **`parse_url_encoded`** — `pub fn parse_url_encoded<B>(body: B) -> BodyForm where B: AsRef<[u8]>, {...}`
-- `fn` **`try_get_name`** — `pub fn try_get_name(&self) -> Option<&BodyPartName> {...}`
-- `fn` **`try_get_file_name`** — `pub fn try_get_file_name(&self) -> Option<&BodyPartFileName> {...}`
-- `fn` **`try_get_content_type`** — `pub fn try_get_content_type(&self) -> Option<&BodyPartContentType> {...}`
-- `fn` **`try_get_header`** — `pub fn try_get_header<K>(&self, key: K) -> Option<&BodyPartHeaderValue> where K: AsRef<str>, {...}`
+- `fn` **`try_get_part_text`** — `pub fn try_get_part_text<K>(parts: &[BodyPart], name: K) -> Option<String> where K: AsRef<str>, {...}`
+- `fn` **`parse_url_encoded`** — `pub fn parse_url_encoded<B>(body: B) -> HashMapXxHash3_64<String, String> where B: AsRef<[u8]>, {...}`
+- `fn` **`try_get_name`** — `pub fn try_get_name(&self) -> Option<&String> {...}`
+- `fn` **`try_get_file_name`** — `pub fn try_get_file_name(&self) -> Option<&String> {...}`
+- `fn` **`try_get_content_type`** — `pub fn try_get_content_type(&self) -> Option<&String> {...}`
+- `fn` **`try_get_header`** — `pub fn try_get_header<K>(&self, key: K) -> Option<&String> where K: AsRef<str>, {...}`
 - `fn` **`try_get_data`** — `pub fn try_get_data(&self) -> Option<&[u8]> {...}`
-- `fn` **`try_get_text`** — `pub fn try_get_text(&self) -> Option<BodyFormValue> {...}`
+- `fn` **`try_get_text`** — `pub fn try_get_text(&self) -> Option<String> {...}`
 
 ### `body::struct`
 
 - `struct` **`BodyPart`** — `pub struct BodyPart {`
 - `struct` **`MultipartFormData`** — `pub struct MultipartFormData;`
-
-### `body::type`
-
-- `type` **`MultipartFormDataBoundary`** — `pub type MultipartFormDataBoundary = String;`
-- `type` **`MultipartFormDataParts`** — `pub type MultipartFormDataParts = Vec<BodyPart>;`
-- `type` **`MultipartFormDataSegments`** — `pub type MultipartFormDataSegments<'a> = Vec<&'a [u8]>;`
-- `type` **`BodyPartName`** — `pub type BodyPartName = String;`
-- `type` **`BodyPartFileName`** — `pub type BodyPartFileName = String;`
-- `type` **`BodyPartContentType`** — `pub type BodyPartContentType = String;`
-- `type` **`BodyPartHeaderKey`** — `pub type BodyPartHeaderKey = String;`
-- `type` **`BodyPartHeaderValue`** — `pub type BodyPartHeaderValue = String;`
-- `type` **`BodyPartHeaders`** — `pub type BodyPartHeaders = HashMapXxHash3_64<BodyPartHeaderKey, BodyPartHeaderValue>;`
-- `type` **`BodyPartData`** — `pub type BodyPartData = Vec<u8>;`
-- `type` **`BodyForm`** — `pub type BodyForm = HashMapXxHash3_64<BodyFormKey, BodyFormValue>;`
-- `type` **`BodyFormKey`** — `pub type BodyFormKey = String;`
-- `type` **`BodyFormValue`** — `pub type BodyFormValue = String;`
-- `type` **`RequestContentType`** — `pub type RequestContentType = String;`
-- `type` **`RequestContentTypeParameter`** — `pub type RequestContentTypeParameter = String;`
 
 ### `content_type::enum`
 
@@ -144,20 +89,14 @@ WebSocket frame decoder (`WebSocketParseStep`, `decode_ws_frame_checked`,
 - `fn` **`disable_http_only`** — `pub fn disable_http_only(&mut self) -> &mut Self {...}`
 - `fn` **`set_same_site`** — `pub fn set_same_site<T>(&mut self, same_site: T) -> &mut Self where T: AsRef<str>, {...}`
 - `fn` **`build`** — `pub fn build(&self) -> String {...}`
-- `fn` **`parse`** — `pub fn parse<C>(cookie: C) -> Cookies where C: AsRef<str>, {...}`
+- `fn` **`parse`** — `pub fn parse<C>(cookie: C) -> HashMapXxHash3_64<String, String> where C: AsRef<str>, {...}`
+- `fn` **`find_value`** — `pub fn find_value<'a>(cookie: &'a str, target_name: &str) -> Option<&'a str>`
 - `fn` **`try_build`** — `pub fn try_build(&self) -> Result<String, CookieError> {...}`
 
 ### `cookie::struct`
 
 - `struct` **`CookieBuilder`** — `pub struct CookieBuilder {`
 - `struct` **`Cookie`** — `pub struct Cookie;`
-
-### `cookie::type`
-
-- `type` **`CookieString`** — `pub type CookieString = String;`
-- `type` **`CookieKey`** — `pub type CookieKey = String;`
-- `type` **`CookieValue`** — `pub type CookieValue = String;`
-- `type` **`Cookies`** — `pub type Cookies = HashMapXxHash3_64<CookieKey, CookieValue>;`
 
 ### `file_extension::enum`
 
@@ -265,11 +204,7 @@ WebSocket frame decoder (`WebSocketParseStep`, `decode_ws_frame_checked`,
 
 ### `rc_rwlock::fn`
 
-- `fn` **`rc_rwlock`** — `pub fn rc_rwlock<T>(data: T) -> RcRwLock<T> {...}`
-
-### `rc_rwlock::type`
-
-- `type` **`RcRwLock`** — `pub type RcRwLock<T> = Rc<RwLock<T>>;`
+- `fn` **`rc_rwlock`** — `pub fn rc_rwlock<T>(data: T) -> Rc<RwLock<T>> {...}`
 
 ### `request::enum`
 
@@ -288,7 +223,7 @@ WebSocket frame decoder (`WebSocketParseStep`, `decode_ws_frame_checked`,
 - `fn` **`check_http_path_size`** — `pub(crate) fn check_http_path_size(path: &str, max_size: usize) -> Result<(), RequestError> {...}`
 - `fn` **`get_http_query`** — `pub(crate) fn get_http_query( path: &str, query_index: Option<usize>, hash_index: Option<usize>, ) -> &str {...}`
 - `fn` **`get_http_path`** — `pub(crate) fn get_http_path( path: &str, query_index: Option<usize>, hash_index: Option<usize>, ) -> &str {...}`
-- `fn` **`fill_http_querys`** — `pub(crate) fn fill_http_querys(query: &str, querys: &mut RequestQuerys) {...}`
+- `fn` **`fill_http_querys`** — `pub(crate) fn fill_http_querys(query: &str, querys: &mut RequestQuerys, max_count: usize) -> Result<(), RequestError> {...}`
 - `fn` **`check_http_header_count`** — `pub(crate) fn check_http_header_count( count: usize, max_count: usize, ) -> Result<(), RequestError> {...}`
 - `fn` **`check_http_header_key_size`** — `pub(crate) fn check_http_header_key_size( key: &str, max_size: usize, ) -> Result<(), RequestError> {...}`
 - `fn` **`check_http_header_value_size`** — `pub(crate) fn check_http_header_value_size( value: &str, max_size: usize, ) -> Result<(), RequestError> {...}`
@@ -310,10 +245,11 @@ WebSocket frame decoder (`WebSocketParseStep`, `decode_ws_frame_checked`,
 - `fn` **`get_headers_size`** — `pub fn get_headers_size(&self) -> usize {...}`
 - `fn` **`has_header`** — `pub fn has_header<K>(&self, key: K) -> bool where K: AsRef<str>, {...}`
 - `fn` **`has_header_value`** — `pub fn has_header_value<K, V>(&self, key: K, value: V) -> bool where K: AsRef<str>, V: AsRef<str>, {...}`
-- `fn` **`try_get_cookies`** — `pub fn try_get_cookies(&self) -> Option<Cookies> {...}`
-- `fn` **`get_cookies`** — `pub fn get_cookies(&self) -> Cookies {...}`
-- `fn` **`try_get_cookie`** — `pub fn try_get_cookie<K>(&self, key: K) -> Option<CookieValue> where K: AsRef<str>, {...}`
-- `fn` **`get_cookie`** — `pub fn get_cookie<K>(&self, key: K) -> CookieValue where K: AsRef<str>, {...}`
+- `fn` **`try_get_cookies`** — `pub fn try_get_cookies(&self) -> Option<HashMapXxHash3_64<String, String>> {...}`
+- `fn` **`get_cookies`** — `pub fn get_cookies(&self) -> HashMapXxHash3_64<String, String> {...}`
+- `fn` **`try_get_cookie`** — `pub fn try_get_cookie<K>(&self, key: K) -> Option<String> where K: AsRef<str>, {...}`
+- `fn` **`try_get_cookie_ref`** — `pub fn try_get_cookie_ref<K>(&self, key: K) -> Option<&str> where K: AsRef<str>`
+- `fn` **`get_cookie`** — `pub fn get_cookie<K>(&self, key: K) -> String where K: AsRef<str>, {...}`
 - `fn` **`get_upgrade_type`** — `pub fn get_upgrade_type(&self) -> UpgradeType {...}`
 - `fn` **`get_body_string`** — `pub fn get_body_string(&self) -> String {...}`
 - `fn` **`try_get_body_json`** — `pub fn try_get_body_json<T>(&self) -> Result<T, serde_json::Error> where T: DeserializeOwned, {...}`
@@ -332,16 +268,30 @@ WebSocket frame decoder (`WebSocketParseStep`, `decode_ws_frame_checked`,
 - `fn` **`get_query_front`** — `pub fn get_query_front<K>(&self, key: K) -> RequestQuerysValueItem where K: AsRef<str>, {...}`
 - `fn` **`get_querys_size`** — `pub fn get_querys_size(&self) -> usize {...}`
 - `fn` **`is_multipart_form_data`** — `pub fn is_multipart_form_data(&self) -> bool {...}`
-- `fn` **`try_get_content_type`** — `pub fn try_get_content_type(&self) -> Option<RequestContentType> {...}`
-- `fn` **`try_get_content_type_parameter`** — `pub fn try_get_content_type_parameter<K>(&self, name: K) -> Option<RequestContentTypeParameter> where K: AsRef<str>, {...}`
-- `fn` **`try_get_body_form_data`** — `pub fn try_get_body_form_data(&self) -> Option<MultipartFormDataParts> {...}`
-- `fn` **`get_body_form`** — `pub fn get_body_form(&self) -> BodyForm {...}`
-- `fn` **`try_get_body_form_data_text`** — `pub fn try_get_body_form_data_text<K>(&self, name: K) -> Option<BodyFormValue> where K: AsRef<str>, {...}`
+- `fn` **`try_get_content_type`** — `pub fn try_get_content_type(&self) -> Option<String> {...}`
+- `fn` **`try_get_content_type_parameter`** — `pub fn try_get_content_type_parameter<K>(&self, name: K) -> Option<String> where K: AsRef<str>, {...}`
+- `fn` **`try_get_body_form_data`** — `pub fn try_get_body_form_data(&self) -> Option<Vec<BodyPart>> {...}`
+- `fn` **`get_body_form`** — `pub fn get_body_form(&self) -> HashMapXxHash3_64<String, String> {...}`
+- `fn` **`try_get_body_form_data_text`** — `pub fn try_get_body_form_data_text<K>(&self, name: K) -> Option<String> where K: AsRef<str>, {...}`
 
 ### `request::struct`
 
 - `struct` **`RequestConfig`** — `pub struct RequestConfig {`
 - `struct` **`Request`** — `pub struct Request {`
+
+`RequestConfig` generated accessors:
+
+```text
+get_buffer_size / set_buffer_size
+get_max_path_size / set_max_path_size
+get_max_header_count / set_max_header_count
+get_max_header_key_size / set_max_header_key_size
+get_max_header_value_size / set_max_header_value_size
+get_max_body_size / set_max_body_size
+get_read_timeout_ms / set_read_timeout_ms
+```
+
+`Request` generated accessors include `get_method`, `get_host`, `get_version`, `get_path`, `get_querys`, `get_headers`, `get_body`, and mutable variants. The pipeline resets request state between keep-alive requests.
 
 ### `request::type`
 
@@ -368,6 +318,8 @@ WebSocket frame decoder (`WebSocketParseStep`, `decode_ws_frame_checked`,
 
 ### `response::impl`
 
+- `fn` **`set_reason_phrase`** — `pub fn set_reason_phrase(&mut self, val: impl AsRef<str>) -> &mut Self`
+- `fn` **`set_body`** — `pub fn set_body(&mut self, val: impl AsRef<[u8]>) -> &mut Self`
 - `fn` **`reset`** — `pub fn reset(&mut self) -> &mut Self {...}`
 - `fn` **`try_get_header`** — `pub fn try_get_header<K>(&self, key: K) -> Option<ResponseHeadersValue> where K: AsRef<str>, {...}`
 - `fn` **`get_header`** — `pub fn get_header<K>(&self, key: K) -> ResponseHeadersValue where K: AsRef<str>, {...}`
@@ -385,16 +337,21 @@ WebSocket frame decoder (`WebSocketParseStep`, `decode_ws_frame_checked`,
 - `fn` **`try_get_body_json`** — `pub fn try_get_body_json<T>(&self) -> Result<T, serde_json::Error> where T: DeserializeOwned, {...}`
 - `fn` **`get_body_json`** — `pub fn get_body_json<T>(&self) -> T where T: DeserializeOwned, {...}`
 - `fn` **`set_header`** — `pub fn set_header<K, V>(&mut self, key: K, value: V) -> &mut Self where K: AsRef<str>, V: AsRef<str>, {...}`
+- `fn` **`set_headers_batch`** — `pub fn set_headers_batch<K, V>(&mut self, pairs: &[(K, V)]) -> &mut Self where K: AsRef<str>, V: AsRef<str>`
 - `fn` **`add_header`** — `pub fn add_header<K, V>(&mut self, key: K, value: V) -> &mut Self where K: AsRef<str>, V: AsRef<str>, {...}`
 - `fn` **`remove_header`** — `pub fn remove_header<K>(&mut self, key: K) -> &mut Self where K: AsRef<str>, {...}`
 - `fn` **`remove_header_value`** — `pub fn remove_header_value<K, V>(&mut self, key: K, value: V) -> &mut Self where K: AsRef<str>, V: AsRef<str>, {...}`
 - `fn` **`clear_headers`** — `pub fn clear_headers(&mut self) -> &mut Self {...}`
-- `fn` **`try_get_cookies`** — `pub fn try_get_cookies(&self) -> Option<Cookies> {...}`
-- `fn` **`get_cookies`** — `pub fn get_cookies(&self) -> Cookies {...}`
-- `fn` **`try_get_cookie`** — `pub fn try_get_cookie<K>(&self, key: K) -> Option<CookieValue> where K: AsRef<str>, {...}`
-- `fn` **`get_cookie`** — `pub fn get_cookie<K>(&self, key: K) -> CookieValue where K: AsRef<str>, {...}`
+- `fn` **`try_get_cookies`** — `pub fn try_get_cookies(&self) -> Option<HashMapXxHash3_64<String, String>> {...}`
+- `fn` **`get_cookies`** — `pub fn get_cookies(&self) -> HashMapXxHash3_64<String, String> {...}`
+- `fn` **`try_get_cookie`** — `pub fn try_get_cookie<K>(&self, key: K) -> Option<String> where K: AsRef<str>, {...}`
+- `fn` **`get_cookie`** — `pub fn get_cookie<K>(&self, key: K) -> String where K: AsRef<str>, {...}`
 - `fn` **`build`** — `pub fn build(&mut self) -> ResponseData {...}`
+- `fn` **`build_into`** — `pub fn build_into(&mut self, out: &mut Vec<u8>)`
 - `fn` **`build_head`** — `pub fn build_head(&mut self) -> ResponseData {...}`
+- `fn` **`build_head_into`** — `pub fn build_head_into(&mut self, out: &mut Vec<u8>)`
+
+`build_into` and `build_head_into` append to a caller-owned buffer and avoid per-response allocation. `build` / `build_into` never serialize bodies for `1xx`, `204`, `205`, or `304`; `205` emits `Content-Length: 0`.
 
 ### `response::struct`
 
@@ -421,9 +378,9 @@ WebSocket frame decoder (`WebSocketParseStep`, `decode_ws_frame_checked`,
 - `fn` **`default_content_type`** — `pub(crate) fn default_content_type() -> &'static str {...}`
 - `fn` **`render_length`** — `pub(crate) fn render_length(length: usize, buffer: &mut [u8]) -> &str {...}`
 
-### `response::static`
+### `response::const`
 
-- `static` **`DEFAULT_CONTENT_TYPE`** — `pub(crate) static DEFAULT_CONTENT_TYPE: OnceLock<String> = OnceLock::new();`
+- `const` **`DEFAULT_CONTENT_TYPE_VALUE`** — `pub(crate) const DEFAULT_CONTENT_TYPE_VALUE: &str = "text/html; charset=utf-8";`
 
 ### `status::enum`
 
@@ -447,20 +404,36 @@ WebSocket frame decoder (`WebSocketParseStep`, `decode_ws_frame_checked`,
 ### `stream::impl`
 
 - `fn` **`is_keep_alive`** — `pub fn is_keep_alive(&self, keep_alive: bool) -> bool {...}`
+- `fn` **`clear_cached_addrs`** — `pub fn clear_cached_addrs(&mut self)`
+- `fn` **`get_request_target_slice`** — `pub fn get_request_target_slice(&self) -> Option<&str>`
 - `fn` **`try_get_http_request`** — `pub async fn try_get_http_request(&mut self) -> Result<Request, RequestError> {...}`
 - `fn` **`try_get_websocket_request`** — `pub async fn try_get_websocket_request(&mut self) -> Result<RequestBody, RequestError> {...}`
-- `fn` **`get_websocket_from_stream`** — `pub(crate) async fn get_websocket_from_stream( &mut self, duration_opt: Option<Duration>, ) -> Result<Option<usize>, RequestError> {...}`
 - `fn` **`try_fill_http_request`** — `pub async fn try_fill_http_request( &mut self, request: &mut Request, ) -> Result<(), RequestError> {...}`
 - `fn` **`try_send`** — `pub async fn try_send<D>(&mut self, data: D) -> Result<(), ResponseError> where D: AsRef<[u8]>, {...}`
 - `fn` **`send`** — `pub async fn send<D>(&mut self, data: D) where D: AsRef<[u8]>, {...}`
 - `fn` **`try_send_list`** — `pub async fn try_send_list<I, D>(&mut self, data_iter: I) -> Result<(), ResponseError> where I: IntoIterator<Item = D>, D: AsRef<[u8]>, {...}`
 - `fn` **`send_list`** — `pub async fn send_list<I, D>(&mut self, data_iter: I) where I: IntoIterator<Item = D>, D: AsRef<[u8]>, {...}`
 - `fn` **`try_flush`** — `pub async fn try_flush(&mut self) -> Result<(), ResponseError> {...}`
+- `fn` **`try_flush_write_buffer`** — `pub async fn try_flush_write_buffer(&mut self) -> Result<(), ResponseError>`
+- `fn` **`try_send_response`** — `pub async fn try_send_response(&mut self, response: &mut Response) -> Result<(), ResponseError>`
+- `fn` **`try_send_response_head`** — `pub async fn try_send_response_head(&mut self, response: &mut Response) -> Result<(), ResponseError>`
+- `fn` **`shutdown`** — `pub async fn shutdown(&mut self) -> Result<(), io::Error>`
 - `fn` **`flush`** — `pub async fn flush(&mut self) {...}`
 - `fn` **`from_transport`** — `pub fn from_transport<T>(transport: T, request_config: RequestConfig, closed: bool) -> Self where T: Transport + 'static, {...}`
 - `fn` **`new`** — `pub fn new(stream: TcpStream, request_config: RequestConfig, closed: bool) -> Self {...}`
 - `fn` **`get_peer_addr`** — `pub fn get_peer_addr(&self) -> Result<SocketAddr, io::Error> {...}`
 - `fn` **`get_local_addr`** — `pub fn get_local_addr(&self) -> Result<SocketAddr, io::Error> {...}`
+
+Minimal buffer-reusing response send:
+
+```rust
+let mut wire: Vec<u8> = Vec::new();
+ctx.build_response_into(&mut wire); // core Context API
+// Or send directly through the reusable stream buffer:
+let result: Result<(), ResponseError> = ctx.try_send_response(stream).await;
+```
+
+`Response::set_headers_batch(&[(key, value)])` applies normal header validation while amortizing header-pool access.
 
 ### `stream::struct`
 
@@ -474,12 +447,6 @@ WebSocket frame decoder (`WebSocketParseStep`, `decode_ws_frame_checked`,
 - `static` **`READ_BUFFER_POOL`** — `pub(crate) static READ_BUFFER_POOL: RefCell<Vec<Vec<u8>>> = const { RefCell::new(Vec::new()) };`
 
 - `static` **`HEADER_ENTRY_POOL`** — `pub(crate) static HEADER_ENTRY_POOL: RefCell<Vec<(String, VecDeque<String>)>> = const { RefCell::new(Vec::new()) };`
-
-### `stream::type`
-
-- `type` **`ArcStream`** — `pub type ArcStream = Arc<TcpStream>;`
-- `type` **`SocketHost`** — `pub type SocketHost = IpAddr;`
-- `type` **`SocketPort`** — `pub type SocketPort = u16;`
 
 ### `stream::trait`
 
@@ -546,6 +513,26 @@ WebSocket frame decoder (`WebSocketParseStep`, `decode_ws_frame_checked`,
 
 - `struct` **`WebSocketFrame`** — `pub struct WebSocketFrame {`
 
+## Generated accessor inventory
+
+`lombok-macros` generates the following public accessors in addition to the hand-written methods above. Fields remain crate-private.
+
+| type | generated public surface |
+|---|---|
+| `BodyPart` | `new`; generated field accessors are `pub(super)`, not public. Public reads are hand-written `try_get_name`, `try_get_file_name`, `try_get_content_type`, `try_get_header`, `try_get_data`, and `try_get_text` |
+| `CookieBuilder` | generated getters for all fields; generated public setters only for `name` and `value`. Attribute mutators such as `expires`, `max_age`, `domain`, `path`, `secure`, `http_only`, and `same_site` use `#[set(skip)]`; use the hand-written builder methods |
+| `HttpUrlComponents` | generated public getters for `protocol`, `host`, `port`, `path`, `query`, and `fragment`; generated mutators stay `pub(super)` |
+| `PanicData` | `new`; getters for `message`, `location`, `payload` |
+| `Protocol` | `new` |
+| `Request` | getters/setters for `method`, `host`, `version`, `path`, `querys`, `headers`, `body` |
+| `RequestConfig` | `new`; getters/setters for `buffer_size`, `max_path_size`, `max_header_count`, `max_header_key_size`, `max_header_value_size`, `max_body_size`, `read_timeout_ms` |
+| `Response` | getters/setters for `version`, `status_code`, `reason_phrase`, `headers`, `body`; `set_reason_phrase` and `set_body` are hand-written |
+| `Stream` | public getters for `stream`, `request_config`, `closed`, `leftover`, `leftover_start`, `leftover_end`, `line_buffer`, `header_line_buffer`; public `set_closed`; other mutators are crate-internal |
+| `Task` | getters/setters for `pool`, `counter`, `shutdown`, `notifies` |
+| `WebSocketFrame` | getters for `fin`, `opcode`, `mask`, `payload_data` |
+
+`Transport` requires `peer_addr` and `local_addr`. Its optional `as_any_mut`, `supports_direct_response`, and `poll_write_response` methods are `#[doc(hidden)]` extension points for structured HTTP/2 and HTTP/3 transports; ordinary consumers should not implement them unless providing such a transport.
+
 ### `chunked::const`
 
 - `const` **`MAX_CHUNK_LINE_BYTES`** — `pub(crate) const MAX_CHUNK_LINE_BYTES: usize = 8 * 1024;`
@@ -570,7 +557,3 @@ WebSocket frame decoder (`WebSocketParseStep`, `decode_ws_frame_checked`,
 - `fn` **`is_control_byte`** — `pub fn is_control_byte(byte: u8) -> bool {...}`
 - `fn` **`is_token_byte`** — `pub fn is_token_byte(byte: u8) -> bool {...}`
 - `fn` **`is_value_terminator`** — `pub fn is_value_terminator(byte: u8) -> bool {...}`
-
-### `response::fn`
-
-- `fn` **`default_content_type`** — `pub(crate) fn default_content_type() -> &'static str {...}`

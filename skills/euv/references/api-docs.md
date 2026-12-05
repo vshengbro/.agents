@@ -1,14 +1,53 @@
-# euv-docs full pub API
+Source: `docs/src/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
+Curated public-API inventory, not an exhaustive rustdoc dump. Module headings
+are source paths; their public items are glob-re-exported at the crate root.
+Names were checked in source; cfg-gated signatures and runtime behavior require compiler/device verification.
 
-Source: `docs/src/` at `origin/master` (`aac1c450d6e8317c50c01dd6225dea7a29265495`, version 0.39.1), extracted from
-`pub` declarations.
-Re-verified against `origin/master` (`6ccb8599`, euv 0.43.0) on 2026-11-27: every declared API name below still resolves in that tree.
+The docs crate combines a native viewer, static-site generator, and
+multi-locale WASM site builder that emits no external `.js`/`.css` assets
+(inline WASM glue is still JavaScript).
 
-The docs crate is a **native euv application** plus a static-site generator:
-`parser` reads Markdown into a `DocSite`, `generator` renders HTML, `viewer`
-mounts the same pages as a native/wasm window. There is no `build.rs`, no
-locale table and no mermaid engine any more — the old multi-locale
-`docs/build.rs` pipeline was removed with the rewrite.
+
+## Current architecture and minimal usage
+
+`euv-docs` is a native viewer plus static HTML/SVG generator and multi-locale
+WASM site builder with no external `.js`/`.css` assets. `codec` handles
+compressed documentation bundles; `bundle` (non-wasm host) provides compressed
+multi-locale site output.
+
+- `DocSiteConfig` and locale configuration live in `model/struct.rs`.
+- `load_site_config(src_dir)` reads site configuration and returns `Option<DocSiteConfig>`; parser APIs load locale
+  trees and catalogs.
+- `build_multilocale_wasm_site(...)` builds the multi-locale WASM site;
+  `build_docs_bundle(...)` remains the static/bundle entry point.
+
+```sh
+cargo run -p euv-docs -- docs/docs/en --out dist/docs
+cargo run -p euv-docs -- docs/docs/en --out dist/docs --static-html
+cargo run -p euv-docs -- --headless
+```
+
+`SRC_DIR` may be positional. `--generate` is also supported and can consume
+`SRC_DIR` and `OUT_DIR` positionally; `--out` remains the explicit output flag.
+`bundle` is host-only
+(`#[cfg(not(target_arch = "wasm32"))]`); codec/model/parser/generator/viewer are
+re-exported on every target.
+
+### codec
+
+`PackedSiteBundle` / `PackedPageBody` are the compressed documentation bundle
+format. Public functions are `compress_docs_bytes`, `decompress_docs_bytes`,
+`pack_site_bundle`, and `unpack_site_bundle`; `CODEC_MAGIC`, `CODEC_VERSION`,
+and `CODEC_WINDOW_SIZE` describe the format. Decode failures use
+`DocsCodecError`.
+
+### bundle
+
+Host-only (`#[cfg(not(target_arch = "wasm32"))]`) multi-locale WASM site
+builder. `build_multilocale_wasm_site(src_dir, out_dir, release, single_locale)`
+produces the site with no external `.js`/`.css` assets;
+`render_wasm_locale_shell_html` and `transform_wasm_glue_inline` are public
+generation helpers.
 
 ### generator
 - (fn) pub fn build_docs_bundle( src_dir: &Path, out_dir: &Path, options: &DocsBuildOptions, ) -> io::Result<GeneratedSiteReport> {
@@ -20,7 +59,8 @@ locale table and no mermaid engine any more — the old multi-locale
 - (struct) pub struct DocsBuildOptions {
 
 ### crate root
-- (lib) pub use {generator::*, model::*, parser::*, viewer::*};
+- (lib) #[cfg(not(target_arch = "wasm32"))] pub use bundle::*;
+- (lib) pub use {codec::*, generator::*, model::*, parser::*, viewer::*};
 
 ### model
 - (const) pub const DEFAULT_DOC_TITLE: &str = "Untitled Document";
@@ -33,7 +73,13 @@ locale table and no mermaid engine any more — the old multi-locale
 - (impl) pub fn matches_query(&self, needle: &str) -> bool {
 - (mod) pub use {r#const::*, r#enum::*, r#struct::*};
 - (struct) pub struct DocSiteFrontmatter {
+- (struct) pub struct DocSiteConfig {
+- (struct) pub struct DocLocaleConfig {
+- (struct) pub struct DocDirFrontmatter {
 - (struct) pub struct DocFrontmatter {
+- (struct) pub struct DocCatalogNode {
+- (struct) pub struct DocTocTreeNode {
+- (struct) pub struct DocsCatalogArtifact {
 - (struct) pub struct SearchIndexEntry {
 - (struct) pub struct DocTocItem {
 - (struct) pub struct DocPage {
@@ -41,12 +87,15 @@ locale table and no mermaid engine any more — the old multi-locale
 
 ### parser
 - (fn) pub fn parse_markdown_page(route: &str, default_section: &str, raw: &str) -> DocPage {
+- (fn) pub fn unique_locales(locales: &[DocLocaleConfig]) -> Vec<DocLocaleConfig> {
+- (fn) pub fn load_site_config(src_dir: &Path) -> Option<DocSiteConfig> {
+- (fn) pub fn load_locale_site( src_dir: &Path, config_spec: &DocSiteConfig, locale: &DocLocaleConfig, exclude_dir: Option<&Path>, ) -> io::Result<DocSite> {
 - (fn) pub fn load_doc_site(root_dir: &Path) -> io::Result<DocSite> {
 - (fn) pub fn load_doc_site_with_options( root_dir: &Path, title_override: Option<&str>, ) -> io::Result<DocSite> {
 - (mod) pub use r#fn::*;
 
 ### viewer
-- (const) pub const DOCS_WINDOW_TITLE: &str = "euv Documentation Viewer";
+- (const) pub const DOCS_WINDOW_TITLE: &str = "Euv Documentation Viewer";
 - (const) pub const DOCS_WINDOW_WIDTH: u32 = 1200;
 - (const) pub const DOCS_WINDOW_HEIGHT: u32 = 800;
 - (const) pub const DOCS_FLAG_HEADLESS: &str = "--headless";
@@ -56,5 +105,11 @@ locale table and no mermaid engine any more — the old multi-locale
 - (fn) pub fn mount_doc_page(page: &DocPage, tokens: ThemeTokens) -> NodeId {
 - (fn) pub fn render_docs_smoke(site: &DocSite, headless: bool) -> Result<FrameStats, PlatformError> {
 - (fn) pub fn render_docs_app( site: &DocSite, headless: bool, interactive: bool, ) -> Result<FrameStats, PlatformError> {
-- (mod) pub use {r#const::*, r#fn::*};
+- (mod) pub use {r#const::*, r#fn::*, r#struct::*};
+
+Additional public viewer entry points include `DocsViewerState`,
+`mount_docs_viewer_with_state`, `mount_doc_page_with_context`,
+`mount_docs_catalog`, `mount_docs_footer`, `build_locale_switch_url`,
+`normalize_docs_history_target`, `apply_docs_history_navigation`,
+`boot_wasm_docs_bundle`, and `boot_wasm_docs_compressed_bundle`.
 

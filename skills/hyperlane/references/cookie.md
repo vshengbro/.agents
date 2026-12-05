@@ -1,18 +1,5 @@
----
-synced_from: docs-pages/src/hyperlane/usage-introduction/cookie.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
-
-
-<Share colorful />
 
 > [!tip]
 >
@@ -24,23 +11,31 @@ script will leave it alone.
 
 ```rust
 // 尝试获取请求所有 Cookie
-let cookies: Option<Cookies> = ctx.get_request().try_get_cookies();
-// 获取请求所有 Cookie（获取不到则panic）
-let cookies: Cookies = ctx.get_request().get_cookies();
+let cookies: Option<HashMapXxHash3_64<String, String>> = ctx.get_request().try_get_cookies();
+// 获取请求所有 Cookie（获取不到则 panic）
+let cookies: HashMapXxHash3_64<String, String> = ctx.get_request().get_cookies();
 ```
 
 ### 获取请求特定 Cookie
 
 ```rust
 // 尝试获取请求特定 Cookie
-let cookie_value: Option<CookieValue> = ctx.get_request().try_get_cookie("session_id");
-// 获取请求特定 Cookie（获取不到则panic）
-let cookie_value: CookieValue = ctx.get_request().get_cookie("session_id");
+let cookie_value: Option<String> = ctx.get_request().try_get_cookie("session_id");
+// 零分配借用 Cookie 值
+let cookie_ref: Option<&str> = ctx.get_request().try_get_cookie_ref("session_id");
+// 获取请求特定 Cookie（获取不到则 panic）
+let cookie_value: String = ctx.get_request().get_cookie("session_id");
 ```
 
 > [!tip]
 >
 > `Cookie` 名称通常是自定义的，所以使用字符串字面量。但对于标准的请求头操作，建议使用框架常量。
+
+直接解析单个 `Cookie` 头并借用值：
+
+```rust
+let value: Option<&str> = Cookie::find_value("session_id=abc123; theme=dark", "session_id");
+```
 
 ## 响应 Cookie 操作
 
@@ -211,5 +206,3 @@ let clear_cookie: String = CookieBuilder::new("session", "")
     .build();
 ctx.get_mut_response().set_header(SET_COOKIE, &clear_cookie);
 ```
-
-<Bottom />

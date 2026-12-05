@@ -1,44 +1,24 @@
----
-synced_from: docs-pages/src/hyperlane/usage-introduction/response.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
-
-
-<Share colorful />
 
 > [!warning]
 >
-> **Since `22.6.0`, prefer `ctx.build_response()` over `ctx.get_mut_response().build()`.**
-> `build_response()` is the HEAD-aware serializer: on a wire `HEAD` request it
-> writes the status line and headers only, with no body and no generated
-> `Content-Length`. `build()` always serializes the body.
-> The argument-less `#[send]` / `#[try_send]` macros already call
-> `build_response()`; only the explicit-argument form sends
-> `get_mut_response().build()` verbatim.
-> See [Wire behaviour](wire-behaviour.md).
+> **HEAD-aware sending:** prefer `ctx.try_send_response(stream).await` or
+> `ctx.build_response()`. They use the original wire method, so middleware
+> rewrites do not turn HEAD into a body response. HEAD sends no body, but a
+> nonempty, non-SSE, unencoded representation may generate `Content-Length`.
+> `Response::build()` / `build_into()` also omit bodies for `1xx`, `204`, `205`,
+> and `304`. No-argument `#[send]` / `#[try_send]` call
+> `ctx.try_send_response(stream)`; explicit-argument forms send the expression
+> verbatim. See [Wire behaviour](wire-behaviour.md).
 
 > [!tip]
 >
-> `hyperlane` 框架默认的 `Response` 会自动设置版本为 `Http1_1`、状态码为 `200`，发送响应前通过 `ctx` 中 `get_response` 获取的只是响应的初始化实例，里面其实没有数据，
-> 只有当用户发送响应时才会构建出完整 `http` 响应，此后再次 `get_response` 才能获取到响应内容。
+> `Response` 默认使用 `Http1_1` 和状态码 `200`。`ctx.get_response()` 返回当前响应状态；`ctx.get_mut_response()` 用于修改。`build()` / `build_into()` 或发送方法负责序列化为 wire bytes。
 
 > [!tip]
 >
-> `hyperlane` 框架对 `ctx` 额外封装了子字段的方法，可以直接调用大部分子字段的 `get` 和 `set` 方法名称，
-> 例如：调用 `response` 上的 `get_status_code` 方法。
->
-> **调用规律**
->
-> - 原 `response` 的 `get` 方法的 `get` 名称后加 `response` 名称，中间使用\_拼接。
-> - 原 `response` 的 `set` 方法的 `set` 名称后加 `response` 名称，中间使用\_拼接。
+> `Context` exposes `get_response()` / `get_mut_response()` and generated response-field accessors; it does not flatten child methods such as `get_status_code` onto `Context`. Use `ctx.get_response().get_status_code()` and `ctx.get_mut_response().set_status_code(...)`. `build()` / `build_into()` or the send methods serialize the response to wire bytes.
 
 ### 获取响应
 
@@ -158,7 +138,7 @@ let body: T = ctx.get_response().get_body_json::<T>();
 #### 设置 `response`
 
 ```rust
-ctx.get_mut_response().set_response(Response::default());
+ctx.set_response(Response::default());
 ```
 
 #### 设置响应版本
@@ -199,6 +179,13 @@ ctx.get_mut_response().add_header(SERVER, "hyperlane");
 
 ```rust
 ctx.get_mut_response().set_header(CONTENT_TYPE, APPLICATION_JSON);
+```
+
+#### 批量设置（替换）响应头
+
+```rust
+ctx.get_mut_response()
+    .set_headers_batch(&[(CONTENT_TYPE, APPLICATION_JSON), (SERVER, HYPERLANE)]);
 ```
 
 #### 移除响应头
@@ -320,5 +307,3 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 ```rust
 ctx.get_response().to_string();
 ```
-
-<Bottom />

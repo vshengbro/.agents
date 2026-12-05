@@ -1,189 +1,221 @@
-# euv design tokens
+# euv-ui 0.54.0 theme and design tokens
 
-Two owners, never one. The **theme** class (`c_theme_light` / `c_theme_dark`)
-owns the semantic mapping and the universal structure scale — spacing, motion,
-layout — and lives in `ui/src/style/var/theme/fn.rs`. The **scheme** class
-(`c_scheme_<name>`) owns the colour roles, the radius scale, the shadow ramp,
-the type ramp, the tracking and case treatments and the control heights, and
-lives in `ui/src/style/var/scheme/<name>/fn.rs`. The keyframes come from
-`ui/src/style/css/const.rs` via `inject_app_global_css()`; the element reset
-is the `c_app_root` block in `ui/src/style/class/shell/fn.rs`.
+> Baseline: euv-ui **0.54.0** / `00dd4b3773221e2342de6fe4772c0dc86e00409d`.
 
-Never hardcode a value here — reference it with `var!(token)`.
+This reference describes the typed token model in `ui/src/theme/` and offline brand image pipeline in `ui/src/brand/`. It does not describe a CSS variable layer.
 
-Regenerate the real token lists from source rather than trusting this table:
+## 1. Token architecture
 
-```bash
-# the theme's own tokens (spacing, motion, layout, semantic mapping)
-grep -oE '^\s{8}[a-z0-9-]+:' ui/src/style/var/theme/fn.rs | tr -d ' :' | sort -u
-# one scheme's tokens (colour roles, radius, shadow, type, control heights)
-grep -oE '^\s{8}[a-z0-9-]+:' ui/src/style/var/scheme/shadcn/fn.rs | tr -d ' :' | sort -u
+`ThemeTokens` is the complete bundle passed to components:
+
+```rust
+pub struct ThemeTokens {
+    scheme: DesignScheme,
+    mode: ThemeMode,
+    palette: ThemePalette,
+    geometry: ThemeGeometry,
+}
 ```
 
-The theme file holds two class blocks (`c_theme_light`, `c_theme_dark`), so its
-list is the union of both — **112 unique names**: 112 in the light block and
-110 in the dark one, because `side-indent` (`9px`) and `side-indent-num` (`9`)
-exist **only in the light block**. The scheme file holds one block, so its list
-is the scheme's own token set.
+- `ThemePalette` has 23 semantic `Color` fields.
+- `ThemeGeometry` carries radii, border/ring widths, control heights, three font sizes, and four shadow levels.
+- `ThemeKey` packs `(scheme, mode)` into a two-byte key. `lut_index()` maps it to `0..34`.
+- `THEME_PALETTE_LUT` is a compile-time `[ThemePalette; 34]`. `ThemeTokens::resolve_static()` initializes the complete static token LUT once and then resolves by index.
+- `ThemeTokens::resolve(scheme, mode)` returns a copy; `ThemeKey::resolve()` is the compact-key equivalent.
 
-## Schemes
+Evidence: `ui/src/theme/token/struct.rs`, `ui/src/theme/token/const.rs`, `ui/src/theme/token/impl.rs`.
 
-The system is **not** monochrome. `theme-monochrome` is one of the seventeen
-schemes — `ui/src/style/var/scheme/` holds one directory each: antdesign,
-bootstrap, cupertino, daisyui, fluent, geist, heroui, linear, mantine,
-material, monochrome, notion, park, radix, shadcn, stripe, supabase — and each
-is selected by a `theme-<name>` feature in `ui/Cargo.toml`. The built-in
-selection chain lives in `ui/src/style/var/theme/fn.rs`
-(`selected_scheme_class()`); more than one feature may be on at once — a
-workspace-wide `--all-features` build turns them all on — so the order in
-that chain decides which one wins.
+## 2. Schemes and modes
 
-Every scheme defines **the same 103 tokens**, and `ui/tests/theme` fails the
-build if a scheme drops one, if the theme and a scheme ever own the same
-token, if the registry reads a token nobody defines, or if a token is
-orphaned. The test compares the shadcn scheme against the other sixteen by
-name and count, so a scheme that adds or drops a token fails the build.
-Copy `scheme/shadcn/fn.rs` as the shape reference; never copy its values.
+`DesignScheme::all()` returns 17 variants in canonical order:
 
-## Colour
+`Shadcn`, `Cupertino`, `Material`, `Fluent`, `AntDesign`, `Bootstrap`, `DaisyUi`, `Geist`, `HeroUi`, `Linear`, `Mantine`, `Monochrome`, `Notion`, `Park`, `Radix`, `Stripe`, `Supabase`.
 
-The colour values are per scheme. In the `shadcn` scheme, for example:
-`role-background-light` `#ffffff` / `role-background-dark` `#0a0a0a`,
-`role-foreground-light` `#0a0a0a` / `role-foreground-dark` `#fafafa`,
-`role-border-light` `#e5e5e5` / `role-border-dark` `rgba(255, 255, 255, 0.10)`,
-`role-ring-light` `#a1a1a1` / `role-ring-dark` `#737373`,
-`role-muted-foreground-light` `#737373` / `role-muted-foreground-dark` `#a1a1a1`.
+Each variant has a lowercase `as_str()` identifier in `ui/src/theme/scheme/const.rs`. The 17 `theme-*` Cargo features select the default through `active_feature_scheme()`; the first matching branch wins, with `Shadcn` as the fallback. `ThemeTokens::default()` resolves that feature-selected scheme in `ThemeMode::Light`.
 
-The theme reads them through `var!("role-…")`, so the generated CSS is
-`var(--role-background-light)` rather than a literal — that indirection is
-what lets one theme class serve every scheme.
+There are 17 schemes × 2 modes = 34 token combinations. All schemes share canonical geometry; schemes differ in palette colors. Do not create per-scheme token files or per-scheme radius/type ramps.
 
-### Overlay / scrim alpha
+Evidence: `ui/src/theme/scheme/enum.rs`, `ui/src/theme/scheme/impl.rs`, `ui/src/theme/scheme/fn.rs`, `ui/Cargo.toml`.
 
-`bg-overlay` is the scrim behind modals, drawers and floating layers. It is
-**not** the `background` token, and **never override it inside a page** —
-change the framework token instead. The theme sets it directly
-(`rgba(0, 0, 0, 0.45)` light, `rgba(0, 0, 0, 0.65)` dark).
+### Adding a scheme
 
-**Perceptual rule:** on a `#000` page any scrim brighter than `#000` reads as
-"white". Users reject ≥30 RGB units of lift as a white halo and cannot
-distinguish <15 units from the page. The sweet spot is ~20 RGB units of lift,
-with the modal panel itself staying at `background` so the panel reads as a
-deeper hole than its scrim.
+Update all source-backed registration points:
 
-- **Dark mode must never use `rgba(0,0,0, X)`** — invisible on a `#000` page.
-  Use a white-tinted alpha.
-- **Never go solid** — a solid scrim hides the content it is meant to dim.
-- One token edit in `ui/src/style/var/theme/fn.rs` reaches every overlay consumer.
+1. `DesignScheme` enum and `all()`.
+2. `SCHEME_NAME_*` constant and `as_str()` mapping.
+3. `ui/Cargo.toml` feature and `active_feature_scheme()` chain.
+4. `ThemeTokens::scheme_index()` and `build_palette()` match arms.
+5. Tests that assert 17 schemes, 34 combinations, hover-invariance, WCAG contrast, and shared geometry.
 
-### Media and drawing surfaces
+Do not copy a palette without checking `primary_foreground`, semantic foregrounds, borders, overlay, and WCAG 2.1 AA contrast.
 
-`surface-media` (black) and `surface-drawing` (white) are **scheme** tokens,
-not theme tokens — they carry the same value in light and dark, so a camera
-feed and a canvas letterbox stay black and a drawing preview stays white
-regardless of the mode.
+## 3. Palette fields and WCAG calibration
 
-## Spacing
+| Group | Fields |
+|---|---|
+| Canvas and text | `background`, `foreground` |
+| Card | `card`, `card_foreground` |
+| Primary | `primary`, `primary_foreground` |
+| Secondary | `secondary`, `secondary_foreground` |
+| Muted | `muted`, `muted_foreground` |
+| Accent | `accent` |
+| Destructive | `destructive`, `destructive_foreground` |
+| Success | `success`, `success_foreground` |
+| Warning | `warning`, `warning_foreground` |
+| Switch | `switch_track_off`, `switch_thumb` |
+| Media | `media_surface` |
+| Structural | `border`, `ring`, `overlay` |
 
-Base scale: `space-2xs` 2 · `space-xs` 4 · `space-sm` 8 · `space-md` 12 ·
-`space-lg` 16 · `space-xl` 20 · `space-2xl` 24 · `space-3xl` 32 · `space-4xl` 40 ·
-`space-7xl` 80. Two half-steps sit between them: `space-xs-sm` 6 ·
-`space-sm-md` 10.
+Use generated getters: `palette.get_card()`, `palette.get_muted_foreground()`, etc.
 
-**Prefer composite tokens** — they encode intent: `gap-section` 16 ·
-`gap-component` 12 · `gap-element` 8 · `gap-inline` 8 · `gap-caret` 8 ·
-`page-block-gap` 24 · `gap-page-header` 16 · `gap-page-title` 6. Where a mobile
-variant exists it is a separate token: `gap-section-mobile` 12 ·
-`gap-component-mobile` 10 · `page-block-gap-mobile` 20. `gap-element`,
-`gap-inline` and `gap-caret` have no mobile variant. `gap-caret` is the
-**minimum distance between a caret-bearing trigger's label and its caret** —
-every caret in the form family reads it, so the distance is a decision rather
-than a side effect of how each trigger lays its two children out.
-`side-indent` (9px) and `side-indent-num` (9) are the optical
-sidebar indent; `side-indent-num` is the unitless form, because
-`var(--side-indent-num)px` is not a length.
+- `muted_foreground` is calibrated to `#52525B` (Light) and `#B4B4BD` (Dark) so secondary captions, badges, and TOC labels satisfy WCAG 2.1 AA (`>= 4.5:1`) across all 34 `(DesignScheme, ThemeMode)` combinations.
+- `CodeThemePalette` (`EuvCodeBlock`) uses WCAG-compliant VS Code `Eva Light Bold` (`#EBEEF5` canvas) and `Eva Dark Bold` (`#282C34` canvas) syntax token ramps.
+- `ThemePalette::surface(role)` returns `SurfaceColors { bg, fg, border }` for `SurfaceRole::{Background, Card, Primary, Secondary, Muted, Accent, Destructive, Success, Warning}`, guaranteeing at least `4.5:1` against the effective opaque background. `readable_foreground_on(bg)` and `readable_foreground_with(preferred, bg)` are available for custom surfaces.
 
-## Typography
+Evidence: `ui/src/theme/token/struct.rs`, `ui/src/theme/token/enum.rs`, `ui/src/theme/token/impl.rs`.
 
-No web fonts: `ui-sans-serif, system-ui, sans-serif, …`; code uses
-`ui-monospace, SFMono-Regular, Menlo, …`. The steps are **scheme** tokens:
-`font-xs` .75rem · `font-sm` .875rem · `font-base` 1rem · `font-md` 1.125rem ·
-`font-lg` 1.25rem · `font-xl` 1.5rem · `font-2xl` 1.875 · `font-3xl` 2.25 ·
-`font-4xl` 3 · `font-5xl` 3.75 · `font-6xl` 4.5.
-`font-smoothing: antialiased` and `text-rendering: optimizeLegibility` are
-set on the shell class, not on a token.
+## 4. Strict hover-invariant interaction paint
 
-## Radius, shadow, motion, scrollbar
+`InteractionRole` has nine roles:
 
-The radius and shadow ramps are **scheme** tokens. In `shadcn`:
-`radius-xs` 2px · `radius-sm` 6px · `radius-md` 8px · `radius-lg` 10px ·
-`radius-xl` 14px · `radius-2xl` 16px · `radius-full` 50%; and a five-step
-shadow ramp —
-`shadow-xs` · `shadow-sm` · `shadow-md` · `shadow-lg` · `shadow-xl`. There is
-**no** `shadow-modal`, `shadow-drawer` or `shadow-accent-*` token: an overlay
-picks a step from the same ramp. Never hand-write a CSS `box-shadow`; check
-the ramp first.
+- `SolidPrimary`, `SolidDestructive`
+- `SecondarySurface`, `OutlineSurface`, `GhostSurface`, `LinkSurface`
+- `SegmentedPill`, `NavItem`, `OptionItem`
 
-### Motion
+Use:
 
-Global keyframes from `inject_app_global_css()`: `euv-spin` (rotate 0→360),
-`euv-fade-in` (opacity 0+4px → 1+0), `euv-pulse` (scale 1↔1.15),
-`euv-skeleton-pulse` (opacity .55↔1), `euv-progress`
-(width 0%→100%), `euv-scale-in-modal` (opacity + translateY(24) scale(.95) → 1).
-
-Transition tokens: `duration-fast` .15s · `duration-normal` .2s ·
-`duration-slower` .4s · `duration-overlay` .2s · `duration-modal-overlay` .15s ·
-`duration-modal-content` .3s · `duration-press` .1s. Easings:
-`ease-out cubic-bezier(.4,0,.2,1)` · `ease-in cubic-bezier(.4,0,1,1)` ·
-`ease-in-out` (same as out) · `ease-bounce cubic-bezier(.34,1.56,.64,1)` ·
-`ease-accelerate cubic-bezier(.3,0,.8,.15)`. The interaction layer also
-carries `press-scale` .97.
-
-Write transitions as
-`format!("{property} {duration} {ease}", var!(duration-fast), var!(ease-out))`.
-
-### Scrollbar
-
-Desktop `::-webkit-scrollbar { width: 6px }` with a `radius-full` thumb and a
-transparent track; Firefox gets `scrollbar-color` (thumb, track) — there is no
-`scrollbar-width: thin` rule. Hidden under the mobile breakpoint
-(`scrollbar-width: none`, width 0).
-
-## Global reset
-
-The element reset is the `c_app_root` block in
-`ui/src/style/class/shell/fn.rs` — it is a class, not a stylesheet
-constant:
-
-```
-*, *::before, *::after        { box-sizing: border-box }
-h1..h6,p,ul,ol,dl,dd,figure,blockquote,pre,hr { margin:0; padding:0 }
-ul, ol                         { list-style: none; padding:0; margin:0 }
-a                              { color: inherit; text-decoration: none }
-button                         { appearance:none; border:none; padding:0; margin:0;
-                                 background:transparent; font:inherit; color:inherit;
-                                 cursor:pointer; outline:none }
-input[type=text|number|email|password|search|tel|url]
-                               { appearance:none; border-radius: radius-sm }
-textarea                       { appearance:none; resize:vertical;
-                                 font-family:inherit; border-radius: radius-sm }
-select                         { appearance:none; background-image:none;
-                                 border-radius: radius-sm }
-img,svg,video,canvas,audio,iframe,embed,object { display:block; max-width:100% }
-table                          { border-collapse: collapse; border-spacing: 0 }
-hr                             { border: none; margin: 0 }
-:focus-visible                 { outline: none }   /* focus shown via the ring */
-: focus:not(: focus-visible)   { outline: none }
-h1..h6                         { font-weight: inherit; font-size: inherit }
-strong,b                       { font-weight: font-weight-bold }  /* 700 */
-em,i                           { font-style: italic }
-code,pre,kbd,samp              { font-family: font-family-mono }
+```rust
+let surface: SurfaceColors = palette.interaction_colors(
+    InteractionRole::OutlineSurface,
+    active,
+    hovered,
+    pressed,
+);
 ```
 
-`inject_app_global_css()` injects a *separate*, zero-specificity reset —
-`:where(*), :where(*)::before, :where(*)::after` plus the list, media and
-form chunks (`APP_GLOBAL_CSS_RESET` / `_ROOT` / `_LIST` / `_MEDIA` / `_FORM`).
-That one **retains native focus outlines** (the `browser_reset` test fails the
-build if any injected chunk contains `outline: none`).
+### Mandatory hover-invariant text & geometry contract
 
-**Mobile inputs must stay 16px** — a smaller `font-size` makes iOS zoom on focus.
+Across all 34 `(DesignScheme, ThemeMode)` pairs and all 9 `InteractionRole` variants:
+
+1. **Bit-exact foreground invariance**: For the same `active` state, `hover.fg == idle.fg` and `pressed.fg == idle.fg`. Hovering or pressing ANY button, nav item, tab, segmented pill, toggle, dropdown option, pager card, brand button, or doc link MUST NEVER change text content, foreground text color, font size, or font weight.
+2. **Bit-exact border & geometry invariance**: For the same `active` state, `hover.border == idle.border` and `pressed.border == idle.border`. Hover/press MUST NEVER add, remove, or recolor borders or alter padding/size (`0.0px` reflow).
+3. **WCAG-preserving background tint only**: Hover and press mutate ONLY the background fill while keeping foreground-to-background contrast `>= 4.5:1`. For solid fills (`SolidPrimary`, `SolidDestructive`, active pills/links), `solid_interaction_bg(idle_bg, fixed_fg, alpha)` shifts `idle_bg` away from `fixed_fg`'s relative luminance (`relative_luminance(fixed_fg) >= relative_luminance(idle_bg)` darkens `idle_bg`; otherwise lightens `idle_bg`, stepping inward only when `idle_bg` sits near pure black or white) so contrast is preserved or improved.
+4. **Static HTML Docs CSS parity**: In generated static HTML documentation (`docs/src/generator/`), interactive hover rules (`.nav-link:hover`, `.pager-card:hover`, `.toc a:hover`, buttons, chips) MUST likewise mutate `background` only — never override `color`, `border-color`, `font-weight`, or text content on `:hover`.
+
+Evidence: `ui/src/theme/token/enum.rs`, `ui/src/theme/token/impl.rs`, `ui/src/component/button/impl.rs`, `ui/src/component/doc_kit/impl.rs`, `docs/src/generator/const.rs`.
+
+## 5. Canonical geometry
+
+| Metric | Value |
+|---|---:|
+| `radius_sm` | 4 px |
+| `radius_md` | 6 px |
+| `radius_lg` | 8 px |
+| `radius_xl` | 12 px |
+| `border_width` | 1 px |
+| `ring_width` | 2 px |
+| `control_sm` | 30 px |
+| `control_md` | 36 px |
+| `control_lg` | 44 px |
+| `font_body` | 14 px |
+| `font_heading` | 16 px |
+| `font_title` | 24 px |
+
+`THEME_CANONICAL_GEOMETRY_METRICS` is `[4.0, 6.0, 8.0, 12.0, 30.0, 36.0, 44.0]`. `RADIUS_PILL` is 999 px and is clamped by renderers to half the shortest side. Buttons use 12/13/14 px type by size even though the shared type scale is 14/16/24 px.
+
+Shadow levels are mode-dependent:
+
+| Level | Light | Dark |
+|---|---|---|
+| `shadow_xs` | y 1, blur 2, alpha 12 | y 1, blur 2, alpha 48 |
+| `shadow_sm` | y 1, blur 3, alpha 18 | y 2, blur 6, alpha 64 |
+| `shadow_md` | y 4, blur 12, alpha 24 | y 6, blur 16, alpha 84 |
+| `shadow_lg` | y 10, blur 20, alpha 32 | y 12, blur 26, alpha 108 |
+
+Evidence: `ui/src/theme/token/const.rs`, `ui/src/theme/token/impl.rs`, `ui/src/component/button/impl.rs`.
+
+## 6. Spacing, layout, and runtime constants
+
+| Constant | Value | Scope |
+|---|---:|---|
+| `SPACE_XS` | 4 | Shared spacing |
+| `SPACE_SM` | 8 | Shared spacing |
+| `SPACE_MD` | 12 | Shared spacing |
+| `SPACE_LG` | 16 | Shared spacing |
+| `SPACE_XL` | 20 | Shared spacing |
+| `SPACE_2XL` | 24 | Shared spacing |
+| `CONTROL_INSET` | 4 | Segmented tracks, tabs, docks, menus |
+| `NAV_SIDEBAR_WIDTH` | 240 | Theme-level navigation constant |
+| `CONTENT_MAX_WIDTH` | 960 | Theme-level readable-content constant |
+| `MOBILE_HEADER_HEIGHT` | 44 | Theme-level header constant |
+| `SHELL_TOPBAR_CONTROL_HEIGHT` | 32 | Uniform shell topbar controls and FPS pill |
+| `SHELL_DESKTOP_SIDEBAR_WIDTH` | 256 | `EuvAppShell` actual desktop sidebar |
+| `SHELL_CONTENT_MAX_WIDTH` | 1240 | Centered PC `EuvPage` max width |
+| `DOCS_PROSE_MAX_WIDTH` | 820 | Documentation article prose column max width |
+| `DOCS_TOC_WIDTH` | 240 | Wide-PC sticky right TOC column width |
+| `SHELL_BOTTOM_NAV_MAX_WIDTH` | 540 | Floating mobile bottom dock max capsule width |
+| `DESKTOP_LAYOUT_BREAKPOINT` | 960 | Shell Mobile/Desktop threshold |
+| `DESKTOP_WIDE_LAYOUT_BREAKPOINT` | 1200 | Wide three-column layouts |
+| `KEYBOARD_INPUT_BOTTOM_CLEARANCE_DP` | 16 | Focused-input clearance above soft keyboard |
+| `KEYBOARD_INPUT_TOP_CLEARANCE_DP` | 12 | Focused-input clearance below top chrome |
+
+`EuvPageContainer` has its own documented default `max_width` of 1120 px. Do not assume every container uses `CONTENT_MAX_WIDTH`; read the component implementation.
+
+Evidence: `ui/src/theme/token/const.rs`, `ui/src/component/layout/const.rs`, `core/src/scene/event/const.rs`, `ui/src/component/surface/struct.rs`.
+
+## 7. Motion and idle power constants
+
+| Constant | Seconds |
+|---|---:|
+| `MOTION_MICRO_SECS` | 0.22 |
+| `MOTION_STANDARD_SECS` | 0.30 |
+| `MOTION_EMPHASIZED_SECS` | 0.36 |
+| `MOTION_REDUCED_SECS` | 0.001 |
+| `IDLE_SETTLE_SECS` | 0.35 |
+
+Enter easing is `Easing::EaseOutQuint`; exit easing is `Easing::EaseOutCubic`. Both are monotonic with no overshoot. After `IDLE_SETTLE_SECS` (`350 ms`) with no active frame, `AppRunner` schedules one low-power settle paint transitioning the topbar FPS pill to `SHELL_FPS_IDLE_LABEL` (`"Idle"`) before parking at `0.00 FPS / ~0% CPU`.
+
+Evidence: `ui/src/theme/token/const.rs`, `core/src/app/runner/const.rs`, `ui/src/component/layout/const.rs`.
+
+## 8. Overlay, media, and HD brand assets
+
+`palette.get_overlay()` is the modal/drawer scrim:
+
+- Light: `Color::rgba(0, 0, 0, 128)`
+- Dark: `Color::rgba(0, 0, 0, 184)`
+
+`media_surface` is a dark media/canvas surface: light mode `#0F172A`, dark mode `#0B1120`. There is no separate drawing-white token in `ThemePalette`; use a semantic surface or an explicit component style when a drawing surface genuinely requires a fixed color.
+
+Offline brand icons follow the Ultra-HD master/UI pipeline: `1024x1024` master assets for platform app bundles and a process-wide cached `256x256` RGBA8 UI logo (`euv_brand_logo_image_ref()`, `euv_brand_logo_image_for_scale(logical_size, scale_factor)` with Lanczos-3 resampling, and `draw_euv_brand_logo(...)`) so brand marks remain razor-sharp at 1x/2x/3x DPR without blurry upscaling.
+
+Evidence: `ui/src/theme/token/impl.rs`, `ui/src/brand/fn.rs`.
+
+## 9. Z-index budget
+
+| Layer | Constant | Value |
+|---|---|---:|
+| Content | `Z_INDEX_CONTENT` | 1 |
+| App chrome | `Z_INDEX_CHROME` | 100 |
+| Tooltip | `Z_INDEX_TOOLTIP` | 140 |
+| Floating/popover | `Z_INDEX_FLOATING` | 150 |
+| Overlay scrim | `Z_INDEX_OVERLAY` | 200 |
+| Drawer/sheet | `Z_INDEX_DRAWER` | 201 |
+| Modal | `Z_INDEX_MODAL` | 1000 |
+| Toast | `Z_INDEX_TOAST` | 1100 |
+| Fullscreen | `Z_INDEX_FULLSCREEN` | 1200 |
+
+`ui/src/router/const.rs` also defines crate-private `Z_INDEX_EXIT_TOAST = 950`; external consumers must not depend on it. The example app's scheme menu uses its own `Z_INDEX_DRAWER + 50`; that is example policy, not a new framework layer.
+
+Validate custom overlays through `EuvOverlayStack` and scene tests, and ensure page-level `BackdropBlur` layers stay strictly clipped and ordered behind `Z_INDEX_CHROME` and `Z_INDEX_DRAWER`.
+
+Evidence: `ui/src/theme/token/const.rs`, `ui/src/router/const.rs`, `example/src/pages/shell/const.rs`.
+
+## 10. Theme tests and validation status
+
+Real test entry points:
+
+- `cargo test -p euv-ui --lib theme::`
+- `cargo test -p euv-ui --lib components::`
+- `cargo test -p euv-ui --lib chrome_policy::`
+
+The theme tests cover 17 distinct Light/Dark palettes, 34-theme WCAG contrast, bit-exact hover/press foreground and border invariance across all 9 `InteractionRole` variants, canonical geometry, gesture classification, and interaction behavior. Source evidence was checked against the pinned `0.54.0` baseline.

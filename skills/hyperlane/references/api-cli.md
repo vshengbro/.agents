@@ -1,14 +1,19 @@
-# hyperlane-cli complete pub API
+# hyperlane-cli public API
 
-Source: `cli/src/` — auto-extracted from `pub` declarations.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-**Note**: `hyperlane-cli` provides six subcommands — `watch / new / template /
-fmt / help / version` — plus the `-h`/`--help` and `-v`/`--version` flags.
-`bump / sync / publish` come from the external `crate-cli`. The `fmt`
-sub-command (added in `9e5b0fc`) is the `hyperlane fmt` entry point: it takes
-`--check` and `--path <PATH>`, and it delegates to `crate_cli::execute_unified_fmt`
-before applying Hyperlane attribute normalization. See
-[SKILL.md](../SKILL.md) §Mandatory Standards item 4.
+Source: `cli/src/`.
+
+The CLI has **four subcommands** — `watch`, `new`, `template`, `fmt` — plus `-h`/`--help` and `-v`/`--version` flags. `bump`, `sync`, and `publish` come from the external `crate-cli`.
+
+`fmt` accepts `--check`, `--path <PATH>`, and a positional path. Its exact order is:
+
+1. `crate_cli::execute_unified_fmt` (text files, derives, and `cargo fmt`).
+2. Workspace `cargo fmt` for manifest/workspace targets.
+3. Hyperlane attribute normalization.
+4. Only when not checking and attributes changed, workspace `cargo fmt` again.
+
+See [SKILL.md §7 Verification and release](../SKILL.md#7-verification-and-release).
 
 ### `command::enum`
 
@@ -90,3 +95,14 @@ before applying Hyperlane attribute normalization. See
 ### `watch::fn`
 
 - `fn` **`execute_watch`** — `pub async fn execute_watch() -> Result<(), io::Error> {...}`
+
+## Generated accessors
+
+| type | public generated accessors |
+|---|---|
+| `Args` | `command`, `project_name`, `template_type`, `model_sub_type`, `component_name`, `fmt_check`, `fmt_path` |
+| `HyperlaneFmtReport` | `text_files_scanned`, `text_files_formatted`, `rust_files_scanned`, `rust_files_formatted`, `check_only`, `changed_files` |
+| `NewProjectConfig` | `project_name`, `template_url` |
+| `TemplateConfig` | `template_type`, `component_name`, `model_sub_type`, `base_directory` |
+
+Each field has `get_*`; mutable fields also have `get_mut_*` and `set_*`. `Args` deliberately keeps public fields because the package's binary target is an external consumer of the library target.

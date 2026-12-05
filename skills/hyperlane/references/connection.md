@@ -1,18 +1,5 @@
----
-synced_from: docs-pages/src/hyperlane/usage-introduction/connection.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
-
-
-<Share colorful />
 
 > [!tip]
 >
@@ -65,7 +52,7 @@ let keep_alive: bool = stream.is_keep_alive(ctx.get_request().is_enable_keep_ali
 > 框架默认会处理长连接，对开发者也提供了手动管理长连接的方式。
 
 ```rust
-while stream.try_get_http_request().await.is_ok() {
+while stream.try_fill_http_request(ctx.get_mut_request()).await.is_ok() {
     if !ctx.get_request().is_enable_keep_alive() {
         stream.set_closed(true);
         break;
@@ -77,7 +64,7 @@ while stream.try_get_http_request().await.is_ok() {
 
 > [!tip]
 >
-> 此方法会关闭 `TCP` 连接，不会终止当前的生命周期（当前生命周期结束不会进入下一次生命周期循环，需要重新建立 `TCP` 连接），当前生命周期内的代码正常执行，但是不会再发送响应。
+> 将 `Stream` 标记为已关闭；后续发送会返回 `ConnectionClosed`，pipeline 不会继续复用该连接。它不会立即 shutdown 底层 transport；需要显式关闭时调用 `stream.shutdown().await`。
 
 ```rust
 stream.set_closed(true);
@@ -109,5 +96,3 @@ impl ServerHook for ClosedRoute {
     }
 }
 ```
-
-<Bottom />

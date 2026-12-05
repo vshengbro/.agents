@@ -1,20 +1,19 @@
 # Request path ownership
 
-The request path stopped allocating for work it can do in place. The bytes on
-the wire are unchanged; what changed is who owns the memory.
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+
+The request path performs hashing, response serialization, and buffer recycling
+in place. The bytes on the wire are defined by the serializer and parser; memory
+ownership stays with the request/response path.
 
 ## The hash secret stays on the stack
 
-`http-compress` ships `XxHash3_64`. The `twox_hash` hasher it replaces
-allocates its 192-byte secret on the heap, so every hash operation costs one
-allocation — and a request that looks a header up in a map pays that
-allocation per lookup. `XxHash3_64` holds the secret in the hasher itself.
-
-It keeps the same secret and produces the same hash values. The crate's own
-test (`compress/tests/xx_hash3_64/fn.rs::xx_hash3_64_matches_the_allocating_hasher`)
-asserts that for eight inputs, including an empty one and one long enough to
-pass the small-input cutoff. `HashMapXxHash3_64` therefore keeps its meaning:
-a map keyed by it hashes a header name exactly as before.
+`http-compress` ships `XxHash3_64`. It holds the hash secret in the hasher
+value, so header lookups do not allocate a separate secret buffer per hash.
+The crate test
+(`compress/tests/xx_hash3_64/fn.rs::xx_hash3_64_matches_the_allocating_hasher`)
+checks compatibility with the allocating hasher across eight inputs, including
+an empty input and an input past the small-input cutoff.
 
 ```rust
 use http_compress::XxHash3_64;
@@ -33,11 +32,7 @@ let _: u64 = hasher.finish();
 copied: `HttpStatus::phrase_ref` returns `&'static str`, and `build()` writes
 it into the phrase buffer the response already owns.
 
-`22.6.0` split the serializer in two: `build()` for a normal response and
-`build_head()` for the header-only answer a `HEAD` request gets.
-`Context::build_response()` picks between them from the recorded wire method,
-and the `#[send]` / `#[try_send]` macros call it. See
-[Wire behaviour](wire-behaviour.md).
+The serializer has full and header-only forms: `build()` / `build_into()` and `build_head()` / `build_head_into()`. `Context::build_response()` picks between them from the recorded wire method. No-argument `#[send]` / `#[try_send]` call `ctx.try_send_response(stream).await`, which uses the same HEAD decision and the stream's reusable buffer. See [Wire behaviour](wire-behaviour.md).
 
 These bytes are what the wire sees, so a change here is a change to the
 protocol: check the exact bytes a response produces, not only that a route
@@ -50,7 +45,3 @@ for read buffers and `HEADER_ENTRY_POOL` for header entries. A header entry
 keeps the buffers it owns when it is recycled, so the next request that needs
 a header reuses them instead of allocating a fresh name, a fresh value list
 and a fresh value.
-
-The old `STRING_POOL` is gone, and so are `take_recycled_string` /
-`return_recycled_string`; the string pool was replaced by the header-entry
-pool.

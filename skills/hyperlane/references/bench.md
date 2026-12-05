@@ -1,18 +1,19 @@
 # The hyperlane performance harness
 
-Source: `performance/` in the hyperlane workspace. Verified against the tree at
-`origin/master` (`04dee24`, workspace version `22.13.0`).
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+
+Source: `performance/` in the hyperlane workspace at the baseline above.
 
 **Name the binary.** The package publishes four binaries, so `cargo run -p
 hyperlane-performance` cannot pick one and fails with an ambiguity error. Every
 invocation needs `--bin hyperlane-performance`. The CI workflow
-(`.github/workflows/perf.yml`) was fixed for exactly this reason.
+(`.github/workflows/perf.yml`) invokes the binary by name.
 
 ## What it is, and what it is not
 
 The harness is **one publishable crate**, `hyperlane-performance`, and it is a
 **member of the root workspace** — `cargo metadata --no-deps --format-version 1`
-lists it among the twelve packages. It is not a separate workspace: there is no
+lists it among the 49 packages. It is not a separate workspace: there is no
 second `Cargo.lock`, and a root `cargo test --workspace` builds and tests it.
 
 The crate produces **four binaries** from one package:
@@ -24,16 +25,16 @@ The crate produces **four binaries** from one package:
 | `hyperlane-performance-loadgen` | a closed-loop client that speaks every protocol of the matrix |
 | `hyperlane-performance-control` | a minimal server with no framework, one read and one write per request |
 
-**The harness is Rust, not shell.** There is no `run-perf.sh`, no `summarize.py`
-and no `scripts/generate-certs.sh`: the orchestrator is the
-`hyperlane-performance` binary and the report renderer is Rust too. A reference
-that tells you to run `./run-perf.sh` describes a harness that no longer exists.
+**The harness is Rust, not shell.** The orchestrator is the
+`hyperlane-performance` binary and the report renderer is Rust too; use the
+commands below.
 
 The control speaks the same protocol as the row it references. A control that
 spoke HTTP/1.1 could not say what the machine allowed for HTTP/3, so the
-control would be an incomparable number in every row but one. The control has no
-dependency on the framework at all, which is what keeps it an independent
-reference.
+control would be an incomparable number in every row but one. The control
+binary's code does not use Hyperlane APIs, which keeps it an independent
+reference even though it shares the `hyperlane-performance` package with the
+other binaries.
 
 `hyperlane-performance-server` depends on the framework through the **path**
 `hyperlane = { workspace = true }`, so it measures the working tree, not a
@@ -67,9 +68,11 @@ cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- ce
 - `certificates <dir>` — generates the certificate material.
 
 The runner creates the Docker network `hyperlane-perf` when it does not exist
-(`ensure_network` inspects first, then creates). It removes the containers it
-started on exit but **not** the network, so clean that up yourself when the
-task ends.
+(`ensure_network` inspects first, then creates). Every invocation then calls
+`cleanup()`, which force-removes **all** containers matching `name=perf-`,
+including containers started by other runs. It does not remove the network.
+Ensure no unrelated container uses the `perf-` prefix, and remove the network
+yourself when the task ends.
 
 To measure a change against the committed state, build a second context from
 the merge-base. The runner copies the harness into that context itself, so the
@@ -138,9 +141,9 @@ well, so the generator caps its connection rate: without the cap the kernel
 runs out of ports and the run fails with `EADDRNOTAVAIL`, which reads as a
 server defect and is not one.
 
-Every protocol is driven by its own client library. `curl` cannot speak
-HTTP/2 without TLS, cannot speak HTTP/2 in cleartext, and cannot speak
-HTTP/3 at all, so the harness uses `h2`, `h3` and `quinn` directly.
+Every protocol is driven by its own client library. The harness uses `h2`,
+`h3`, and `quinn` directly for cleartext HTTP/2 and HTTP/3; it does not shell
+out to `curl`.
 
 ## The knobs
 
@@ -180,10 +183,9 @@ bottleneck; `docker stats` shows that directly.
 ## The verdict
 
 The report renderer computes the **median of the per-repeat paired
-differences**, not the difference of two medians. Two runs of the same binary
-were measured to differ by up to 65 percent, which is larger than any real
-difference the comparison is meant to detect, so a sequential comparison was
-tried and rejected.
+differences**, not the difference of two medians. Paired measurement keeps
+both arms in the same measurement window, while the control probe detects
+machine drift that would make the comparison inconclusive.
 
 | verdict | meaning |
 |---|---|
@@ -243,15 +245,12 @@ cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- re
 It uploads `performance/results` as an artifact. The job has a 90 minute
 timeout and a concurrency group that cancels an in-flight run of the same ref.
 
-**There is no pull-request trigger and no schedule.** A reference that says the
-workflow runs "on pull requests that touch `core/**`, `type/**` or
-`performance/**`, on a daily schedule, and on demand" describes an older
-workflow: the current one runs on push only, and it has no `workflow_dispatch`
-input.
+**There is no pull-request trigger and no schedule.** `perf.yml` runs on push
+to any branch and has no `workflow_dispatch` input.
 
 The main `rust.yml` workflow covers the harness with the ordinary workspace
 jobs — a format check, a test run and a clippy run over `--workspace`, which
-now includes `hyperlane-performance`. Those steps are what keep the harness
+includes `hyperlane-performance`. Those steps are what keep the harness
 compiling; they are not the same as the measurement.
 
 A pull request's numbers are not comparable with a dedicated machine's

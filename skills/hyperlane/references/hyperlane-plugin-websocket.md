@@ -1,53 +1,66 @@
----
-synced_from: docs-pages/src/hyperlane-plugin-websocket/README.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+# hyperlane-plugin-websocket
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
+Source: `plugin/websocket/`. The crate provides room-based WebSocket fan-out, slow-consumer lag recovery, and connection lifecycle hooks. It uses the workspace's `tokio-broadcast = 11.2.0`; the external `hyperlane-broadcast` repository is not a workspace member.
 
-<Share colorful />
+## Minimal route
 
-[GITHUB 地址](https://github.com/hyperlane-dev/hyperlane-plugin-websocket)
+```rust
+use hyperlane::*;
+use hyperlane_macros::*;
+use hyperlane_plugin_websocket::{BroadcastType, WebSocketConfig, WebSocketPlugin};
 
-<center>
+#[route("/ws/{room}")]
+struct WsRoute;
 
-[![](https://img.shields.io/crates/v/hyperlane-plugin-websocket.svg)](https://crates.io/crates/hyperlane-plugin-websocket)
-[![](https://img.shields.io/crates/d/hyperlane-plugin-websocket.svg)](https://img.shields.io/crates/d/hyperlane-plugin-websocket.svg)
-[![](https://docs.rs/hyperlane-plugin-websocket/badge.svg)](https://docs.rs/hyperlane-plugin-websocket)
-[![](https://github.com/hyperlane-dev/hyperlane-plugin-websocket/workflows/Rust/badge.svg)](https://github.com/hyperlane-dev/hyperlane-plugin-websocket/actions?query=workflow:Rust)
-[![](https://img.shields.io/crates/l/hyperlane-plugin-websocket.svg)](./LICENSE)
+impl ServerHook for WsRoute {
+    async fn new(_: &mut Stream, _: &mut Context) -> Self {
+        Self
+    }
 
-</center>
+    async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
+        if !ctx.get_request().is_ws_upgrade_type() {
+            return Status::Continue;
+        }
+        let Some(key) = ctx.get_request().try_get_header_back(SEC_WEBSOCKET_KEY) else {
+            return Status::Reject;
+        };
+        let accept: String = WebSocketFrame::generate_accept_key(key);
+        let head: Vec<u8> = ctx
+            .get_mut_response()
+            .set_version(HttpVersion::Http1_1)
+            .set_status_code(101)
+            .set_header(UPGRADE, WEBSOCKET)
+            .set_header(CONNECTION, UPGRADE)
+            .set_header(SEC_WEBSOCKET_ACCEPT, &accept)
+            .build();
+        if stream.try_send(head).await.is_err() {
+            return Status::Reject;
+        }
 
-[API 文档](https://docs.rs/hyperlane-plugin-websocket/latest/)
-
-> hyperlane 框架的 websocket 插件，提供强大的 websocket 通信功能，并与 hyperlane-broadcast 集成以实现高效的消息传播。
-
-## 安装
-
-使用以下命令添加此依赖：
-
-```shell
-cargo add hyperlane-plugin-websocket
+        let plugin: &'static WebSocketPlugin = WebSocketPlugin::init_default();
+        let room: String = ctx.get_route_param("room");
+        let config: WebSocketConfig<'_, &str> = WebSocketConfig::new(stream, ctx)
+            .set_broadcast_type(BroadcastType::PointToGroup(room.as_str()));
+        plugin.get_websocket().run(config).await;
+        Status::Continue
+    }
+}
 ```
 
-## 许可证
+`WebSocketConfig::new(&mut Stream, &mut Context)` borrows both values. `take_parts()` returns the borrows; `set_capacity`, `set_context`, `set_broadcast_type`, `set_connected_hook`, `set_request_hook`, `set_sended_hook`, and `set_closed_hook` configure the connection.
 
-本项目使用 MIT 协议，详情请参见 [LICENSE](https://ltpp.vip/zh/hyperlane-plugin-websocket/LICENSE.html) 文件。
+## Broadcast
 
-## 贡献
+```rust
+let plugin: &'static WebSocketPlugin = WebSocketPlugin::init_default();
+let sent = plugin.get_websocket().try_send(
+    BroadcastType::PointToGroup("room"),
+    b"hello".to_vec(),
+);
+```
 
-欢迎贡献代码！请提交 issue 或 pull request。
+`BroadcastType` variants are `PointToPoint(T, T)`, `PointToGroup(T)`, and `Unknown`. `BroadcastTypeTrait` has 70 implementations at this baseline, covering owned and reference forms of strings, `char`, `bool`, integer and float types, IP/socket address types, `NonZero*` integers, and `Infallible`.
 
-## 联系方式
-
-如有任何问题，请联系作者 [root@ltpp.vip](mailto:root@ltpp.vip)。
-
-<Bottom />
+The plugin is a route helper, not an attribute-registered middleware. Initialize it once (the example does so lazily), then explicitly run a configured `WebSocket`. See [plugins](plugins.md) and [api-plugins](api-plugins.md).

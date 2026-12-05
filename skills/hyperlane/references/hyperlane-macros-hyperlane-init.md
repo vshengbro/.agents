@@ -1,18 +1,5 @@
----
-synced_from: docs-pages/src/hyperlane-macros/hyperlane-init.md@0c74235
-sync_method: scripts/sync-references.sh
-sync_date: 2026-08-16
----
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-<!--
-This file is auto-synced from the upstream docs-pages repo.
-Manual edits will be overwritten on the next sync. To pin a custom version
-of this reference, add "# manual override:" to its mapping line and the
-script will leave it alone.
--->
-
-
-<Share colorful />
 
 > [!tip]
 >
@@ -31,11 +18,12 @@ use hyperlane_macros::*;
 #[hyperlane(server: Server)]
 #[hyperlane(server_config: ServerConfig)]
 #[tokio::main]
-async fn main() {
+async fn main() -> Result<(), Box<ServerError>> {
     server_config.set_nodelay(Some(false));
     server.server_config(server_config);
-    let server_control_hook: ServerControlHook = server.run().await.unwrap_or_default();
+    let server_control_hook: ServerControlHook = server.run().await?;
     server_control_hook.wait().await;
+    Ok(())
 }
 ```
 
@@ -44,11 +32,12 @@ async fn main() {
 ```rust
 #[hyperlane(server: Server, server_config: ServerConfig)]
 #[tokio::main]
-async fn main() {
+async fn main() -> Result<(), Box<ServerError>> {
     server_config.set_nodelay(Some(false));
     server.server_config(server_config);
-    let server_control_hook: ServerControlHook = server.run().await.unwrap_or_default();
+    let server_control_hook: ServerControlHook = server.run().await?;
     server_control_hook.wait().await;
+    Ok(())
 }
 ```
 
@@ -132,5 +121,3 @@ impl ServerHook for ContextDemo {
 > [!warning]
 >
 > `context!` 宏生成 unsafe 代码，调用者必须确保指针在转换时是有效的。通常在框架内部的异步回调中使用，普通路由处理中无需使用。
-
-<Bottom />

@@ -1,31 +1,26 @@
-# http-constant complete pub API
+# http-constant public API
 
-Source: `constant/src/` — the HTTP constant sets (BODY / COMMON / HEADER / METHOD / STATUS / VERSION / PATH / QUERY and more).
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-Crate name: `http-constant`. **Everything is a `pub use` re-export** — the constants themselves live in `constant/src/<name>.rs`, one constant array per file.
+Source: `constant/src/`. Crate name: `http-constant`. The crate root glob-re-exports the public items from its private constant modules; the `hyperlane` facade also re-exports those items through `hyperlane-core` / `http-type`.
 
-## Module list
+## Modules
 
-- `body/mod` — re-export
-- `common/mod` — re-export
-- `content_type_value/mod` — re-export
-- `file_extension/mod` — re-export
-- `header_key/mod` — re-export
-- `header_value/mod` — re-export
-- `http2/mod` — re-export
-- `http_status/mod` — re-export
-- `http_version/mod` — re-export
-- `method/mod` — re-export
-- `path/mod` — re-export
-- `protocol/mod` — re-export
-- `query/mod` — re-export
-- `session/mod` — re-export
+`body`, `common`, `content_type_value`, `file_extension`, `header_key`, `header_value`, `http2`, `http_status`, `http_version`, `method`, `path`, `protocol`, `query`, and `session`.
 
 ## Usage
 
+Use the constant names directly. There is no public `hyperlane::http_constant` module path, and names such as `HEADER_CONTENT_TYPE` / `STATUS_200` do not exist at this baseline.
+
 ```rust
-use hyperlane::http_constant::{
-    HEADER_CONTENT_TYPE, HEADER_HOST, METHOD_GET, METHOD_POST,
-    STATUS_200, STATUS_404, VERSION_HTTP_1_1,
-};
+use hyperlane::{CONTENT_TYPE, GET, HOST, HTTP_VERSION_1_1, POST, HttpStatus};
+
+let content_type: &str = CONTENT_TYPE;
+let host: &str = HOST;
+let get: &str = GET;
+let post: &str = POST;
+let version: &str = HTTP_VERSION_1_1;
+let ok_status: usize = HttpStatus::Ok.code();
 ```
+
+Status constants such as `OK` and `NOT_FOUND` are reason phrases (`&str`), not numeric status codes. Use `HttpStatus::<Variant>.code()` for numeric codes.

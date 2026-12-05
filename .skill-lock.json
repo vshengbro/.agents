@@ -1,5 +1,5 @@
 {
-  "version": 25,
+  "version": 30,
   "skills": {
     "agent-skills-source-sync": {
       "source": "local",
@@ -8,6 +8,14 @@
       "installedAt": "2026-08-15T01:08:07.343Z",
       "updatedAt": "2026-10-23T03:29:33.126Z",
       "skillFolderHash": "812166968e888a9b822cd6d93ec3698f27154ab1"
+    },
+    "agents-standards": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": "skills/agents-standards/SKILL.md",
+      "installedAt": "2026-12-04T00:45:48.590Z",
+      "updatedAt": "2026-12-04T01:13:28.561Z",
+      "skillFolderHash": "6ea2bc598293162186ee295a149090a0f77a1b9c"
     },
     "android-native-dev": {
       "source": "MiniMax-AI/skills",
@@ -56,16 +64,32 @@
       "sourceType": "local",
       "skillPath": "skills/euv/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-11-27T12:06:33.553Z",
-      "skillFolderHash": "ffe24292ef4d5ace6e033680d94c8efeb68e9541"
+      "updatedAt": "2026-12-05T09:37:33.138Z",
+      "skillFolderHash": "6392b50ff29fe2e85aba022c4b6663492610b9cd"
+    },
+    "euv-design-restoration": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": "skills/euv-design-restoration/SKILL.md",
+      "installedAt": "2026-12-04T14:47:03.307Z",
+      "updatedAt": "2026-12-04T22:31:55.613Z",
+      "skillFolderHash": "b477d87251bd98bfcd69a3be8514eaae7a68dff0"
     },
     "euv-ui-standards": {
       "source": "local",
       "sourceType": "local",
       "skillPath": "skills/euv-ui-standards/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-11-18T14:46:42.943Z",
-      "skillFolderHash": "0f0730c83284f8a46ad725b5868bb8c1e54f19b9"
+      "updatedAt": "2026-12-05T09:33:34.196Z",
+      "skillFolderHash": "1e1d111ffaf0e936c4386f194bedf8c2db2648b5"
+    },
+    "euv-verify-protocol": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": "skills/euv-verify-protocol/SKILL.md",
+      "installedAt": "2026-12-05T09:33:34.196Z",
+      "updatedAt": "2026-12-05T09:37:33.138Z",
+      "skillFolderHash": "e4dd09087a9da0f7f7a4736c43402c0faddba5b1"
     },
     "gh-pr-creation-workflow": {
       "source": "local",
@@ -104,24 +128,8 @@
       "sourceType": "local",
       "skillPath": "skills/hyperlane/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-11-27T02:25:56.210Z",
-      "skillFolderHash": "6c00c250b60f480b59f3338ab53915c4fb6f65a2"
-    },
-    "hyperlane-quick-start": {
-      "source": "local",
-      "sourceType": "local",
-      "skillPath": "skills/hyperlane-quick-start/SKILL.md",
-      "installedAt": "2026-11-27T02:25:56.210Z",
-      "updatedAt": "2026-11-27T14:16:20.666Z",
-      "skillFolderHash": "2c88e6e434c88bc073f8a924c295e99c8a2d00f2"
-    },
-    "hyperlane-upload": {
-      "source": "local",
-      "sourceType": "local",
-      "skillPath": "skills/hyperlane-upload/SKILL.md",
-      "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-10-23T03:29:33.126Z",
-      "skillFolderHash": "33fcd95c59b1caaf62c3b61cbe2c8219e0dca1f2"
+      "updatedAt": "2026-12-04T23:11:46.440Z",
+      "skillFolderHash": "1a728066c025c6681df04076def8a73e90b7c81b"
     },
     "engineering-code-review": {
       "source": "MiniMax-AI/mcode-stack",

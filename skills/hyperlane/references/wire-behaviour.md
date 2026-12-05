@@ -1,18 +1,10 @@
 # HTTP/1.x wire behaviour (RFC 9110 / 9112)
 
-Source: `type/src/response/impl.rs`, `type/src/chunked/`, `type/src/stream/`,
-`core/src/protocol/`, `request/src/request/parser/` at `origin/master`
-(`04dee24`, workspace version `22.13.0`).
+> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-This page records the wire behaviour that the `22.6.0` release aligned with
-RFC 9110 and RFC 9112. Everything here was read in the source at that ref;
-the named test is the one that locks the behaviour. `22.7.0` and `22.8.0`
-changed no wire contract, `22.8.1` changed no source file at all, and `22.8.2`
-added only the opt-in `plugin/negotiate` middlewares. The `22.10.0` plugin
-expansion (`267dac7`) added 17 further opt-in plugins, and `02a26b8` reworked
-the HTTP/2 and HTTP/3 read paths into stream pools — neither changed the wire
-contract recorded here; all five source paths above still exist at
-`04dee24`.
+Source: `type/src/response/impl.rs`, `type/src/chunked/`, `type/src/stream/`, `core/src/protocol/`, and `request/src/request/parser/` at the baseline above.
+
+The named tests below lock the current behavior.
 
 ## Bodyless statuses
 
@@ -50,25 +42,13 @@ serializer. It never writes the body.
 It first **removes** the framing headers (`Content-Length` and
 `Transfer-Encoding`), then re-declares a `Content-Length` only when the body
 is nonempty, is not `text/event-stream`, and carries no known
-`Content-Encoding`. The length of a body that was never compressed cannot be
-announced, so an empty body, an event stream and a compressed body all end up
-without a length.
-
-Verified on a real socket at `origin/master` (`22.6.0`), with the handler
-rewriting the request method to `GET` so that only the *wire* method could
-decide:
-
-| request | response head |
-|---|---|
-| `HEAD`, no body set | `HTTP/1.1 200 OK` + `connection` + `content-type` — no `content-length` |
-| `HEAD`, body `"head-body"` set | `HTTP/1.1 200 OK` + **`content-length: 9`** + `connection` + `content-type` — no body bytes |
-| `HEAD`, body `"head-body"` + `content-encoding: gzip` | `HTTP/1.1 200 OK` + `connection` + `content-encoding: gzip` + `content-type` — no `content-length`, no body |
+`Content-Encoding`. The unencoded representation length can be announced, so an empty body, an event stream and a compressed body all end up without a length.
 
 `Context::build_response()` (`core/src/context/impl.rs`) chooses the
 serializer. It reads the recorded wire method first:
 
 - `Context` carries `original_head: Option<bool>`, set by
-  `Server::request_hook` (`core/src/server/impl.rs`) to
+  `CompiledPipeline::run_request` (`core/src/protocol/inline/impl.rs`) to
   `request.get_method().is_head()` **before** the request middleware runs.
 - `build_response()` uses `try_get_original_head()` when it is set, and falls
   back to `self.get_request().get_method().is_head()` otherwise — that is the
@@ -77,10 +57,7 @@ serializer. It reads the recorded wire method first:
 So a middleware that rewrites the method to `GET` does not make a HEAD request
 answer with a body.
 
-The macros use it: `macros/src/send/fn.rs` expands the argument-less form of
-`#[send]` / `#[try_send]` to `stream.send(ctx.build_response()).await` and
-`stream.try_send(ctx.build_response()).await`. An attribute **with** an
-argument expands to the expression itself and is sent verbatim.
+The no-argument macros call `ctx.try_send_response(stream).await`. `#[try_send]` discards the `Result`; `#[send]` unwraps it and panics on the first send failure. An attribute **with** an argument sends the expression verbatim.
 
 The unit tests are in `type/tests/response/fn.rs`
 (`response_build_head_preserves_encoding_without_generating_a_length`,
@@ -95,7 +72,7 @@ The unit tests are in `type/tests/response/fn.rs`
 
 `core/tests/protocol/limits/` covers the same behaviour over HTTP/2 and
 HTTP/3 (`http2_head_response_carries_headers_without_a_body`,
-`h3_head_and_no_body_statuses_carry_no_body`).
+`http3_head_and_no_body_statuses_carry_no_body`).
 
 ## Chunked request bodies
 
@@ -177,23 +154,19 @@ The body limit applies to the **decoded** size. Locked by
 with `max_body_size` 6 the body `abcdef` is accepted, with 5 it is refused
 with `413 Payload Too Large`.
 
-Verified on a real socket at `origin/master` (`22.6.0`). A handler that
-reports the request body length and the framing headers it can see received
-`len=4 cl=4 te=false trailer=false` for a chunked request whose wire body was
-`4\r\nabcd\r\n0\r\nX-C: v\r\n\r\n` — the decoded length is 4, the
-`Content-Length` header is 4, and neither `Transfer-Encoding` nor `Trailer`
-nor the trailer field is visible to the handler.
+A malformed chunk is `400` (`INVALID_CHUNK`), and metadata over its bound is `431` (`CHUNK_METADATA_TOO_LARGE`).
 
-The same probe confirmed the refusal statuses:
+### Body-size limits are layered
 
-| request | response |
-|---|---|
-| `Transfer-Encoding: gzip, chunked` | `501 Not Implemented`, `content-length: 0`, `connection: close` |
-| `Transfer-Encoding: identity` | `400 Bad Request`, `content-length: 0`, `connection: close` |
-| `Transfer-Encoding: chunked` + `Content-Length: 4` | `400 Bad Request`, `content-length: 0`, `connection: close` |
+| layer | default | source |
+|---|---:|---|
+| codec decode cap | 64 MiB | `compress/src/compress/const.rs::MAX_DECOMPRESSED_BYTES` |
+| compression plugin decoded-request cap | 16 MiB | `plugin/compression/src/const.rs::DEFAULT_MAX_DECOMPRESSED_BYTES` |
+| core request body cap | 2 MiB | `constant/src/common/const.rs::DEFAULT_MAX_BODY_SIZE` |
+| core `high_security` body cap | 1 MiB | `DEFAULT_HIGH_SECURITY_MAX_BODY_SIZE` |
+| core `low_security` body cap | `usize::MAX` | `DEFAULT_LOW_SECURITY_MAX_BODY_SIZE` |
 
-A malformed chunk is `400` (`INVALID_CHUNK`), and metadata over its bound is
-`431` (`CHUNK_METADATA_TOO_LARGE`).
+The compression plugin checks its cap after fully decoding the request. Do not describe 64 MiB as the plugin or server-wide request limit.
 
 ## Expect: 100-continue
 
@@ -211,17 +184,12 @@ for the multiplexed protocols.
 
 The interim response is sent only when it applies:
 
-- the request must be **HTTP/1.1** (`expects_http_continue` checks
-  `request.get_version().is_http1_1()`);
+- for HTTP/1.x, `expects_http_continue` requires **HTTP/1.1**; HTTP/2 and HTTP/3 use separate framer paths;
 - for a **fixed-length** body the body must not already have arrived — for
   HTTP/1.x the server compares the declared length against the bytes already
   in the read buffer, and for HTTP/2 the stream must not already be ended. A
   chunked request has no declared length to compare, so it always gets the
   interim response when the expectation applies.
-
-Verified on a real socket at `origin/master` (`22.6.0`): a request that
-declares `Expect: 100-continue` and holds its body back receives exactly
-`HTTP/1.1 100 Continue\r\n\r\n` before the body is sent.
 
 Locked by `type/tests/stream/fn.rs::http1_expect_omits_interim_when_continue_does_not_apply`
 — the four cases produce **zero** bytes back to the client:
@@ -243,7 +211,7 @@ an interim response.
 
 ## The default request error response
 
-`core/src/protocol/response/fn.rs` holds the two new helpers:
+`core/src/protocol/response/fn.rs` holds the request-error helpers:
 
 - `h1_error_response_version(stream, error)` — picks `HTTP/1.0` or `HTTP/1.1`
   from the request line the parser saw. It returns `None` when the line buffer
@@ -260,21 +228,9 @@ The reply body is empty and carries `Content-Length: 0`. The disconnect
 errors (`ClientDisconnected`, `ClientClosedConnection`,
 `ServerClosedConnection`) are never answered — there is nobody left to answer.
 
-`core/src/server/impl.rs` calls it from both failure paths: the first request
-on a connection (`handle_connection`) and the next request on a keep-alive
-connection (`handle_http_requests`).
+`core/src/server/impl.rs::handle_connection` calls it for parse failures both on the first request and on later keep-alive requests.
 
-Verified on a real socket at `origin/master` (`22.6.0`): a request with a
-duplicate `Content-Length` and **no** request-error hook received
-`HTTP/1.1 400 Bad Request` with `content-length: 0` and `connection: close`;
-with a hook registered, the hook's own body (`handled`) was sent instead and
-the default reply was not.
-
-**A request for a route that does not exist is a different case and gets no
-reply at all.** The route matcher simply finds no hook, the pipeline finishes
-and nothing is written — not a `404`, and not the request-error hook.
-Verified on a real socket at `origin/master` (`22.6.0`): `GET /missing`
-returned zero bytes, both with and without a registered request-error hook.
+**A request for a route that does not exist is not a parse error.** No route hook runs and request-error hooks are not invoked. Response middleware still runs: with no writing middleware the result is zero bytes, but a registered sender may write the default `200` response.
 
 Locked by `core/tests/protocol/limits/assert.rs`:
 
@@ -289,27 +245,27 @@ Locked by `core/tests/protocol/limits/assert.rs`:
 
 ## The client side
 
-`request/src/request/parser/` gained a framing layer:
+`request/src/request/parser/` has a framing layer:
 
 | file | what it holds |
 |---|---|
 | `request/src/request/parser/enum.rs` | `ResponseFraming` — `Fixed(usize)`, `Chunked`, `Close` |
-| `request/src/request/parser/type.rs` | `FinalResponseHead`, `ResponseHeadFields` |
+| `request/src/request/parser/type.rs` | `ResponseHeadFields` |
 | `request/src/request/parser/fn.rs` | the framing helpers |
 
-`parse_response_headers(headers_bytes, is_head)` now returns the framing and
-the redirect target, or `None` for an **interim** response (status < 200).
-`find_final_response_head(bytes, search_start, is_head)` skips the interim
-heads, drains them out of the buffer and returns the offset of the final head
-with its framing.
+`parse_response_headers(headers_bytes, is_head)` returns the framing and
+the redirect target, or `None` for an interim `1xx` response other than `101`.
+`find_parsed_final_head(bytes, search_start, is_head, interim_count)` discards preceding
+`1xx` heads, updates `interim_count`, and returns
+`Result<Option<ParsedFinalHead>, RequestError>`; `None` means more bytes are needed.
 
 The rules:
 
 - a status below `100` or above `599`, a status line that is not
   `HTTP/x.y <code>`, or a malformed status line is
   `RequestError::Request(INVALID_RESPONSE_FRAMING)`;
-- `101 Switching Protocols`, `204 No Content` and `304 Not Modified` end the
-  body at the headers;
+- `101 Switching Protocols`, `204 No Content`, `205 Reset Content` and
+  `304 Not Modified` end the body at the headers;
 - a **HEAD** response ends at the headers regardless of the framing fields it
   carries — the length it announces is representation metadata (RFC 9112
   §6.3);
@@ -317,7 +273,7 @@ The rules:
 - no `Content-Length` and no chunked coding means the body ends at EOF
   (`ResponseFraming::Close`).
 
-`get_content_length` now returns `Option<usize>` — it distinguishes an absent
+`get_content_length` returns `Result<Option<usize>, RequestError>` — it distinguishes an absent
 `Content-Length` from a declared zero.
 
 The client accepts the bad whitespace RFC 9112 §7.1.1 permits before a chunk
@@ -358,12 +314,9 @@ case-sensitively with weak comparison, and returns `false` for a missing field,
 an empty list, an invalid tag or any malformed suffix — a matching predicate
 only, so it sends nothing and does not implement `If-Match`.
 
-## What did not change
+## Related contracts
 
-- The route registration, the hook order and the plugin surfaces are
-  untouched by this release.
-- The hot-path ownership work (the stack hash secret, the pooled buffers, the
-  borrowed reason phrase) is unchanged; see
-  [Request path ownership](request-path-ownership.md).
+- Route registration and hook ordering are separate from wire serialization; see [plugins](plugins.md) and [process](process.md).
+- The hot-path ownership work (the stack hash secret, the pooled buffers, the borrowed reason phrase) is described in [Request path ownership](request-path-ownership.md).
 - The `Expect` handling does not change the request body, the limit or the
   parser: an interim response only releases a client that was waiting.
