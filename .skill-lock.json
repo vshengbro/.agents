@@ -64,8 +64,8 @@
       "sourceType": "local",
       "skillPath": "skills/euv/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-05T09:37:33.138Z",
-      "skillFolderHash": "6392b50ff29fe2e85aba022c4b6663492610b9cd"
+      "updatedAt": "2026-12-05T16:06:16.330Z",
+      "skillFolderHash": "704211b752568592d7bac7431b94129e1a38da80"
     },
     "euv-design-restoration": {
       "source": "local",
@@ -88,8 +88,8 @@
       "sourceType": "local",
       "skillPath": "skills/euv-verify-protocol/SKILL.md",
       "installedAt": "2026-12-05T09:33:34.196Z",
-      "updatedAt": "2026-12-05T09:37:33.138Z",
-      "skillFolderHash": "e4dd09087a9da0f7f7a4736c43402c0faddba5b1"
+      "updatedAt": "2026-12-05T16:06:16.330Z",
+      "skillFolderHash": "b224e0593c43508520603defd2ab284277d150f2"
     },
     "gh-pr-creation-workflow": {
       "source": "local",
