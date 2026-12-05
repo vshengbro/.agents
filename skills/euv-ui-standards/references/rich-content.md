@@ -1,34 +1,40 @@
-# euv-ui 0.53.0 rich content and public component index
+# euv-ui 0.57.0 rich content and public component index
 
-> Baseline: euv **0.53.0** / `e53efbb2652b2c88865327645b8037aafa9ebbbb`.
+> Baseline: euv **0.57.0** / `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663`.
 > Every name below is publicly re-exported by `euv_ui`; verify signatures in the cited module before changing call sites.
+> Snippets are source-checked against this SHA but were not compiled during this documentation sync.
 
 ## 1. Rendering and style boundary
 
-`euv-ui` composes a retained native scene graph. Styles are typed `Style` values resolved from `ThemeTokens`; there is no CSS class registry, stylesheet injection, DOM template layer, browser `class!` macro, or 103-token CSS-variable file set in this source baseline. The token bundle is exactly 23 `ThemePalette` color fields plus 16 `ThemeGeometry` fields, shared by 17 schemes and two modes.
+`euv-ui` composes a retained native scene graph. Styles are typed `Style` values resolved from `ThemeTokens`; there is no CSS class registry, stylesheet injection, DOM template layer, or browser `class!` macro in `euv-ui`. The token bundle is exactly 23 `ThemePalette` color fields plus 16 `ThemeGeometry` fields, shared by 17 schemes and two modes.
 
 - Layout display modes are `Display::{Flex, Block, Grid, None}`. There are no `inline-flex` / `inline-block` display variants or browser box-decoration rules in `core/src/style/layout_prop/enum.rs`.
 - Use typed text properties (`TextAlign`, font size/weight, line height, wrapping) and component-owned layout for wrapping labels and badges. Do not port browser-only inline-box fixes into Rust styles.
 - Overlay layers use the nine public `Z_INDEX_*` constants in `ui/src/theme/token/const.rs`: 1, 100, 140, 150, 200, 201, 1000, 1100, 1200. There is no class-registry z-index test; exercise `EuvOverlayStack` and scene tests instead.
 - Safe area is runtime `SafeAreaInsets` from `use_window()` or `Context::get_safe_area()`, not a CSS environment-variable contract.
 
-Evidence: `ui/src/lib.rs:1-22`, `ui/src/theme/token/struct.rs:5-156`, `core/src/style/layout_prop/enum.rs:1-13`, `ui/src/theme/token/const.rs:39-64`.
+Evidence: `ui/src/lib.rs`, `ui/src/theme/token/struct.rs`, `core/src/style/layout_prop/enum.rs`, `ui/src/theme/token/const.rs`.
 
-## 2. Twenty public component modules
+## 2. Twenty-seven public component modules
 
-`ui/src/component/mod.rs` publicly re-exports these 20 modules. The module name is a lookup path, not necessarily a namespace visible to consumers.
+`ui/src/component/mod.rs` publicly re-exports these 27 modules. The module name is a lookup path, not necessarily a namespace visible to consumers; slash suffixes abbreviate shared prefixes (for example `EuvKanbanBoard`/`Column`/`Card`).
 
 | Module | Public entry points / models |
 |---|---|
+| `ai_dev` | `EuvChatMessage`, `EuvChatThread`, `EuvChatComposer`, `ChatMessageData`, `ChatToolCall`, `ChatAttachment`, `EuvDiffViewer`, `DiffLine`, `DiffHunk`, `DiffSummary`, `EuvJsonTree`, `EuvLogViewer`, `EuvRichTextToolbar`, diff/log/JSON helpers |
 | `button` | `EuvButton`, `EuvButtonVariant`, `EuvButtonSize` |
 | `card` | `EuvCard`, `EuvHeader`, `EuvStatCard` |
-| `chart` | `EuvEChart`, `EuvChartOption`, `EuvChartSeries`, `EuvChartState`, `EuvChartRenderResult`, hit/legend/slider results, coordinate/series models and enums; rendering and formatting helpers |
+| `chart` | `EuvEChart`, `EuvChartOption`, `EuvChartSeries`, `EuvChartSeriesData`, `EuvChartState`, `EuvChartRenderResult`, hit/legend/slider results, coordinate/series models and enums; rendering and formatting helpers |
 | `data_display` | `EuvTag`, `EuvAvatar`, `EuvIcon`, `EuvIconName`, `EuvKbd`, `EuvTypography`, `EuvTypographyVariant`, `EuvEmpty`, `EuvSkeleton`, `EuvSpinner`, `EuvTimelineItem`, `EuvTimeline`, `EuvList`, `EuvTreeNode`, `EuvTree` |
+| `data_kit` | `EuvDataGrid`, `EuvDataGridColumn`, `EuvDataGridSort`, `EuvDataGridSortDir`, `EuvKanbanBoard`/`Column`/`Card`, `EuvDescriptions`, `EuvResult`, `EuvEmptyState`, `EuvTour`, `EuvNotificationCenter`, `EuvPropertyInspector`/`Group`/`Field` |
 | `display` | `EuvBadge`, `EuvAlert`, `EuvProgress`, `EuvTone`, `EuvVirtualList`, `EuvVirtualListHandle`, `EuvTable` |
 | `doc_kit` | `EuvDocTocItem`, `EuvDocToc`, `EuvDocPagerLink`, `EuvDocPager`, `EuvDocSectionGroup`, `EuvDocSectionNav`, `EuvDocMetaBar` |
 | `form` | `EuvInput`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented` |
 | `form_extra` | `EuvLabel`, `EuvForm`, `EuvTextarea`, `EuvNumberInput`, `EuvRadioGroup`, `EuvSlider`, `EuvSelect`, `EuvRating`, `EuvColorPicker`, `EuvTimePicker`, `EuvTagInput` |
-| `layout` | `EuvAppShell`, `EuvShellLayoutMode`, `EuvDivider`, `EuvPage`, `EuvActionRow`, `EuvStatGrid` |
+| `forms_kit` | `EuvAutocomplete`, `EuvSearchBar`, `EuvMentionInput`/`Candidate`, `EuvDateRangePicker`/`DateRange`/`CalendarDate`, `EuvRangeSlider`, `EuvFileUpload`/`UploadFileItem`, `EuvMultiSelect`, `EuvRichSelect`/`Option`, `EuvCascader`/`Option`, `EuvTransfer`/`Item`, `EuvFormValidator`/`FormField`/`ValidationRule`/`ValidationState` |
+| `fullscreen_btn` | `EuvFullscreenButton`, `EuvFullscreenButtonMode`, icon/surface/style/corner helpers and label constants |
+| `layout` | `EuvAppShell`, `EuvShellLayoutMode`, `EuvDivider`, `EuvPage`, `EuvActionRow`, `EuvStatGrid`, public shell layout constants |
+| `layout_kit` | `EuvPageScaffold`, `EuvSection`, `EuvSettingRow`, `EuvGameViewportFrame`, `EuvStack`, `EuvResponsiveGrid`, `EuvMasonry`, `EuvSplitPane`, `EuvToolbar`, `EuvActionBar`, `EuvBackToTop`, `EuvAnchorNav`, `EuvAffix`, `EuvWatermark` |
 | `markdown` | `EuvMarkdown`, `EuvCodeBlock`, `CodeThemePalette`, `CodeLang`, `CodeTokenKind`, `EuvCodeBlockSizeMode`, Markdown AST/block/inline models and parser helpers |
 | `media` | `EuvImage`, `EuvSvgView`, `EuvGifPlayer`, `EuvLivePhoto`, `EuvVideoPlayer`, `EuvAudioPlayer`, `EuvPdfViewer`, `EuvHtmlView`, `HtmlLinkCallback` |
 | `mermaid` | `EuvMermaid`, `MermaidDiagram` and its 11 diagram payload families, parser/measure/draw helpers |
@@ -36,12 +42,14 @@ Evidence: `ui/src/lib.rs:1-22`, `ui/src/theme/token/struct.rs:5-156`, `core/src/
 | `navigation` | `EuvNavItem`, `EuvSidebarNav`, `EuvTabs`, `EuvBottomNav` |
 | `overlay` | `EuvModal`, `EuvToast` |
 | `overlay_extra` | `EuvDrawer`, `EuvSheet`, `EuvPopover`, `EuvTooltip`, `EuvDropdown`, `EuvNotification`, `EuvLoading`, `EuvWebViewSheet`, `EuvExternalLink`, `EuvExternalOpenCallback` |
-| `shadcn_complete` | `EuvChart`, `EuvChartKind`, `EuvCombobox`, `EuvDataTable`, `EuvDatePicker`, `EuvInputGroup`, `EuvItem`, `EuvNativeSelect`, `EuvNavigationMenu`, `EuvResizable`, `EuvSeparator`, `EuvSonner`, `EuvDirection`, `EuvTextDirection`, `EuvTraceSpan`, `EuvTrace`, `EuvAttachment`, `EuvBubble`, `EuvMarker`, `EuvQuestionnaire`, `EuvContextMenu` |
+| `scene_studio` | `EuvSceneStudio`, `EuvFluidViewport`, `EuvFluidSolverKind`, `EuvRaytraceViewport`, `EuvRaytracePreset`, target-dimension/preset/scene helpers |
+| `shadcn_complete` | `EuvChart`, `EuvChartPoint`, `EuvChartKind`, `EuvCombobox`, `EuvDataTable`, `EuvDatePicker`, `EuvInputGroup`, `EuvItem`, `EuvNativeSelect`, `EuvNavigationMenu`, `EuvResizable`, `EuvSeparator`, `EuvSonner`, `EuvDirection`, `EuvTextDirection`, `EuvTraceSpan`, `EuvTrace`, `EuvAttachment`, `EuvBubble`, `EuvMarker`, `EuvQuestionnaire`, `EuvContextMenu` |
 | `shadcn_extra` | `EuvAlertDialog`, `EuvCollapsible`, `EuvToggleGroup`, `EuvInputOtp`, `EuvCommand`, `EuvHoverCard`, `EuvCalendar`, `EuvAspectRatio`, `EuvMenubar`, `EuvCarousel` |
+| `streaming_md` | `EuvStreamingMarkdown`, `StreamingMarkdownParser`, `StreamingMdBlock`/`Inline`/`ParseDelta`, `CitationSource`, `HealedMarkdownTail`, math parser/layout/paint helpers, `EuvMathCanvas` |
 | `surface` | `EuvPageContainer`, `EuvPanel`, `EuvSpace`, `EuvGrid`, `EuvScrollArea`, `EuvSplitter`, `EuvNavbar`, `EuvFooter`, `EuvButtonGroup`, `EuvToggle` |
 | `viewport3d` | `EuvViewport3D`, camera/node/material/scene/live-link models, painter/key/node/material/live-link callbacks, projection/grid/readout helpers |
 
-Evidence: `ui/src/component/mod.rs:1-26` and each module's `mod.rs` / `pub use`.
+Evidence: `ui/src/component/mod.rs` and each module's `mod.rs` / `pub use`.
 
 ## 3. Markdown, code, and Mermaid
 
@@ -72,9 +80,18 @@ let page: NodeId = view! {
 };
 ```
 
-The example above was compile-checked against this baseline. Runtime Markdown/Mermaid rendering still requires a scene or device test.
+The example above is source-checked but unverified (not compiled during this sync). Runtime Markdown/Mermaid rendering still requires a scene or device test.
 
-Evidence: `ui/src/component/markdown/struct.rs:131-544`, `ui/src/component/markdown/enum.rs:5-262`, `ui/src/component/markdown/fn.rs:2563,3318`, `ui/src/component/mermaid/struct.rs:401-419`, `ui/src/component/mermaid/enum.rs:171-196`, `ui/src/component/mermaid/fn.rs:42,91,203`.
+Evidence: `ui/src/component/markdown/struct.rs`, `ui/src/component/markdown/enum.rs`, `ui/src/component/markdown/fn.rs`, `ui/src/component/mermaid/model/struct.rs`, `ui/src/component/mermaid/model/enum.rs`, `ui/src/component/mermaid/parser/fn.rs`, `ui/src/component/mermaid/widget/fn.rs`.
+
+### Streaming Markdown and AI/dev surfaces
+
+- `EuvStreamingMarkdown` binds `content: Signal<String>`, `is_streaming: Signal<bool>`, and `tokens`; optional fields cover citations, max height, thinking elapsed time, link/citation/copy callbacks. It keeps committed blocks stable while healing and patching only the active tail.
+- `StreamingMarkdownParser::push_chunk(...)` returns `StreamingParseDelta`; `heal_streaming_markdown(tail)` returns `HealedMarkdownTail`. Public math helpers include `parse_latex_math`, `measure_math_node`, `layout_math_boxes`, and `paint_math_node`.
+- `EuvChatThread` binds `messages: Signal<Vec<ChatMessageData>>`; `EuvChatComposer` binds draft/streaming signals and Send/Stop/Attach callbacks. `EuvChatMessage` embeds `EuvStreamingMarkdown` for assistant output.
+- `EuvDiffViewer`, `EuvJsonTree`, `EuvLogViewer`, and `EuvRichTextToolbar` cover word/line diffs, JSON inspection, virtualized logs, and Markdown formatting actions.
+
+Evidence: `ui/src/component/streaming_md/widget/struct.rs`, `ui/src/component/streaming_md/parser/struct.rs`, `ui/src/component/streaming_md/healer/fn.rs`, `ui/src/component/streaming_md/math_layout/fn.rs`, `ui/src/component/ai_dev/*/struct.rs`.
 
 ## 4. Charts
 
@@ -102,9 +119,9 @@ let chart: NodeId = view! {
 };
 ```
 
-The example above was compile-checked. Interactive ECharts behavior is covered by `ui/tests/chart`; do not infer hit-testing or viewport behavior from compilation alone.
+The example above is source-checked but unverified (not compiled during this sync). Interactive ECharts behavior is covered by `ui/tests/chart` and `ui/tests/chart_layout`; do not infer hit-testing or viewport behavior from compilation alone.
 
-Evidence: `ui/src/component/chart/widget/struct.rs:3-45`, `ui/src/component/chart/model/struct.rs:1203-1270`, `ui/src/component/chart/model/enum.rs:245-321`, `ui/src/component/chart/engine/fn.rs:17-45`, `ui/src/component/shadcn_complete/enum.rs:1-11`.
+Evidence: `ui/src/component/chart/widget/struct.rs`, `ui/src/component/chart/model/struct.rs`, `ui/src/component/chart/model/enum.rs`, `ui/src/component/chart/engine/fn.rs`, `ui/src/component/chart/scale/fn.rs`, `ui/src/component/shadcn_complete/enum.rs`.
 
 ## 5. Media and documents
 
@@ -121,7 +138,7 @@ Evidence: `ui/src/component/chart/widget/struct.rs:3-45`, `ui/src/component/char
 
 `resolve_svg_physical_dimensions(bounds, scale_factor)` is public; keep the physical scale factor when sizing SVG output. Media controls own playback state; the page supplies reactive decoded asset/document state and theme tokens.
 
-Evidence: `ui/src/component/media/struct.rs:3-113`, `ui/src/component/media/impl.rs:16,158,319,489,794,1046,1288,1575`, `ui/src/component/media/fn.rs:115`.
+Evidence: `ui/src/component/media/struct.rs`, `ui/src/component/media/impl.rs`, `ui/src/component/media/fn.rs`.
 
 ## 6. Viewport3D
 
@@ -129,15 +146,16 @@ Evidence: `ui/src/component/media/struct.rs:3-113`, `ui/src/component/media/impl
 
 - Modes: `EuvViewport3DMode::{Game, Studio}`.
 - Navigation: `EuvViewport3DNavigationMode::{Orbit, Pan, Fly}`.
-- Inspector tabs: `Scene`, `Materials`, `Camera`, `LiveLink`.
+- Inspector tabs: `Scene`, `Animation`, `Materials`, `Camera`, `LiveLink`.
 - Live-link status: `Disconnected`, `Connecting`, `Connected`, `Syncing`, `Error`.
-- `EuvViewport3DCameraState` supports orbit/pan/zoom/key navigation, camera presets, `to_camera3d`, `from_imported_scene`, and `from_world`.
+- `EuvViewport3DCameraState` supports orbit/pan/zoom/key navigation, camera presets, and `to_camera3d`.
+- `EuvViewport3DSceneSummary::from_imported_scene(&ImportedScene3D)` and `from_world(&World3D)` build Studio inspector summaries.
 - A custom painter replaces the built-in grid / `Renderer3D` pass; a supplied `World3D` and optional quality signal select the direct 3D rendering path.
 
-Mount through the full props surface in `viewport3d/struct.rs`; required reactive fields include `camera`, `fullscreen`, `inspector_open`, `active_tab`, `selected_node`, and `selected_material`, in addition to `title`, `mode`, `show_inspector`, and `tokens`.
+`EuvViewport3D::new(tokens)` initializes Game-mode defaults. The minimal component surface is `title`, `camera`, `fullscreen`, and `tokens`; `mode`, `debug_view`, inspector state, scene summary, world, quality, painter, and callbacks are configurable props. Do not treat builder-initialized signals as externally required fields.
 
-Evidence: `ui/src/component/viewport3d/struct.rs:5-283`, `ui/src/component/viewport3d/enum.rs:1-51`, `ui/src/component/viewport3d/impl.rs:416-590`.
+Evidence: `ui/src/component/viewport3d/struct.rs`, `ui/src/component/viewport3d/enum.rs`, `ui/src/component/viewport3d/impl.rs`, `ui/src/component/viewport3d/fn.rs`, `ui/src/component/viewport3d/type.rs`.
 
 ## 7. Validation status
 
-Public exports, prop names, enum variants, and helper signatures were checked against the pinned source. `cargo check -p euv-ui -p euv-example`, seven `theme::` tests, and 21 `chrome_policy::` tests passed. The Markdown/Mermaid and small-chart snippets were compile-checked. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior was exercised.
+Public exports, prop names, enum variants, and helper signatures were checked against the pinned `0.57.0` source. Relevant suites include `ui/tests/{chart,chart_layout,theme,components,fullscreen_btn,forms_kit,layout_data_kit,markdown_fixes,mermaid_layout,scene_studio,streaming_md,viewport3d,webview_sheet}`. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior was exercised by this documentation sync; run the cited tests and protocol suites for runtime evidence.

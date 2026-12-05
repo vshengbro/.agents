@@ -224,7 +224,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 > [!tip]
 >
-> 可以使用 `#[closed]` 属性宏处理已关闭的流，为已完成的连接提供清理逻辑。
+> `#[closed]` 在函数体开头注入 `stream.set_closed(true)`，不会检测已关闭连接，也不是关闭事件回调。注入后的发送会失败；需要显式关闭 transport 时调用 `stream.shutdown().await`。
 
 ```rust
 use hyperlane::*;

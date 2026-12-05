@@ -281,9 +281,9 @@ extension delimiter: `parse_chunk_size` trims the trailing whitespace of the
 size bytes when an extension delimiter is present. The bad whitespace is still
 refused when there is no extension, because RFC 9112 does not permit it there.
 
-`HttpRequest::send` / `send_async` accept **HEAD** as well as GET and POST
-(`send_bodyless_request_sync` / `send_bodyless_request_async` in
-`request/src/request/http_request/impl.rs`). A HEAD response is not decoded,
+`HttpRequest::send` / `send_async` accept **HEAD** as well as GET and POST;
+they dispatch to the crate-private `send_sync` / `send_async_impl` helpers in
+`request/src/request/http_request/impl.rs`. A HEAD response is not decoded,
 even when the client is configured to decode.
 
 ## Request parsing refuses what it cannot frame

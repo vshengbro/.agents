@@ -1,6 +1,6 @@
 # Layout and style
 
-Source: `core/src/layout/`, `core/src/style/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
+Source: `core/src/layout/`, `core/src/style/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
 Verification: names/signatures checked against this source tree; runtime behavior requires target/device verification.
 
 

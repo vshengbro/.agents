@@ -1,6 +1,6 @@
 # euv pitfalls (symptom → cause)
 
-Source baseline: `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
+Source baseline: `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
 Names/paths checked against this source tree; runtime behavior requires target/device verification.
 
 ## Compile errors and current API
@@ -19,14 +19,14 @@ Names/paths checked against this source tree; runtime behavior requires target/d
 | `use euv::*` does not bring in `EuvButton` | `euv-ui` is a separate crate and is **not** re-exported by the root; `cargo add euv-ui` + `use euv_ui::*` |
 | unknown theme feature | Choose one of the 17 `theme-*` features or the empty `default`; features select the compile-time default scheme |
 | `EuvCodeBlock` not found | Import it from the `euv_ui` root; its source module is `ui/src/component/markdown/` |
-| chart/3D component missing from the source module list | `ui/src/component/` has 20 child source modules, including `chart`, `markdown`, `mermaid`, `doc_kit`, and `viewport3d` |
+| chart/3D component missing from the source module list | `ui/src/component/` has 27 child source modules, including `chart`, `markdown`, `mermaid`, `doc_kit`, `viewport3d`, and the seven newer kits |
 
 ## Reactivity
 
 | Symptom | Cause / fix |
 |---|---|
 | effect re-runs forever | a tracking `get()` inside the effect writes the signal it reads; use `get_untracked()` in handlers and `batch()` for grouped writes |
-| state leaks across routes | the signal was created outside the scope owning the route's nodes; pair `Scope::run` with `scene.mutate(|tree| tree.attach_scope(node, scope))` so unmount disposes it |
+| state leaks across routes | the signal was created outside the scope owning the route's nodes; pair `Scope::run` with `scene.with_write(|tree| tree.attach_scope(node, scope), ())` so unmount disposes it |
 | text does not update | a plain `ctx.text(...)` instead of `reactive_text` / a closure child; only the reactive forms subscribe |
 | 1000-row list stutters | one `Effect` per row; bind the container once with `bind_children`, or use `Selector<K>` for the active row |
 
@@ -44,8 +44,8 @@ Names/paths checked against this source tree; runtime behavior requires target/d
 | Symptom | Cause / fix |
 |---|---|
 | `euv build` target selection rejected | Use repeatable/comma-separated `--target`; `--all` / `--target all` plans 36 production targets, excluding `ios-sim` and `ipad-sim`; `--plan` prints only |
-| `euv blender` unknown | The 0.53.0 CLI has 14 top-level commands; `blender` is separate from `inspect` and provides asset import/bake/Live-Link |
+| `euv blender` unknown | The 0.57.0 CLI has 15 top-level commands; `blender` is separate from `inspect` and provides asset inspection/import/bake/cook/pack/Live-Link |
 | member version out of sync after a bump | Only the root `[workspace.package]` version is hand-edited; CI publishes each member with `crate publish` in dependency order |
 | `cargo test -p euv-ui` cannot select a named scheme | `active_feature_scheme()` uses the compile-time feature default (falling back to Shadcn); call `ThemeTokens::resolve(scheme, mode)` for an explicit runtime scheme |
 | performance binary not built by default | `performance` is a workspace member with its own binary; run `cargo run -p euv-performance` or use `--manifest-path performance/Cargo.toml` |
-| release build contains automation hooks | it must not — the live bridge is gated by `#[cfg(all(debug_assertions, not(target_arch = "wasm32")))]`; other builds use the zero-sized no-op `DevAutomationBridge` stub |
+| release build contains automation hooks | it must not — the native live bridge is gated by `#[cfg(all(feature = "devtools", not(target_arch = "wasm32")))]`; builds without `devtools` use the zero-sized no-op `DevAutomationBridge` stub (including debug builds) |

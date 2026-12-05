@@ -4,7 +4,7 @@
 
 Source: `cli/src/`.
 
-The CLI has **four subcommands** — `watch`, `new`, `template`, `fmt` — plus `-h`/`--help` and `-v`/`--version` flags. `bump`, `sync`, and `publish` come from the external `crate-cli`.
+The CLI has **four subcommands** — `watch`, `new`, `template`, `fmt` — plus `-h`/`--help` and `-v`/`--version` flags. `bump`, `sync`, and `publish` come from the external `crate-cli`. The built binary's `--help` and `--version` output was checked at this SHA (`hyperlane-cli 23.4.1`).
 
 `fmt` accepts `--check`, `--path <PATH>`, and a positional path. Its exact order is:
 
@@ -48,7 +48,7 @@ See [SKILL.md §7 Verification and release](../SKILL.md#7-verification-and-relea
 
 ### `logger::static`
 
-- `static` **`LOGGER`** — `pub(crate) static LOGGER: Logger = Logger;`
+`LOGGER` is `pub(crate)` and is not consumer API.
 
 ### `logger::struct`
 

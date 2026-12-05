@@ -61,7 +61,7 @@ pub fn head<T>(&self, path_or_url: T) -> RequestBuilder where T: AsRef<str>
 pub fn options<T>(&self, path_or_url: T) -> RequestBuilder where T: AsRef<str>
 ```
 
-Relative targets are resolved against `base_url`; absolute URLs are left unchanged.
+Relative targets are resolved against `base_url`; absolute URLs are left unchanged. For methods without a convenience helper, use `request(Method::Trace, url)` or `request(Method::Connect, url)`.
 
 ## `RequestBuilder`
 
@@ -133,7 +133,7 @@ pub fn send(&mut self) -> Result<HttpResponse, RequestError>
 pub async fn send_async(&mut self) -> Result<HttpResponse, RequestError>
 ```
 
-Generated getters include `get_method`, `get_url`, `get_headers`, `get_body`, and `get_config`.
+Generated getters include `get_method`, `get_url`, `get_headers`, `get_body`, and `get_config`. `get_config` and `set_config` use the crate-internal `RequestConfig` described below, which downstream code cannot name.
 
 ## `HttpResponse`
 
@@ -162,9 +162,11 @@ pub fn decode(&self, buffer_size: usize) -> HttpResponse
 
 `error_for_status` converts `>=400` into `RequestError`; `decode` returns a new response and leaves the original untouched.
 
-## `RequestConfig`
+## `RequestConfig` (crate-internal)
 
-Fields are crate-internal; each has generated `get_*` / `set_*` accessors:
+`RequestConfig` is re-exported from `request/` only with `pub(crate)`; it is not
+publicly nameable as `http_request::RequestConfig`. Its fields are also
+crate-internal, with generated `get_*` / `set_*` accessors for internal use:
 
 ```text
 buffer_size: usize
@@ -178,6 +180,10 @@ connect_timeout: u64
 max_retries: usize
 keep_alive: bool
 ```
+
+Downstream code should configure requests through `RequestBuilder` rather than
+naming or constructing this type. Values obtained from `HttpRequest::get_config`
+can still be cloned and passed back to `set_config` by type inference.
 
 ## Other public items
 

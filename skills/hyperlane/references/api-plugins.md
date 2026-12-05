@@ -2,7 +2,7 @@
 
 > Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
 
-This inventory was generated from the current workspace rustdoc JSON and crate-root `pub use` trees. It lists public root exports and public `init*` functions; methods on the listed types remain part of the API. Attachment rules and ordering live in [plugins](plugins.md).
+This inventory was checked against the crate-root `pub use` trees and public initialization signatures at this SHA. It lists public root exports and public `init*` functions; methods on the listed types remain part of the API. Attachment rules and ordering live in [plugins](plugins.md).
 
 ## Attachment contract
 

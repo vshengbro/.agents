@@ -7,7 +7,7 @@ Source: `core/src/`. Public items are re-exported by `hyperlane-core::*` and the
 ### `config`
 
 ```text
-pub enum ServerProtocol
+pub enum ServerProtocol { Http1, Http2, Http3 }
 pub struct TlsConfig
 pub struct ServerConfig
 
@@ -15,7 +15,11 @@ impl ServerProtocol {
     pub fn get_alpn_protocol(&self) -> &'static [u8]
     pub fn get_version(&self) -> HttpVersion
     pub fn is_quic(&self) -> bool
+}
+
+impl ServerConfig {
     pub fn from_json<C>(json: C) -> Result<Self, serde_json::Error> where C: AsRef<str>
+    pub fn get_alpn_protocol(&self) -> &'static [u8]
 }
 ```
 
@@ -24,6 +28,18 @@ impl ServerProtocol {
 ```text
 TlsConfig: certificate_path / private_key_path
 ServerConfig: address / nodelay / ttl / protocol / tls
+```
+
+`ServerProtocol` defaults to `Http1`; `Http2` supports cleartext prior knowledge or TLS ALPN, while `Http3` always uses QUIC and requires TLS. `run().await` returns `ServerError::MissingTlsForHttp3` when HTTP/3 has no TLS configuration. `ServerConfig::from_json` (not `ServerProtocol::from_json`) accepts snake-case protocol names and nested TLS paths.
+
+Compiled configuration example (`cargo check --offline` against this source SHA):
+
+```rust
+let config = ServerConfig::from_json(
+    r#"{"address":"127.0.0.1:8080","protocol":"http3","tls":{"certificate_path":"cert.pem","private_key_path":"key.pem"}}"#,
+)?;
+assert!(config.get_protocol().is_quic());
+let _ = config.get_alpn_protocol();
 ```
 
 Each field has `get_*`; mutable fields also have `get_mut_*` and `set_*`. `ServerConfig::new(address, nodelay, ttl)` skips `protocol` and `tls`, which default to HTTP/1 and plaintext until set.
@@ -156,7 +172,7 @@ RouteMatcher: static_route / dynamic_route / regex_route
 RoutePattern: get_0
 ```
 
-Mutable collections also expose `get_mut_*` and `set_*`.
+Mutable collections expose `get_mut_*`, but `#[set(skip)]` on `route_matcher`, `request_error`, `task_panic`, `request_middleware`, and `response_middleware` suppresses generated `set_*` methods for those fields; only `server_config` and `request_config` have generated `set_*`.
 
 ## Current internal layout
 

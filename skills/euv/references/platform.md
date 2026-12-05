@@ -1,7 +1,7 @@
 # Platforms, window and OS integration
 
-Source: `core/src/platform/`, `core/src/window/`, `core/src/system/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
-Verification: names/signatures checked against this source tree; runtime behavior requires target/device verification.
+Source: `core/src/platform/`, `core/src/window/`, `core/src/system/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
+Verification: names/signatures checked against this source tree; code examples are illustrative and not compiled as standalone crates. Runtime behavior requires target/device verification.
 
 
 euv's default UI path does not require a WebView or browser shell; native
@@ -23,8 +23,8 @@ are target/cfg-dependent, and platform-specific modules extend beyond the
 | `Windows` | `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc` | Win32 `user32`/`gdi32`/`kernel32`, Direct3D 12/11 |
 | `Linux` | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | runtime `dlopen` of Wayland and X11, Vulkan / OpenGL |
 | `HarmonyOs` | HarmonyOS/OpenHarmony triples | ArkUI `XComponent` / `OHNativeWindow` / NAPI, EGL / Vulkan |
-| `Wearable` | Wear OS / watchOS / HarmonyOS Watch / Vela / ZeppOS targets | compact native watch backends |
-| `MiniApp` | WeChat / Alipay / Douyin / Baidu / QQ / Kuaishou / HarmonyOS Atomic Service | super-app mini-program runtime |
+| `Wearable` | Wear OS / watchOS / HarmonyOS Watch / Vela / vivo BlueOS / OPPO ColorOS / Garmin / Zepp OS targets | compact native watch backends |
+| `MiniApp` | WeChat / Alipay / Douyin / Baidu / QQ / Kuaishou / JD / Xiaohongshu / DingTalk / Feishu / Taobao / Meituan / HarmonyOS Atomic Service | super-app mini-program runtime |
 | `QuickApp` | QuickApp Alliance / Huawei QuickApp | native-like quick-app runtime |
 | `Terminal` | host | PTY character-cell grid with ANSI/VT output |
 | `TerminalCli` | host | non-interactive UTF-8 static/pipe output with exit-code propagation |

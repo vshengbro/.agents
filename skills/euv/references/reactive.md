@@ -1,7 +1,7 @@
 # Reactivity: Signal, Memo, Effect, Scope, Selector, batch
 
-Source: `core/src/reactive/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
-Verification: names/signatures checked against this source tree; runtime behavior requires target/device verification.
+Source: `core/src/reactive/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
+Verification: names/signatures checked against this source tree; code examples are illustrative and not compiled as standalone crates. Runtime behavior requires target/device verification.
 
 
 The runtime is an **arena of generation-indexed slots**. `Signal`, `Memo`,
@@ -18,7 +18,7 @@ records the dependency automatically.
 | `Signal<T>` (`T: 'static`) | `Signal::new(v)`, `Signal::new_detached(v)` | `get`, `get_untracked`, `try_get`, `try_get_untracked`, `with`, `with_ref`, `try_with_ref`, `try_with_ref_untracked`, `set`, `set_if_changed`, `track`, `has_subscribers`, `subscriber_count`, `is_inline`, `id`, `dispose` |
 | `Memo<T>` (`T: Clone + PartialEq + 'static` for `new`) | `Memo::new(f)` / `computed!(…)` | `get`, `try_get`, `with_ref`, `try_with_ref`, `id`, `dispose` |
 | `Effect` | `Effect::new(f)` / `watch!(…)` | `id`, `dependency_count`, `dependency_edge_snapshot`, `dispose` |
-| `LocalState<T>` | `state!(init)` | `signal`, `get`, `get_untracked`, `try_get_untracked`, `set`, `set_if_changed`, `watch`, `dispose` |
+| `LocalState<T>` | `state!(init)` | `signal`, `get`, `get_untracked`, `try_get_untracked`, `set`, `set_if_changed`, `watch` |
 | `GlobalState` (unit handle; methods are generic over the store type) | `state!(global Type [= init])` | `provide`, `use_state`, `use_or_init`, `get`, `get_untracked`, `set`, `set_if_changed`, `watch`, named-store helpers |
 | `Scope` | `Scope::run(\|scope\| …)` → `(Scope, R)` | `enter`, `id`, `freeze`, `resume`, `is_frozen`, `dispose` |
 | `Selector<K>` (`K: Clone + Eq + Hash + 'static`) | `Selector::new(source)` | `is_selected(key)`, `dispose` |
@@ -41,7 +41,7 @@ Rules that bite:
 - `Scope::run` returns the scope together with the closure result, so
   `let (scope, effect): (Scope, Effect) = Scope::run(|_| Effect::new(…));` is
   the idiomatic pairing. Attach the scope to a node through the scene tree with
-  `scene.mutate(|tree| tree.attach_scope(node_id, scope))`; unmounting the
+  `scene.with_write(|tree| tree.attach_scope(node_id, scope), ())`; unmounting the
   node disposes the scope.
 
 ## Free functions (`reactive::runtime`)

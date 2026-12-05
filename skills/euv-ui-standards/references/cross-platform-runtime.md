@@ -1,8 +1,8 @@
-# euv-ui 0.54.0 cross-platform runtime patterns
+# euv-ui 0.57.0 cross-platform runtime patterns
 
-> Baseline: euv-ui **0.54.0** / `00dd4b3773221e2342de6fe4772c0dc86e00409d`.
+> Baseline: euv-ui **0.57.0** / `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663`.
 
-This reference replaces browser/tag styling recipes with the current native scene, layout, soft-keyboard, gesture, overlay, transition, blur-isolation, and idle-power contracts.
+This reference replaces browser/tag styling recipes with the current native scene, layout, soft-keyboard, gesture, overlay, transition, blur-isolation, and idle-power contracts. Snippets are source-checked against this SHA but were not compiled during this documentation sync.
 
 ## 1. Rendering model
 
@@ -46,7 +46,7 @@ let row: NodeId = view! {
 Hard rules:
 
 - One rule per line; no semicolons.
-- Always declare `FlexDirection::Row` explicitly on any `Style` applied to a `row`, and always declare `FlexDirection::Column` inside `bind_style` on `column` nodes.
+- `mount_row` / `mount_column` enforce direction for the initial style. Because `bind_style` replaces the whole style, always declare `FlexDirection::Row` / `FlexDirection::Column` in reactive row/column styles and in reusable pre-bound styles.
 - No inline `style: style! { ... }`, inline style blocks, or chained `Style::default()` inside `view!`.
 - Bind handlers and painters before the macro when they contain multiple statements.
 - Use semantic variable names, generated accessors, and `.set(...)` / `.set_if_changed(...)` for reactive mutation.
@@ -148,7 +148,7 @@ Tap requires both bounded net displacement and bounded cumulative path length. `
 
 ### Ambient event stream and scroll chaining
 
-`use_gesture_events()` returns `Signal<Option<GestureEvent>>`. Deduplicate by `sequence` when an effect must react once per gesture:
+`use_gesture_events()` returns `Signal<Option<GestureEvent>>`. Its ambient `GestureEventKind` has nine variants (`Tap`, `DoubleTap`, `LongPress`, four swipe directions, `Pan`, `Pinch`), distinct from the six-variant manual `GestureKind`. Deduplicate by `sequence` when an effect must react once per gesture:
 
 ```rust
 let events: Signal<Option<GestureEvent>> = use_gesture_events();
@@ -174,14 +174,15 @@ Evidence: `ui/src/hook/runtime/fn.rs`, `ui/src/hook/gesture/`, `core/src/window/
 ## 7. Overlays, transitions, and `BackdropBlur` isolation
 
 - Mount the overlay subtree once; toggle its open signal. `EuvModal`, `EuvDrawer`, `EuvSheet`, and `EuvWebViewSheet` keep children mounted while switching `Display` and `PointerEvents`.
-- Use `EuvOverlayStack::bind_signal(open, label, z_index)` for all overlays (`EuvModal`, `EuvDrawer`, `EuvSheet`, `EuvWebViewSheet`, `EuvHoverCard`, `EuvSelect`, `EuvCombobox`, `EuvDatePicker`, `EuvDropdown`, fullscreen portals) so Back/Escape and shell gestures see them in LIFO order.
+- Use `EuvOverlayStack::bind_signal(open, label, z_index)` for all overlays (`EuvModal`, `EuvDrawer`, `EuvSheet`, `EuvWebViewSheet`, `EuvPopover`, `EuvHoverCard`, `EuvSelect`, `EuvCombobox`, `EuvDatePicker`, `EuvDropdown`, fullscreen portals) so Back/Escape and shell gestures see them in priority order: highest `z_index`, then newest registration.
 - Call `tree.clear_subtree_hover(root)` when dismissing overlays so stale hover paint never lingers on re-open.
-- **Node-scoped transition cancellation**: On `EuvRouter` and `EuvAppShell` chrome nodes, call `SceneTree::cancel_node_transitions(node)` — NEVER `cancel_subtree_transitions(root)` — so descendant overlay enter transitions and `EuvBottomNav` active-pill transitions survive route switches and `AppState != Active` pauses.
+- **Node-scoped transition cancellation**: Use `SceneTree::cancel_node_transitions(node)` on chrome/ancestor nodes whose descendant transitions must survive. Do not blanket-cancel a shared ancestor during route switches or `AppState != Active` pauses; router code intentionally uses subtree cancellation when tearing down or hiding specific route wrappers.
 - **Clipped and z-ordered `BackdropBlur`**: Isolate and clip `DrawCommand::BackdropBlur` regions strictly within their owning layer behind `Z_INDEX_CHROME` (`100`) and `Z_INDEX_DRAWER` (`201`) so page blur surfaces never bleed over the top navbar or sidebar.
 - Use framework z-index constants: content 1, chrome 100, tooltip 140, floating 150, overlay 200, drawer 201, modal 1000, toast 1100, fullscreen 1200.
 - For anchored custom popovers, use `SceneTree::node_screen_bounds(trigger)` after layout and clamp the popover to safe-area edges and available height.
+- Fullscreen state is thread-local application-wide: `use_fullscreen_active()`, `enter_fullscreen_for_portal(ctx, portal)`, `exit_fullscreen()`, and `sync_external_fullscreen_exit()` coordinate shell chrome, OS immersive state, and fullscreen overlay dismissal. `EuvFullscreenButton::toggle(sig, tokens)` provides the canonical controlled button.
 
-Evidence: `core/src/scene/tree/impl.rs`, `core/src/render/gpu/fn.rs`, `ui/src/component/layout/impl.rs`, `ui/src/router/impl.rs`, `ui/src/overlay_stack/impl.rs`.
+Evidence: `core/src/scene/tree/impl.rs`, `core/src/render/gpu/fn.rs`, `ui/src/component/layout/impl.rs`, `ui/src/router/impl.rs`, `ui/src/overlay_stack/impl.rs`, `ui/src/hook/context/fn.rs`, `ui/src/component/fullscreen_btn/impl.rs`.
 
 ## 8. Pointer interaction and accessibility
 
@@ -189,7 +190,7 @@ Built-in controls own their interaction paint:
 
 - Buttons set hover paint and register `Context::on_hover`, `on_pointer_down`, `on_pointer_up`, and `on_pointer_cancel`.
 - Interactive colors come from `ThemePalette::interaction_colors(...)`: hover and press change ONLY background tint (never text content, foreground color, font weight, or border width/color).
-- Every interactive control (`EuvSwitch`, `EuvCheckbox`, `EuvRadioGroup`, dropdown/select/combobox/datepicker triggers, `EuvCommand` items, `EuvCollapsible`, `EuvTagInput`, clickable `EuvItem`) MUST expose bg-only hover feedback plus `A11yProps` roles, labels, values, checked/disabled state, and focusability.
+- Every interactive control (`EuvSwitch`, `EuvCheckbox`, `EuvRadioGroup`, dropdown/select/combobox/datepicker triggers, `EuvCommand` items, `EuvCollapsible`, `EuvTagInput`, clickable `EuvItem`) MUST expose bg-only hover feedback plus `A11yProps` roles, labels, values, checked/disabled state, and focusability. Audit existing controls: the current `EuvSelect` and `EuvCombobox` trigger rows do not yet set explicit a11y props.
 - Interactive keypads and custom pressable tiles MUST set `focusable: true` and clear pressed state on both `on_pointer_leave` and `on_pointer_cancel`.
 
 ```rust
@@ -198,6 +199,7 @@ let control: NodeId = view! {
         style: control_style
         role: A11yRole::Button
         a11y_label: "Refresh".to_string()
+        focusable: true
         on_click: on_refresh
         text { "Refresh" }
     }
@@ -212,10 +214,10 @@ Evidence: `ui/src/component/button/impl.rs`, `ui/src/component/form/impl.rs`, `u
 
 `EuvRouter::route_component(path, title, factory)` registers a typed component page; `route_with_retention(path, title, retention, builder)` is the direct `NodeId` alternative (`PageRetention::{Freeze, Destroy, Alive}`).
 
-`router.outlet(fallback)` creates the reactive outlet with modifiers `with_theme(theme)`, `with_page_padding(signal)`, `with_route_order(paths)`, and `with_double_back_exit(true)`. Do not build a second route match table in the example app; use `SHOWCASE_ROUTES` (24 routes) as the single registry.
+`router.outlet(fallback)` creates the reactive outlet with modifiers `with_theme(theme)`, `with_page_padding(signal)`, `with_route_order(paths)`, and `with_double_back_exit(true)`. Do not build a second route match table in the example app; use `SHOWCASE_ROUTES` (27 routes) as the single registry.
 
 - **Complete Frame-1 rendering**: When the glyph atlas grows during Frame 1, rescale pending glyph UV coordinates incrementally so all text renders cleanly on the very first presented frame with zero missing glyphs.
-- **Static `Idle` pill & zero-CPU sleep**: When a static route stops animating, `AppRunner` schedules one low-power settle paint after `IDLE_SETTLE_SECS` (`0.35` s / `350 ms`) updating the topbar FPS pill to `SHELL_FPS_IDLE_LABEL` (`"Idle"`) before parking at `0.00 FPS / ~0% CPU`. Non-game pages MUST NOT run idle `rAF` loops; animated routes (`/game`, `/game3d`, `/water`, `/blender`, `/effects`, `/perf`, `/stress`) MUST suspend cleanly on `SystemEvent::Background`.
+- **Static `Idle` pill & zero-CPU sleep**: When a static route stops animating, `AppRunner` schedules one low-power settle paint after `IDLE_SETTLE_SECS` (`0.35` s / `350 ms`) updating the topbar FPS pill to `SHELL_FPS_IDLE_LABEL` (`"Idle"`) before parking without a continuous frame loop (`0.0` FPS; measure near-zero CPU). Non-game pages MUST NOT run idle `rAF` loops; animated routes (`/game`, `/game3d`, `/water`, `/blender`, `/engine-sandbox`, `/stress`) MUST suspend cleanly on `SystemEvent::Background`.
 
 Evidence: `ui/src/router/impl.rs`, `core/src/app/runner/const.rs`, `core/src/app/runner/impl.rs`, `ui/src/component/layout/const.rs`, `example/src/pages/shell/fn.rs`.
 
@@ -234,6 +236,6 @@ cargo test -p euv-docs && cargo test -p euv-example
 Expected evidence:
 
 - Theme tests resolve all 34 combinations and enforce WCAG contrast, bit-exact hover-invariance, and canonical geometry.
-- Component, chrome-policy, docs, and example tests exercise controls, overlays, keyboard clearance, blur isolation, router retention, and 24-page multi-viewport `UiAnomalyAuditor` cleanliness (`0` errors, `0` idle rAF).
+- Component, chrome-policy, docs, and example tests exercise controls, overlays, keyboard clearance, blur isolation, router retention, and all-route multi-viewport `UiAnomalyAuditor` cleanliness (`0` errors, `0` idle rAF).
 
 If a platform-specific behavior cannot be exercised in the current environment, mark it unverified rather than inferring success from source inspection.

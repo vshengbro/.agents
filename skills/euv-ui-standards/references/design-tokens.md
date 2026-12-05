@@ -1,8 +1,8 @@
-# euv-ui 0.54.0 theme and design tokens
+# euv-ui 0.57.0 theme and design tokens
 
-> Baseline: euv-ui **0.54.0** / `00dd4b3773221e2342de6fe4772c0dc86e00409d`.
+> Baseline: euv-ui **0.57.0** / `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663`.
 
-This reference describes the typed token model in `ui/src/theme/` and offline brand image pipeline in `ui/src/brand/`. It does not describe a CSS variable layer.
+This reference describes the typed token model in `ui/src/theme/` and offline brand image pipeline in `ui/src/brand/`. It does not describe a CSS variable layer. Snippets are source-checked against this SHA but were not compiled during this documentation sync.
 
 ## 1. Token architecture
 
@@ -45,7 +45,9 @@ Update all source-backed registration points:
 2. `SCHEME_NAME_*` constant and `as_str()` mapping.
 3. `ui/Cargo.toml` feature and `active_feature_scheme()` chain.
 4. `ThemeTokens::scheme_index()` and `build_palette()` match arms.
-5. Tests that assert 17 schemes, 34 combinations, hover-invariance, WCAG contrast, and shared geometry.
+5. Fixed-size scheme/token arrays and counts (for example `[DesignScheme; 17]`, `[ThemeTokens; 34]`, and LUT builders).
+6. Exhaustive display-label matches in `docs/src/viewer/fn.rs` and `example/src/pages/shell/fn.rs`.
+7. Tests that assert scheme/theme counts, hover-invariance, WCAG contrast, and shared geometry.
 
 Do not copy a palette without checking `primary_foreground`, semantic foregrounds, borders, overlay, and WCAG 2.1 AA contrast.
 
@@ -68,8 +70,8 @@ Do not copy a palette without checking `primary_foreground`, semantic foreground
 
 Use generated getters: `palette.get_card()`, `palette.get_muted_foreground()`, etc.
 
-- `muted_foreground` is calibrated to `#52525B` (Light) and `#B4B4BD` (Dark) so secondary captions, badges, and TOC labels satisfy WCAG 2.1 AA (`>= 4.5:1`) across all 34 `(DesignScheme, ThemeMode)` combinations.
-- `CodeThemePalette` (`EuvCodeBlock`) uses WCAG-compliant VS Code `Eva Light Bold` (`#EBEEF5` canvas) and `Eva Dark Bold` (`#282C34` canvas) syntax token ramps.
+- `muted_foreground` is fixed to `#52525B` (Light) and `#B4B4BD` (Dark). Normal text and `SurfaceColors` enforce `>= 4.5:1`; the dedicated muted-pair tests use `CONTRAST_MIN_MUTED = 3.0` for muted text and switch-track contrast.
+- `CodeThemePalette` (`EuvCodeBlock`) uses the VS Code `Eva Light Bold` (`#EBEEF5` canvas) and `Eva Dark Bold` (`#282C34` canvas) syntax token ramps.
 - `ThemePalette::surface(role)` returns `SurfaceColors { bg, fg, border }` for `SurfaceRole::{Background, Card, Primary, Secondary, Muted, Accent, Destructive, Success, Warning}`, guaranteeing at least `4.5:1` against the effective opaque background. `readable_foreground_on(bg)` and `readable_foreground_with(preferred, bg)` are available for custom surfaces.
 
 Evidence: `ui/src/theme/token/struct.rs`, `ui/src/theme/token/enum.rs`, `ui/src/theme/token/impl.rs`.
@@ -99,7 +101,7 @@ Across all 34 `(DesignScheme, ThemeMode)` pairs and all 9 `InteractionRole` vari
 
 1. **Bit-exact foreground invariance**: For the same `active` state, `hover.fg == idle.fg` and `pressed.fg == idle.fg`. Hovering or pressing ANY button, nav item, tab, segmented pill, toggle, dropdown option, pager card, brand button, or doc link MUST NEVER change text content, foreground text color, font size, or font weight.
 2. **Bit-exact border & geometry invariance**: For the same `active` state, `hover.border == idle.border` and `pressed.border == idle.border`. Hover/press MUST NEVER add, remove, or recolor borders or alter padding/size (`0.0px` reflow).
-3. **WCAG-preserving background tint only**: Hover and press mutate ONLY the background fill while keeping foreground-to-background contrast `>= 4.5:1`. For solid fills (`SolidPrimary`, `SolidDestructive`, active pills/links), `solid_interaction_bg(idle_bg, fixed_fg, alpha)` shifts `idle_bg` away from `fixed_fg`'s relative luminance (`relative_luminance(fixed_fg) >= relative_luminance(idle_bg)` darkens `idle_bg`; otherwise lightens `idle_bg`, stepping inward only when `idle_bg` sits near pure black or white) so contrast is preserved or improved.
+3. **WCAG-preserving background tint only**: Hover and press mutate ONLY the background fill while keeping foreground-to-background contrast `>= 4.5:1`. For solid fills (`SolidPrimary`, `SolidDestructive`, active pills/links), the private `solid_interaction_bg(idle_bg, fixed_fg, alpha)` helper shifts `idle_bg` away from `fixed_fg`'s relative luminance (`relative_luminance(fixed_fg) >= relative_luminance(idle_bg)` darkens `idle_bg`; otherwise lightens `idle_bg`, stepping inward only when `idle_bg` sits near pure black or white) so contrast is preserved or improved.
 4. **Static HTML Docs CSS parity**: In generated static HTML documentation (`docs/src/generator/`), interactive hover rules (`.nav-link:hover`, `.pager-card:hover`, `.toc a:hover`, buttons, chips) MUST likewise mutate `background` only — never override `color`, `border-color`, `font-weight`, or text content on `:hover`.
 
 Evidence: `ui/src/theme/token/enum.rs`, `ui/src/theme/token/impl.rs`, `ui/src/component/button/impl.rs`, `ui/src/component/doc_kit/impl.rs`, `docs/src/generator/const.rs`.
@@ -173,9 +175,17 @@ Evidence: `ui/src/theme/token/const.rs`, `ui/src/component/layout/const.rs`, `co
 | `MOTION_REDUCED_SECS` | 0.001 |
 | `IDLE_SETTLE_SECS` | 0.35 |
 
-Enter easing is `Easing::EaseOutQuint`; exit easing is `Easing::EaseOutCubic`. Both are monotonic with no overshoot. After `IDLE_SETTLE_SECS` (`350 ms`) with no active frame, `AppRunner` schedules one low-power settle paint transitioning the topbar FPS pill to `SHELL_FPS_IDLE_LABEL` (`"Idle"`) before parking at `0.00 FPS / ~0% CPU`.
+Enter easing is `Easing::EaseOutQuint`; exit easing is `Easing::EaseOutCubic`. Both are monotonic with no overshoot. After `IDLE_SETTLE_SECS` (`350 ms`) with no active frame, `AppRunner` schedules one low-power settle paint transitioning the topbar FPS pill to `SHELL_FPS_IDLE_LABEL` (`"Idle"`) before parking without a continuous frame loop (`0.0` FPS; CPU should be measured, not assumed).
 
-Evidence: `ui/src/theme/token/const.rs`, `core/src/app/runner/const.rs`, `ui/src/component/layout/const.rs`.
+Public helpers in `ui/src/theme/token/fn.rs` include:
+
+- `concentric_radius(outer, inset)`, `relative_luminance(color)`, `contrast_ratio(fg, bg)`, and `blend_over(fg, bg)` for custom themed surfaces.
+- `use_reduced_motion() -> Signal<bool>`, `set_reduced_motion(bool)`, `is_reduced_motion() -> bool`, and `motion_duration(base_secs) -> f32`.
+- `theme_surface_transition(node)`, `theme_icon_transition(node)`, `segmented_pill_transition(node, from_offset_x)`, and `theme_dropdown_enter_transition(node)` for canonical monotonic transitions.
+- `start_theme_surface_transition`, `start_theme_icon_transition`, `start_theme_dropdown_enter_transition`, and `cancel_theme_transition` for guarded scene updates.
+- `mark_theme_owned(tree, nodes)` and `remap_subtree_theme_in_place(tree, root, old_tokens, new_tokens)` for components that own interactive theme paint.
+
+Evidence: `ui/src/theme/token/const.rs`, `ui/src/theme/token/fn.rs`, `core/src/app/runner/const.rs`, `core/src/app/runner/impl.rs`, `ui/src/component/layout/const.rs`.
 
 ## 8. Overlay, media, and HD brand assets
 
@@ -217,5 +227,11 @@ Real test entry points:
 - `cargo test -p euv-ui --lib theme::`
 - `cargo test -p euv-ui --lib components::`
 - `cargo test -p euv-ui --lib chrome_policy::`
+- `cargo test -p euv-ui --lib fullscreen_btn::`
+- `cargo test -p euv-ui --lib forms_kit::`
+- `cargo test -p euv-ui --lib layout_data_kit::`
+- `cargo test -p euv-ui --lib streaming_md::`
+- `cargo test -p euv-ui --lib scene_studio::`
+- `cargo test -p euv-ui --lib webview_sheet::`
 
-The theme tests cover 17 distinct Light/Dark palettes, 34-theme WCAG contrast, bit-exact hover/press foreground and border invariance across all 9 `InteractionRole` variants, canonical geometry, gesture classification, and interaction behavior. Source evidence was checked against the pinned `0.54.0` baseline.
+The theme tests cover 17 distinct Light/Dark palettes, 34-theme WCAG contrast, bit-exact hover/press foreground and border invariance across all 9 `InteractionRole` variants, canonical geometry, gesture classification, and interaction behavior. Source evidence was checked against the pinned `0.57.0` baseline; this reference does not claim that the commands were executed during the sync.

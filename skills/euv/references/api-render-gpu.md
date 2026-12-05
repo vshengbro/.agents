@@ -1,6 +1,6 @@
 # Rendering, adaptive GPU, compute and render graph
 
-Source: `core/src/render/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
+Source: `core/src/render/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
 Module headings are source paths; their public items are glob-re-exported at
 the crate root. Names/signatures checked in source; physical GPU execution and cross-device parity were not verified.
 
@@ -51,6 +51,17 @@ The example is illustrative and was not compiled as a standalone crate.
 describe frame planning/execution. Incremental glyph/image atlases are
 `IncrementalGpuGlyphAtlas` and `IncrementalGpuImageAtlas`; dirty uploads use
 `coalesce_dirty_buffer_spans`.
+
+## GPU upload staging (`render::staging`)
+
+`GpuUploadBelt`, `GpuUploadTicket`, `GpuStagingRingSlot`, `GpuStagedMipSlice`,
+`GpuUploadBeltTelemetry`, `GpuUploadKind`, and `GpuTextureMipUpload` provide
+bounded upload scheduling. `GpuUploadBelt::{with_caps,begin_frame,enqueue,
+enqueue_mip_upload,drain_within_budget,drain_within_budget_timed,
+signal_gpu_fence,telemetry_snapshot}` ties uploads to frame byte/time budgets.
+Constants include `GPU_UPLOAD_BELT_MAX_BYTES_PER_FRAME`,
+`GPU_UPLOAD_BELT_MAX_TIME_US_PER_FRAME`, `GPU_UPLOAD_BELT_RING_SLOTS`, and
+`GPU_UPLOAD_BELT_RING_SLOT_BYTES`.
 
 ## Shader precompilation
 

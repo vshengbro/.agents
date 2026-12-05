@@ -1,4 +1,4 @@
-Source: `performance/src/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
+Source: `performance/src/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
 Curated public-API inventory, not an exhaustive rustdoc dump. Module headings
 are source paths; their public items are glob-re-exported at the crate root.
 Names were checked in source; cfg-gated signatures and runtime behavior require compiler/device verification.
@@ -12,7 +12,7 @@ ECS/physics/particles paths, the 3D PBR/BVH path and the stress scenarios
 (100k list, 2000-node layout, 1000 bulk signals, wasm hot-swap, 4x HiDPI).
 
 
-## CLI and 0.53.0 reports
+## CLI and 0.57.0 reports
 
 The binary supports `--filter=<name>`, `--json`, `--ttff`, `--stress-matrix`,
 `--parallel-ab`, and `--observability-json[=<path>]`

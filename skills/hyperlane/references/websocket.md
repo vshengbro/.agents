@@ -26,7 +26,9 @@ impl ServerHook for WsRoute {
         let Some(key) = ctx.get_request().try_get_header_back(SEC_WEBSOCKET_KEY) else {
             return Status::Reject;
         };
-        let accept: String = WebSocketFrame::generate_accept_key(key);
+        let Some(accept) = WebSocketFrame::try_generate_accept_key(key) else {
+            return Status::Reject;
+        };
         let head: Vec<u8> = ctx
             .get_mut_response()
             .set_version(HttpVersion::Http1_1)
@@ -51,7 +53,7 @@ impl ServerHook for WsRoute {
 }
 ```
 
-`WebSocketFrame::create_frame_list` 把 payload 编码为 RFC 6455 帧；`try_get_websocket_request` 处理分片、ping/pong 和关闭帧。显式 `stream.send(...)` 写入的是调用者提供的原始字节，不会自动添加 WebSocket 帧。
+`WebSocketFrame::create_frame_list` 把 payload 编码为 RFC 6455 帧；`try_get_websocket_request` 处理分片、ping/pong 和关闭帧。握手应使用 `try_generate_accept_key` 并拒绝无效的 24 字节 base64 客户端 key；`generate_accept_key` 不做这些校验，只为任意输入计算摘要。显式 `stream.send(...)` 写入的是调用者提供的原始字节，不会自动添加 WebSocket 帧。
 
 ## 属性宏形式
 

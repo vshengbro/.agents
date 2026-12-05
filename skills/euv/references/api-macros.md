@@ -1,6 +1,6 @@
 # euv-macros syntax reference
 
-Source: `macros/src/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
+Source: `macros/src/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
 Scope: names and syntax verified from source; code examples below are illustrative and were not compiled as standalone crates.
 
 **Thirteen exported proc-macro definitions, including `Props` derive.** All are re-exported at the `euv` root (`pub use {euv_core::*, euv_macros::*}` in `src/lib.rs`), so `use euv::*` is enough.
@@ -22,6 +22,9 @@ Scope: names and syntax verified from source; code examples below are illustrati
 | `#[derive(Props)]` | `ComponentProps` + span-preserving named-prop setters |
 
 The public macro set is the table above. Use `Component`/`Lifecycle` and `Style::default()` for current component and empty-style construction.
+`euv-core` additionally exports the five `devtools`/production conditional macros
+(`euv_devtools_only!`, `euv_devtools_only_items!`, `euv_prod_only!`,
+`euv_prod_only_items!`, `euv_devtools_or_prod!`); they are not procedural macros.
 
 ## `view!`
 

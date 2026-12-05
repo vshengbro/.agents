@@ -1,6 +1,6 @@
 # Runtime services and parallel/SoA layout
 
-Source: `core/src/parallel/`, `core/src/runtime/`, `core/src/layout/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
+Source: `core/src/parallel/`, `core/src/runtime/`, `core/src/layout/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
 Module headings are source paths; their public items are glob-re-exported at
 the crate root. Names/signatures checked in source; runtime performance and target-specific behavior require compiler/device verification.
 
@@ -53,6 +53,28 @@ let parallel: ParallelLayoutStats = engine.last_parallel_stats();
 ```
 
 The example is illustrative and was not compiled as a standalone crate.
+
+## Asset streaming (`runtime::streaming`)
+
+- `AssetStreamCoordinator::{new,new_cooperative,with_worker_count,request_asset,
+  request_path,request_texture,reprioritize,cancel,update_camera_prefetch}`
+  coordinates decode/residency work; `StreamExecutionMode` selects the lane.
+- `PriorityStreamQueue`, `StreamWorkItem`, `StreamRequestHandle`,
+  `CancelToken`, `StreamPriority`, `StreamJobKind`.
+- `ProgressiveResidencyPool`, `AssetStreamBudget`, `TextureMipSpec`,
+  `TextureResidencyTier`, `ResidencyAssetKind`, `SpatialPrefetchGrid`,
+  `SpatialAssetAnchor`, `SpatialPrefetchVolume`.
+- `StreamingTelemetrySnapshot`, `StreamingTelemetryCounters`,
+  `encode_euvtex_mip_payload`.
+
+## VFS (`runtime::vfs`)
+
+`EuvPakWriter::{new,add_entry,add_entry_hashed,add_mip_tail,finish_bytes}`
+builds an archive. `EuvPakArchive::{open_mmap,from_bytes,lookup_path,
+lookup_hash,read_path_decoded,read_entry_decoded,verify_entry_crc}` reads it;
+`EuvPakMapping` exposes mapped bytes. `Lz4StreamDecoder` supports bounded
+incremental decoding. Public format constants are `EUVPAK_MAGIC`,
+`EUVPAK_FORMAT_VERSION`, and `EUVPAK_ALIGNMENT_BYTES = 64`.
 
 ## Parallel layout and partitioning
 

@@ -114,9 +114,9 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 ## 连接关闭相关宏
 
-### closed
+### `closed`
 
-处理已关闭的流，为已完成的连接提供清理逻辑：
+Injects `stream.set_closed(true)` at the beginning of the function body. It does not check whether the connection was already closed and does not provide a close-event callback. Later sends in the same body fail; use it only when the handler should mark the connection closed before its remaining logic.
 
 ```rust
 use hyperlane::*;

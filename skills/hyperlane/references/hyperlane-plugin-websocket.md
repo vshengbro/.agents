@@ -26,7 +26,9 @@ impl ServerHook for WsRoute {
         let Some(key) = ctx.get_request().try_get_header_back(SEC_WEBSOCKET_KEY) else {
             return Status::Reject;
         };
-        let accept: String = WebSocketFrame::generate_accept_key(key);
+        let Some(accept) = WebSocketFrame::try_generate_accept_key(key) else {
+            return Status::Reject;
+        };
         let head: Vec<u8> = ctx
             .get_mut_response()
             .set_version(HttpVersion::Http1_1)
@@ -49,7 +51,7 @@ impl ServerHook for WsRoute {
 }
 ```
 
-`WebSocketConfig::new(&mut Stream, &mut Context)` borrows both values. `take_parts()` returns the borrows; `set_capacity`, `set_context`, `set_broadcast_type`, `set_connected_hook`, `set_request_hook`, `set_sended_hook`, and `set_closed_hook` configure the connection.
+`WebSocketConfig::new(&mut Stream, &mut Context)` borrows both values. `take_parts()` returns the borrows; `set_capacity`, `set_context`, `set_broadcast_type`, `set_connected_hook`, `set_request_hook`, `set_sended_hook`, and `set_closed_hook` configure the connection. The hook setters are generic over `S: ServerHook` and take no hook instance. Validate `Sec-WebSocket-Key` with `WebSocketFrame::try_generate_accept_key`; `generate_accept_key` hashes arbitrary input without validating the RFC 6455 key shape.
 
 ## Broadcast
 

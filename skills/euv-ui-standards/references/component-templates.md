@@ -1,14 +1,14 @@
-# euv-ui 0.54.0 component and route templates
+# euv-ui 0.57.0 component and route templates
 
-> Baseline: euv-ui **0.54.0** / `00dd4b3773221e2342de6fe4772c0dc86e00409d`.
+> Baseline: euv-ui **0.57.0** / `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663`.
 
-All examples use the current Rust component API. Props live in `ui/src/component/<module>/struct.rs`; behavior lives in the sibling `impl.rs` or `fn.rs`. Component roots mount into the ambient `Context` and return `NodeId`.
+All examples use the current Rust component API. Flat modules keep props in `ui/src/component/<module>/struct.rs`; newer kits use nested paths such as `ui/src/component/layout_kit/scaffold/struct.rs` and `ui/src/component/forms_kit/selectors/struct.rs`. Behavior lives in sibling `impl.rs` or `fn.rs`. Component roots mount into the ambient `Context` and return `NodeId`. Snippets are source-checked against this SHA but were not compiled during this documentation sync.
 
 ## 1. Macro and composition rules
 
 - Bind styles before `view!`; inline style blocks are compile errors.
 - `style!` is keyless and strongly typed: one rule per line, no semicolons.
-- **Explicit `FlexDirection` contract**: Never pass a `Column`-default `Style` to a `row { ... }` block (always include `FlexDirection::Row` explicitly in any style applied to `row`), and always include `FlexDirection::Column` inside `bind_style` on `column { ... }` nodes.
+- **Explicit `FlexDirection` contract**: `mount_row` / `mount_column` enforce direction for the initial style. `bind_style` later replaces the entire `Style`, so reactive styles applied to `row` / `column` must include `FlexDirection::Row` / `FlexDirection::Column`; pre-bound reusable styles should state their intended direction explicitly.
 - **Live token reads in reactive builders**: Inside `bind_children` closures, read `live_tokens_untracked(tokens)` rather than capturing mount-time `ThemeTokens` snapshots so dynamic content updates immediately on theme/mode switches.
 - Bind multi-statement handlers, painters, and reactive closures before `view!`.
 - Custom components use named props: `EuvButton { label: ... tokens: theme_tokens on_click: handler }`.
@@ -36,7 +36,7 @@ let save_button: NodeId = view! {
 - Sizes: `Small`, `Default` (default), `Large`, `Icon`.
 - Heights: 30, 36, 44, 36 px respectively.
 - Fluent helpers: `primary` is the default; `secondary()`, `destructive()`, `outline()`, `ghost()`, `link()`, `small()`, `large()`, `icon()`, `disabled(bool)`, `fill(bool)`.
-- **Column-safe `fill(true)` & action-row discipline**: `EuvButton::fill(true)` enforces `min_height` so full-width buttons never collapse inside flex columns. Wrap multi-button groups inside `EuvActionRow` (equal-width single-row layout with `TextOverflow::Ellipsis`) and allow at most ONE `Primary` button per action group.
+- **Horizontal fill & action-row discipline**: `EuvButton::fill(true)` sets equal-flex row sizing plus `min_width` / `min_height`; it does not set `Width(100%)` in a column. For a full-width column button, set `Width(Length::Percent(100.0))` or rely on `AlignItems::Stretch`. Wrap multi-button groups inside `EuvActionRow` (wrapping row; equal flex only for children without explicit width) and allow at most ONE `Primary` button per action group.
 - **Strict hover invariance**: Hovering or pressing any button variant mutates ONLY its background surface tint via `ThemePalette::interaction_colors(...)` — text content, foreground color, font weight, and border remain bit-exact invariant.
 
 ```rust
@@ -55,11 +55,33 @@ Only the six variants and four sizes listed above exist in this baseline.
 
 Evidence: `ui/src/component/button/struct.rs`, `ui/src/component/button/enum.rs`, `ui/src/component/button/impl.rs`.
 
+### `EuvFullscreenButton`
+
+Use the canonical icon-only control instead of recreating chart/diagram/game fullscreen buttons:
+
+- Builders: `EuvFullscreenButton::enter(tokens)`, `exit(tokens)`, and `toggle(fullscreen_sig, tokens)`.
+- Modifiers: `fullscreen_sig(...)`, `reactive_mode(bool)`, `hide_when_fullscreen(...)`, `a11y_label(...)`, `a11y_hint(...)`, `on_click(...)`, and `style(...)`; call `.mount()` for a `NodeId`.
+- `EuvFullscreenButtonMode::{Enter, Exit}` selects the vector icon. `FULLSCREEN_BTN_ICON_SIZE` is `16.0`; the button itself uses `control_sm` (`30.0`) and `radius_sm`.
+- `resolve_fullscreen_button_surface(...)`, `fullscreen_button_base_style(...)`, and `resolve_fullscreen_corner_insets(...)` are public for custom fullscreen chrome.
+
+```rust
+let open: Signal<bool> = Signal::new(false);
+let enter: NodeId = EuvFullscreenButton::enter(tokens)
+    .fullscreen_sig(open)
+    .hide_when_fullscreen(open)
+    .mount();
+let exit: NodeId = EuvFullscreenButton::exit(tokens)
+    .fullscreen_sig(open)
+    .mount();
+```
+
+Evidence: `ui/src/component/fullscreen_btn/struct.rs`, `ui/src/component/fullscreen_btn/enum.rs`, `ui/src/component/fullscreen_btn/fn.rs`, `ui/src/component/fullscreen_btn/impl.rs`.
+
 ## 3. Cards, headers, and pages
 
 ### `EuvCard`
 
-Props: `title: String`, `subtitle`, `tokens`, `children: Vec<NodeId>`, `style: Option<Style>`. Fluent helpers: `subtitle(...)`, `child(node)`. Empty title/subtitle values do not create empty header nodes. `EuvCard` enforces `Overflow::Hidden`; wrapped `text` nodes inside cards/rows MUST set `Width(Length::Percent(100.0))` (or `MinWidth(Length::Px(0.0))` + `FlexShrink(1.0)`) so copy never overflows card bounds.
+Props: `title: String`, `subtitle`, `tokens`, `children: Vec<NodeId>`, `style: Option<Style>`. Fluent helpers: `subtitle(...)`, `child(node)`. Empty title/subtitle values do not create empty header nodes. `EuvCard` defaults to `Overflow::Hidden`; wrapped `text` nodes inside cards/rows MUST set `Width(Length::Percent(100.0))` (or `MinWidth(Length::Px(0.0))` + `FlexShrink(1.0)`) so copy never overflows card bounds.
 
 ```rust
 let card: NodeId = view! {
@@ -97,10 +119,20 @@ let page: NodeId = view! {
 
 ### `EuvActionRow` and `EuvStatGrid`
 
-- `EuvActionRow` accepts pre-mounted children, wraps them when narrow, and gives auto-sized controls equal flex basis (`FlexBasis(Length::Px(0.0))`, `FlexGrow(1.0)`). Fluent helper: `child(node)`.
+- `EuvActionRow` accepts pre-mounted children, wraps when narrow, and gives auto-sized controls equal flex basis (`FlexBasis(Length::Px(0.0))`, `FlexGrow(1.0)`). Fluent helper: `child(node)`.
 - `EuvStatGrid` accepts pre-mounted `EuvStatCard` nodes and reacts to `Breakpoint`: 1 column Compact, up to 2 Medium, up to 3 Expanded. Fluent helper: `card(node)`.
 
 Evidence: `ui/src/component/card/struct.rs`, `ui/src/component/card/impl.rs`, `ui/src/component/layout/struct.rs`, `ui/src/component/layout/impl.rs`.
+
+### Canonical page, data, and studio kits
+
+- `EuvPageScaffold::new(title, tokens)` renders the canonical stretched-heading page treatment with optional `eyebrow`, `badge`, header actions, `max_width` (default `CONTENT_MAX_WIDTH = 960.0`), `gap`, and `children`; `.child(node).mount()` returns `NodeId`.
+- `EuvSection::new(title, tokens)` adds subtitle, trailing actions, optional collapse state, and children; `EuvSettingRow::new(title, control, tokens)` pairs setting metadata with a mounted control.
+- `EuvDataGrid::new(columns, rows, tokens)` supports typed `EuvDataGridColumn` / `EuvDataGridSort`, search, multi-sort, selection, pagination, and column visibility. Use it instead of `EuvTable` when those interactions are required.
+- `EuvSceneStudio::new(title, viewport, tokens)` composes `EuvPageScaffold`, `EuvToolbar`, optional `EuvGameViewportFrame`, `EuvPropertyInspector`, and `EuvDescriptions`; it is a composition shell, not itself the PBR renderer.
+- `EuvStreamingMarkdown` takes `content: Signal<String>`, `is_streaming: Signal<bool>`, and `tokens`, with optional citations, thinking elapsed time, height, and callbacks.
+
+Evidence: `ui/src/component/layout_kit/scaffold/struct.rs`, `ui/src/component/data_kit/datagrid/struct.rs`, `ui/src/component/scene_studio/sandbox/struct.rs`, `ui/src/component/streaming_md/widget/struct.rs`.
 
 ## 4. Forms
 
@@ -139,7 +171,7 @@ let field: NodeId = view! {
 
 ### Other verified form components
 
-Every interactive form control below provides bg-only hover feedback (`interaction_colors` / `hover_paint`) and `A11yRole`/`a11y_label`. Dropdown triggers (`EuvSelect`, `EuvCombobox`, `EuvNativeSelect`, `EuvDatePicker`) match popup width 1:1 to the trigger width.
+Every interactive form control should provide bg-only hover feedback (`interaction_colors` / `hover_paint`) and explicit `A11yRole` / `a11y_label`; audit existing controls rather than assuming compliance (for example, the current `EuvSelect` and `EuvCombobox` trigger rows lack explicit a11y props). `EuvSelect`, `EuvCombobox`, and `EuvDatePicker` keep their popup at the trigger column width; `EuvNativeSelect` is an inline selector, not a popup menu.
 
 | Component | Required / notable props |
 |---|---|
@@ -184,10 +216,10 @@ Evidence: `ui/src/component/form/struct.rs`, `ui/src/component/form_extra/struct
 | `EuvTree` | `roots: Vec<EuvTreeNode>`, `tokens`, optional `selected` |
 | `EuvTable` | `headers`, `rows`, `tokens`, optional `style` |
 | `EuvVirtualList` | `total_items`, `item_height`, `scroll_y: Signal<f32>`, `tokens` |
-| `EuvViewport3D` | `mode: EuvViewport3DMode` (`Game` / `Studio`), `camera`, `debug_view: EuvViewport3DDebugView`, `tokens` |
+| `EuvViewport3D` | Required: `title`, `camera: Signal<EuvViewport3DCameraState>`, `fullscreen: Signal<bool>`, `tokens`; notable optional: `mode`, `debug_view`, `world`, `quality`, `painter`, Studio inspector signals/callbacks |
 
 - `EuvTone` variants are `Neutral`, `Primary`, `Success`, `Warning`, and `Destructive`.
-- `EuvViewport3D` renders hardware `GpuPbrScenePass` scenes with global monotonic `GpuPbrMeshBuffer` revisions across presets and tabs so GPU mesh caches never alias stale geometry. `Game` mode renders an unobstructed viewport with a single fullscreen toggle button; `Studio` mode adds a collapsible Scene/Animation/Materials/Camera/Live-Link inspector rail.
+- `EuvViewport3D::new(tokens)` supplies Game-mode defaults; the minimal `view!` surface is `title`, `camera`, `fullscreen`, and `tokens`. With `world` supplied, `render_viewport3d_world_frame` builds `DirectGpuScenePass::PbrScene` and falls back to `Renderer3D` on headless/software backends. Mesh revision allocation/caching belongs to `World3D` / core, not to component props. `Game` mode renders an unobstructed viewport with a single fullscreen toggle button; `Studio` mode adds a collapsible Scene/Animation/Materials/Camera/Live-Link inspector rail.
 
 Evidence: `ui/src/component/display/struct.rs`, `ui/src/component/display/enum.rs`, `ui/src/component/data_display/struct.rs`, `ui/src/component/data_display/impl.rs`, `ui/src/component/viewport3d/enum.rs`, `ui/src/component/viewport3d/struct.rs`.
 
@@ -215,7 +247,7 @@ Evidence: `ui/src/component/display/struct.rs`, `ui/src/component/display/enum.r
 | `EuvSplitter` | `ratio_percent`, `primary`, `secondary`, `tokens` |
 | `EuvButtonGroup` | `children`, `tokens`, optional `wrap_fill` |
 
-`EuvAppShell` required props are `brand`, `sidebar: NodeId`, `main_content: NodeId`, and `tokens`. Important optional signals/nodes include `route` (`route_signal`), `top_bar_actions`, `mobile_header_actions`, `bottom_nav`, `breadcrumb`, `theme`, `page_padding`, `drawer_open`, `layout_mode`, `swipe_routes`, `swipe_routes_enabled`, and chrome auto-hide controls.
+`EuvAppShell` required props are `brand`, `sidebar: NodeId`, `main_content: NodeId`, and `tokens`. Important optional signals/nodes include `route_signal`, `top_bar_actions`, `mobile_header_actions`, `bottom_nav`, `breadcrumb`, `theme`, `page_padding`, `drawer_open`, `layout_mode`, `swipe_routes`, `swipe_routes_enabled`, and chrome auto-hide controls.
 
 Evidence: `ui/src/component/navigation/struct.rs`, `ui/src/component/nav_extra/struct.rs`, `ui/src/component/doc_kit/struct.rs`, `ui/src/component/surface/struct.rs`, `ui/src/component/layout/struct.rs`.
 
@@ -229,7 +261,7 @@ Evidence: `ui/src/component/navigation/struct.rs`, `ui/src/component/nav_extra/s
 | `EuvWebViewSheet` | `open: Signal<bool>`, `url: Signal<String>`, `title`, `tokens` |
 | `EuvExternalLink` | `label`, `url`, `tokens`, optional `on_open` |
 | `EuvPopover` | `open`, `trigger: NodeId`, `content: NodeId`, `tokens` |
-| `EuvHoverCard` | `open`, `trigger: NodeId`, `content: NodeId`, `tokens` |
+| `EuvHoverCard` | `trigger_label`, `title`, `tokens`, optional controlled `open` / `description` |
 | `EuvTooltip` | `text`, `trigger`, `tokens`, optional `always_visible` |
 | `EuvDropdown` | `label`, `items`, `tokens`, optional controlled `open` and `last_selected` |
 | `EuvToast` | `visible: Signal<bool>`, `message`, `tone`, `tokens` |
@@ -241,8 +273,8 @@ Evidence: `ui/src/component/navigation/struct.rs`, `ui/src/component/nav_extra/s
 Overlay invariants:
 
 - Mount the overlay body once; `EuvModal`, `EuvDrawer`, `EuvSheet`, and `EuvWebViewSheet` keep subtrees mounted and toggle `Display` / `PointerEvents` internally with symmetric open/close transitions.
-- **`EuvWebViewSheet` compact single-row header**: Render the address pill and action icon buttons vertically centered on a single row with NO redundant `HTTPS`/`HTTP`/`WEB` protocol badge, synchronized frame-locked to native `WKWebView`/Android `WebView`/Web `<iframe>` via `sync_webview_sheet_frame`.
-- Register all popovers, hover cards, select/combobox/datepicker menus, dropdowns, sheets, modals, and fullscreen portals on `EuvOverlayStack` (`Z_INDEX_FLOATING` / `Z_INDEX_DRAWER` / `Z_INDEX_MODAL` / `Z_INDEX_FULLSCREEN`), and call `tree.clear_subtree_hover(...)` on close.
+- **`EuvWebViewSheet` compact single-row header**: Render the address pill and three action icon buttons vertically centered on one row with no repeated `HTTPS` / `HTTP` / `WEB` protocol badge. `AppRunner` forwards the active sheet bounds and opacity to `sync_webview_sheet_frame(bounds, opacity)`; native bridge opening is deferred until the slide-up settles so Frame-0 native dispatches remain `0`.
+- Register all popovers, hover cards, select/combobox/datepicker menus, dropdowns, sheets, modals, and fullscreen portals on `EuvOverlayStack`, using each component's actual layer: `Z_INDEX_FLOATING` for select/combobox/datepicker/hover-card, `Z_INDEX_DRAWER - 10` for popover/dropdown/context-menu, `Z_INDEX_DRAWER` for drawer/sheet/WebView sheet, `Z_INDEX_MODAL` for modal/alert/loading, and `Z_INDEX_FULLSCREEN` for fullscreen. Call `tree.clear_subtree_hover(...)` on close.
 - Use `EuvCommand::frameless(true)` inside `EuvModal`, and never set `StopScrollPropagation(true)` on `EuvCommand` or inline scrollables.
 
 ```rust
@@ -261,7 +293,7 @@ Evidence: `ui/src/component/overlay/struct.rs`, `ui/src/component/overlay/impl.r
 
 ## 8. New showcase page and route
 
-At this baseline, `example/src/pages/mod.rs` declares 26 modules (including `common` and `shell`) while `SHOWCASE_ROUTES` has **24** registered routes (including `/blender`). A page directory is not automatically a route.
+At this baseline, `example/src/pages/mod.rs` declares 29 modules (including `common` and `shell`) while `SHOWCASE_ROUTES` has **27** registered routes (including `/blender`, `/ai-studio`, `/kit-gallery`, and `/engine-sandbox`). A page directory is not automatically a route.
 
 ### 8.1 Page module
 
@@ -340,4 +372,4 @@ Evidence: `example/src/state/const.rs`, `example/src/pages/overview/fn.rs`.
 
 ## 10. Validation status
 
-Component names, props, and invariants above were checked against the pinned `0.54.0` source (`00dd4b3773221e2342de6fe4772c0dc86e00409d`). Platform-specific WebView/IME/GPU behaviors are verified across macOS, Web, Android, and iOS QA passes.
+Component names, props, and invariants above were checked against the pinned `0.57.0` source (`7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663`). Relevant suites include `ui/tests/{theme,components,chrome_policy,fullscreen_btn,forms_kit,layout_data_kit,streaming_md,scene_studio,webview_sheet}` and `example/tests/showcase/{components,e2e,fullscreen_parity,redesign}`. Platform-specific WebView/IME/GPU behavior still requires device or live-bridge verification; source inspection alone is not a runtime pass.

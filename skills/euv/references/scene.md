@@ -1,7 +1,7 @@
 # Scene graph, ambient context and events
 
-Source: `core/src/scene/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
-Verification: names/signatures checked against this source tree; runtime behavior requires target/device verification.
+Source: `core/src/scene/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
+Verification: names/signatures checked against this source tree; code examples are illustrative and not compiled as standalone crates. Runtime behavior requires target/device verification.
 
 
 There is **no virtual DOM**. `view!` emits mount helpers around the ambient

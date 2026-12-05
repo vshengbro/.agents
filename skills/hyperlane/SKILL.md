@@ -17,6 +17,7 @@ license: MIT
 - Keep root and crate READMEs free of `AGENTS.md`, `.agents/`, and AI-skill references.
 - Fix protocol, wire, and transport defects in `type/`, `core/src/protocol/`, or the relevant codec—not in routes or plugins.
 - Resolve workspace membership and versions from root `Cargo.toml` plus `cargo metadata --no-deps --format-version 1`.
+- Examples in this skill and its references are source-checked but **unverified (not compiled)** unless explicitly marked compiled. Do not present them as build-tested.
 
 ## 2. Fast path
 
@@ -72,6 +73,7 @@ Preserve one-way dependencies from constants/codecs through wire types to core, 
 - `prologue_hooks`/`epilogue_hooks` await each expression and discard its return value; returning `Status::Reject` from such a helper does not reject the pipeline.
 - Prefer `ctx.build_response()` or `ctx.try_send_response(stream)` for HEAD-aware serialization. Explicit `stream.send(...)` writes bytes verbatim.
 - Neither core WebSocket helpers nor `hyperlane-plugin-websocket` sends the `101` handshake automatically; applications must send it before entering the WebSocket read/broadcast loop.
+- `#[closed]` is not a closed-connection detector: it injects `stream.set_closed(true)` at function entry, before the body.
 - Unconfigured attribute hooks remain transparent; explicit helpers and special plugins follow their own contracts (for example, negotiate can still perform default compression negotiation before initialization). Read each `init` signature and plugin contract; fallible initializers may validate before returning an existing singleton.
 
 ## 6. Error handling

@@ -1,6 +1,6 @@
 # `euv-ui`: design system, components, hooks and routing
 
-Source: `ui/src/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
+Source: `ui/src/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
 Names/signatures checked in source; examples were not compiled as standalone crates.
 
 `euv-ui` is a **separate crate** — it is not re-exported by `euv`, so
@@ -30,13 +30,16 @@ what a root view reads to pass `tokens` into components.
 
 ## Components
 
-20 child source modules under `ui/src/component/`: `button`, `card`,
-`chart`, `data_display`, `display`, `doc_kit`, `form`, `form_extra`, `layout`,
+27 child source modules under `ui/src/component/`: `ai_dev`, `button`, `card`,
+`chart`, `data_display`, `data_kit`, `display`, `doc_kit`, `form`,
+`form_extra`, `forms_kit`, `fullscreen_btn`, `layout`, `layout_kit`,
 `markdown`, `media`, `mermaid`, `nav_extra`, `navigation`, `overlay`,
-`overlay_extra`, `shadcn_complete`, `shadcn_extra`, `surface`, `viewport3d`.
+`overlay_extra`, `scene_studio`, `shadcn_complete`, `shadcn_extra`,
+`streaming_md`, `surface`, `viewport3d`.
 
 Notable components: `EuvEChart`, `EuvMarkdown`, `EuvMermaid`, `EuvDocToc`,
-and `EuvViewport3D`.
+`EuvViewport3D`, `EuvStreamingMarkdown`, `EuvDataGrid`, `EuvKanbanBoard`,
+`EuvSceneStudio`, `EuvRaytraceViewport`, and `EuvFullscreenButton`.
 Root re-exports include items from the private `brand` and `chrome_policy`
 source modules, plus `euv::TextSelectMode`. Public chrome types include
 `EuvChromeLayoutPolicy`, `NavDockOrientation`, `NavDockPlacement`, and

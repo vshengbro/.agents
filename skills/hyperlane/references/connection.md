@@ -76,7 +76,7 @@ stream.set_closed(true);
 
 > [!tip]
 >
-> 可以使用 `#[closed]` 属性宏处理已关闭的流，为已完成的连接提供清理逻辑。
+> 可以使用 `#[closed]` 在函数体开头注入 `stream.set_closed(true)`。它不是“连接已关闭”事件检测器；注入后，同一函数体内的后续发送会失败。需要显式 transport shutdown 时调用 `stream.shutdown().await`。
 
 ```rust
 use hyperlane::*;

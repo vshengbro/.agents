@@ -1,7 +1,8 @@
-Source: `docs/src/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
+Source: `docs/src/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
 Curated public-API inventory, not an exhaustive rustdoc dump. Module headings
 are source paths; their public items are glob-re-exported at the crate root.
-Names were checked in source; cfg-gated signatures and runtime behavior require compiler/device verification.
+Names were checked in source; CLI examples were source-checked but not executed.
+Cfg-gated availability and runtime behavior require compiler/device verification.
 
 The docs crate combines a native viewer, static-site generator, and
 multi-locale WASM site builder that emits no external `.js`/`.css` assets
@@ -72,6 +73,11 @@ generation helpers.
 - (impl) pub fn search_entries(&self) -> Vec<SearchIndexEntry> {
 - (impl) pub fn matches_query(&self, needle: &str) -> bool {
 - (mod) pub use {r#const::*, r#enum::*, r#struct::*};
+- (struct) pub struct DocFooterItem {
+- (struct) pub struct DocNavbarItem {
+- (struct) pub struct DocHomeAction {
+- (struct) pub struct DocHomeStat {
+- (struct) pub struct DocHomeFeature {
 - (struct) pub struct DocSiteFrontmatter {
 - (struct) pub struct DocSiteConfig {
 - (struct) pub struct DocLocaleConfig {
@@ -111,5 +117,7 @@ Additional public viewer entry points include `DocsViewerState`,
 `mount_docs_viewer_with_state`, `mount_doc_page_with_context`,
 `mount_docs_catalog`, `mount_docs_footer`, `build_locale_switch_url`,
 `normalize_docs_history_target`, `apply_docs_history_navigation`,
-`boot_wasm_docs_bundle`, and `boot_wasm_docs_compressed_bundle`.
+`parse_catalog_artifacts_json`, `format_catalog_bytes`, `format_catalog_utc`,
+`docs_default_render_config`, `boot_wasm_docs_bundle`, and
+`boot_wasm_docs_compressed_bundle`.
 

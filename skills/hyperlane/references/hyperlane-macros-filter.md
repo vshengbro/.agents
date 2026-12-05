@@ -43,6 +43,8 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 ## Host 过滤
 
+Host 匹配使用完整 `Request::get_host()` 值并忽略 ASCII 大小写；端口属于该值，`example.com` 不会匹配 `example.com:8080`。`host` / `reject_host` 都支持逗号分隔的多个表达式。
+
 ### host — 仅匹配指定 Host
 
 只有请求的 Host 头匹配指定值时才会执行：
@@ -77,6 +79,8 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 ```
 
 ## Referer 过滤
+
+匹配读取最后一个 `Referer` 字段值，按完整字符串区分大小写精确比较；它不是 origin、前缀或 URL 解析匹配。缺少 `Referer` 时 `referer` 跳过当前函数，`reject_referer` 继续执行。两者均支持多个表达式。
 
 ### referer — 仅匹配指定 Referer
 

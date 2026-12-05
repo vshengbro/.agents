@@ -1,6 +1,6 @@
 # Media and system services
 
-Source: `core/src/media/`, `core/src/system/` at `e53efbb2652b2c88865327645b8037aafa9ebbbb` / `0.53.0`.
+Source: `core/src/media/`, `core/src/system/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
 Module headings are source paths; their public items are glob-re-exported at
 the crate root. Names/signatures checked in source; codec/device behavior requires target verification.
 

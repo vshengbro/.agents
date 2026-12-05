@@ -18,7 +18,9 @@ let _: () = ctx.try_send_response(stream).await.unwrap();
 
 It panics on the first send failure; there is no NUL-byte retry. With an attribute argument, `#[try_send(expr)]` discards `stream.try_send(expr).await`'s result and `#[send(expr)]` calls `stream.send(expr).await`; the expression is sent verbatim and is not made HEAD-aware. See [Wire behaviour](wire-behaviour.md).
 
-`#[try_get_http_request]` loops until `try_fill_http_request` fails. Without a variable it fills the current context request in place; with a variable it clones each parsed request into the context. `#[try_get_websocket_request]` likewise loops and stores each payload in the request body. Both macros append the final `Status::Continue`; decorated function bodies must not end with an unsemicolonized tail expression.
+`#[try_get_http_request]` loops until `try_fill_http_request` fails. Without a variable it fills the current context request in place; with a variable it clones each parsed request into the context. `#[try_get_websocket_request]` likewise loops and stores each payload in the request body. Both macros append the final `Status::Continue`; decorated function bodies must not end with an unsemicolonized tail expression. `#[closed]` injects `stream.set_closed(true)` at function entry; it is not a closed-event hook.
+
+Macros require stream/context parameters named or positionally compatible with `&mut Stream` and `&mut Context`; do not replace them with `_` when using generated code. The facade re-exports the macros, so `use hyperlane::*` is sufficient; `use hyperlane_macros::*` is an alternative, not an additional requirement.
 
 `expr_to_isize` accepts negative integer literals and string forms, so `#[request_middleware(-120)]` and `#[request_middleware("-120")]` produce the same order.
 
