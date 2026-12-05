@@ -147,29 +147,40 @@ Stored at `performance/observability/baselines/v1.json` and populated exclusivel
 
 (Baseline `metrics` in the repository MUST hold real positive measured timings/scores, never placeholder zeros.)
 
-## 5. Five Normalized Live Bridge Endpoints (Debug/Test Builds Only)
+## 5. Five Normalized Runtime Protocol Channels (All Platforms)
 
-`DevAutomationBridge` compiles to a zero-sized no-op stub in release and `wasm32` builds (`0` bytes in production artifacts). In debug/test native builds it exposes five normalized JSON protocol endpoints:
+A single transport-agnostic pure-Rust dispatcher `dispatch_ai_protocol_json(request_json: &str) -> String` (supporting `verify_protocol`, `display_snapshot`, `event_trace`, `runtime_telemetry`, `panic_forensics`, and `dispatch_action`) compiles cleanly across all targets (`macos-arm64`, `x86_64-pc-windows-gnu`, `aarch64-unknown-linux-gnu`, `wasm32-unknown-unknown`, `aarch64-apple-ios`, `aarch64-linux-android`, HarmonyOS, Wearables, and Terminal).
 
-1. **`GET/POST /euv/verify-protocol`** (`schema_version: "euv-verify-protocol/v1"`, optional `?suite=all|ui|interaction|perf|visual|3d`): executes the protocol suite inside the live process and returns `VerifyProtocolReportV1`, writing diagnostic PNG artifacts ONLY when a rule fails.
-2. **`GET /euv/display-snapshot`** (`schema_version: "euv-display-snapshot/v1"`):
+The full 5-channel AI runtime bridge is enabled across **all platforms** when `debug_assertions` or the opt-in `ai-protocol` feature is active, while default `--release` production builds (without `ai-protocol`) strip debug automation schemas to `0` bytes so `./scripts/test/e2e-all.sh` Stage 4 stays green. Lightweight forced-backtrace panic forensics remain **always active in both debug and release builds on every platform**.
+
+1. **`verify_protocol`** (`GET/POST /euv/verify-protocol`, `schema_version: "euv-verify-protocol/v1"`, optional `?suite=all|ui|interaction|perf|visual|3d`): executes the protocol suite inside the live process and returns `VerifyProtocolReportV1`, writing diagnostic PNG artifacts ONLY when a rule fails.
+2. **`display_snapshot`** (`GET /euv/display-snapshot`, `schema_version: "euv-display-snapshot/v1"`):
    - Top-level fields: `schema_version`, `frame_id`, `scene_revision`, `viewport_width`, `viewport_height`, `scale_factor`, `node_count`, `nodes`, `display_command_count`, `display_commands`, `anomaly_error_count`, `anomaly_warning_count`.
    - `nodes[]`: `node_id`, `kind`, `role`, `label`, `bounds`, `clipped_bounds`, `z_index`, `opacity`, `bg_rgba`, `fg_rgba`, `wcag_contrast`, `scroll_offset_x`, `scroll_offset_y`, `visible`.
    - `display_commands[]`: `index`, `kind`, `bounds`, `text_preview`, `blur_radius`.
-3. **`GET /euv/event-trace`** (`schema_version: "euv-event-trace/v1"`):
+3. **`event_trace`** (`GET /euv/event-trace`, `schema_version: "euv-event-trace/v1"`):
    - Top-level fields: `schema_version`, `frame_seq`, `active_route`, `is_idle`, `reactive_node_count`, `event_count`, `events`.
    - `events[]`: `seq`, `kind`, `detail`, `frame_seq`.
-4. **`GET /euv/runtime-telemetry`** (`schema_version: "euv-runtime-telemetry/v1"`):
+4. **`runtime_telemetry`** (`GET /euv/runtime-telemetry`, `schema_version: "euv-runtime-telemetry/v1"`):
    - Top-level fields: `schema_version`, `frame_id`, `layout_ms`, `paint_ms`, `gpu_ms`, `present_ms`, `live_fps`, `present_fps`, `is_idle`, `steady_state_alloc_count`, `layout_nodes`, `draw_commands`, `pixels_shaded`, `gpu_validation_errors`, `console_errors` (timings, allocation counts, and error counts encoded as `MeasuredValue<T>`).
-5. **`GET /euv/panic-forensics`** (`schema_version: "euv-panic-forensics/v1"`):
+5. **`panic_forensics`** (`GET /euv/panic-forensics`, `schema_version: "euv-panic-forensics/v1"`):
    - Top-level fields: `schema_version`, `panic_count`, `records`.
    - `records[]` (`PanicForensicsRecord`): `timestamp_utc`, `message`, `location_file`, `location_line`, `location_col`, `thread_name`, `backtrace_frames`, `raw_backtrace`, `runtime_context`.
    - `runtime_context` (`PanicRuntimeContext`): `active_route`, `viewport_width`, `viewport_height`, `scale_factor`, `theme`, `active_overlays`, `frame_seq`, `recent_breadcrumbs`.
+
+## 6. All-Platform Transport and Panic Forensics Matrix
+
+| Platform Group | AI Runtime Protocol Transport (`debug` or `ai-protocol`) | Always-Active Panic Forensics (Debug + Release) |
+| :------------- | :------------------------------------------------------- | :---------------------------------------------- |
+| **Desktop** (macOS, Windows, Linux) | `DevAutomationBridge` HTTP `/euv/*` (`euv verify --live-url`) + `euv_ai_protocol_dispatch_json` C-ABI | `Backtrace::force_capture()` -> global ring + `[EUV_PANIC_FORENSICS_JSON]` stderr + `EUV_PANIC_REPORT_PATH` |
+| **Mobile & HarmonyOS** (iOS/iPadOS/watchOS, Android via `adb forward`, HarmonyOS) | `DevAutomationBridge` loopback HTTP `/euv/*` + C-ABI `euv_ai_protocol_dispatch_json` (Swift/ObjC, JNI, NAPI) | `Backtrace::force_capture()` -> global ring + `[EUV_PANIC_FORENSICS_JSON]` to Console/`logcat`/HiLog + `EUV_PANIC_REPORT_PATH` |
+| **Web (`wasm32`)** | `wasm_bindgen` `window.__euvAiProtocol` (`invoke`, `verifyProtocol`, `displaySnapshot`, `eventTrace`, `runtimeTelemetry`, `panicForensics`, `dispatchAction`) | JS `Error().stack` via `js_sys` -> global ring + `window.__euvLastPanicForensics` + `web_sys::console::error_1("[EUV_PANIC_FORENSICS_JSON] ...")` |
+| **Terminal (TUI/CLI)** | `euv verify` + `dispatch_ai_protocol_json` | Clean terminal restore + `Backtrace::force_capture()` -> global ring + `[EUV_PANIC_FORENSICS_JSON]` stderr + `EUV_PANIC_REPORT_PATH` |
 
 ### Core Panic Forensics API (`euv_core` / `euv`)
 
 Exported functions: `install_panic_forensics_hook()`, `latest_panic_forensics()`, `all_panic_forensics()`, `drain_panic_forensics()`, `record_runtime_breadcrumb(...)`, and `update_runtime_context(...)`.
 
-- `install_panic_forensics_hook()` is idempotent, chains any previous panic hook cleanly, and captures forced stack traces unconditionally via `std::backtrace::Backtrace::force_capture()` on native (even when `RUST_BACKTRACE` is unset) and JS `Error().stack` on `wasm32`.
+- `install_panic_forensics_hook()` is idempotent, chains any previous panic hook cleanly, and captures forced stack traces unconditionally via `std::backtrace::Backtrace::force_capture()` on native (even when `RUST_BACKTRACE` is unset) and JS `Error().stack` via `js_sys` on `wasm32`.
 - Hot-path context updates (`record_runtime_breadcrumb`, `update_runtime_context`) maintain bounded pre-allocated storage with zero steady-state heap allocations.
-- On panic, records are persisted to the global forensics ring, emitted as a single-line `[EUV_PANIC_FORENSICS_JSON] <json>` record to stderr, and written to `EUV_PANIC_REPORT_PATH` when set.
+- Default `--release` builds (without `--features ai-protocol`) strip debug automation schemas to `0` bytes (`e2e-all.sh` Stage 4) while retaining lightweight panic forensics unconditionally on every target.
