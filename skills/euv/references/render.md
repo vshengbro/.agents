@@ -90,6 +90,15 @@ The synchronous call returns a report; the asynchronous call schedules work.
 and Apple Metal `MTLBinaryArchive` provide reuse. Physical GPU execution
 requires target/device verification.
 
+## Zero-hitch deferred game scenes
+
+Never allocate heavy meshes, BVHs, fluid grids, or textures synchronously inside a route mount function or on Frame 0 of entering a game page. Wrap every page-embedded `GameScene` in the standardized `DeferredGameScene<SceneType, BundleType>` (`core/src/game/deferred/`) and manage route suspension via `GameEngineHost`:
+
+- `DeferredSceneConfig::new(title)` — defaults to `entry_defer_frames = DEFAULT_DEFERRED_ENTRY_FRAMES` (`1`) and native background hydration (`background_loading = cfg!(not(target_arch = "wasm32"))`).
+- `DeferredGameScene::new(config, build_bundle, install_scene)` (or `from_scene_builder`) — performs zero boot allocation, paints the Frame-0 placeholder without blocking route transitions, optionally builds `BundleType: Send + 'static` via `BackgroundTask` off the UI thread, and commits `SceneType` in O(1) on the UI thread.
+- Optional hooks: `.with_fast_ready_check(probe)` (skips worker spawn when a global template cache is warm while still honoring Frame-0 deferral), `.with_bg_enabled_flag(flag)`, `.with_on_state_change(cb)`, and `.with_loading_renderer(render_fn)`.
+- `GameEngineHost::new(scene, fixed_dt).with_resume_defer_frames(DEFAULT_DEFERRED_RESUME_FRAMES)` paired with `host.freeze()` (in `on_freeze`/`on_destroy`/background) and `host.resume_clean()` (in `on_mount`/`on_activate`/`on_resume`/foreground) clears stale input edges, resets `FrameClock`, and defers 1 simulation tick on route re-entry so cached viewports blit hitch-free.
+
 ## Custom drawing
 
 `canvas { painter: |bounds: Rect, dl: &mut DisplayList| { … } }` — or
