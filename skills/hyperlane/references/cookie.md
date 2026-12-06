@@ -127,11 +127,11 @@ impl ServerHook for CookieRoute {
 }
 ```
 
-### 获取所有 Cookie 字符串
+### 获取所有 Cookie
 
 > [!tip]
 >
-> 可以使用 `#[request_cookies]` 属性宏获取所有 Cookie 作为原始字符串。
+> 可以使用 `#[request_cookies]` 属性宏获取所有 Cookie，返回 `HashMapXxHash3_64<String, String>`。它调用 `Request::get_cookies()`，缺少 `Cookie` 请求头时会 panic；可恢复场景请使用 `Request::try_get_cookies()`。
 
 ```rust
 use hyperlane::*;
@@ -147,7 +147,7 @@ impl ServerHook for CookiesRoute {
 
     #[request_cookies(cookie_value)]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        // cookie_value is available as String
+        // cookie_value is available as HashMapXxHash3_64<String, String>
         Status::Continue
     }
 }

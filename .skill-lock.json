@@ -56,16 +56,16 @@
       "sourceType": "local",
       "skillPath": "skills/ctares/SKILL.md",
       "installedAt": "2026-11-27T02:25:56.210Z",
-      "updatedAt": "2026-11-27T14:16:20.666Z",
-      "skillFolderHash": "7271f89a5d2d3527466f26dd1c13605a5b9a0d2d"
+      "updatedAt": "2026-12-06T19:24:54.945Z",
+      "skillFolderHash": "b2609a790439ae4b2567127be957bdfbc5197d16"
     },
     "euv": {
       "source": "local",
       "sourceType": "local",
       "skillPath": "skills/euv/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-06T13:59:09.176Z",
-      "skillFolderHash": "ec09b75f342150c494a953b7e65fa2bdb89df36c"
+      "updatedAt": "2026-12-06T19:24:54.945Z",
+      "skillFolderHash": "67a0114329aa962841791a4b6e60dd7cbd0c5167"
     },
     "euv-design-restoration": {
       "source": "local",
@@ -80,8 +80,8 @@
       "sourceType": "local",
       "skillPath": "skills/euv-ui-standards/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-06T05:54:26.910Z",
-      "skillFolderHash": "500ca0b1e88ea50b54de8ed36252e01ddb68fddb"
+      "updatedAt": "2026-12-06T19:24:54.945Z",
+      "skillFolderHash": "14cfc1f0f63fe3b2f60e2d726e42613c2777d939"
     },
     "euv-verify-protocol": {
       "source": "local",
@@ -128,8 +128,8 @@
       "sourceType": "local",
       "skillPath": "skills/hyperlane/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-05T19:47:10.055Z",
-      "skillFolderHash": "3495b6ea51d000997345c19e4c0779ebc863e282"
+      "updatedAt": "2026-12-06T20:14:05.964Z",
+      "skillFolderHash": "edd9e32daa1b95b9af26bde8fea566c8fa192d39"
     },
     "engineering-code-review": {
       "source": "MiniMax-AI/mcode-stack",

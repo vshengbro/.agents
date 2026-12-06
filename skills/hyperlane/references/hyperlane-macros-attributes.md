@@ -67,7 +67,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 ```rust
 #[attributes(all_attrs)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // all_attrs 类型为 ThreadSafeAttributeStore
+    // all_attrs 类型为 &ThreadSafeAttributeStore
     Status::Continue
 }
 ```

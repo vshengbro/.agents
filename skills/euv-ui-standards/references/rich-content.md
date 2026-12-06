@@ -1,7 +1,7 @@
 # euv-ui 0.57.0 rich content and public component index
 
-> Baseline: euv **0.57.0** / `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663`.
-> Every name below is publicly re-exported by `euv_ui`; verify signatures in the cited module before changing call sites.
+> Baseline: euv **0.57.0** / `6dcbff097e1b3f8508be5196ef354b9470ecf613`.
+> Component, type, and helper names below are publicly re-exported by `euv_ui`; module rows are source lookup paths. Verify signatures in the cited module before changing call sites.
 > Snippets are source-checked against this SHA but were not compiled during this documentation sync.
 
 ## 1. Rendering and style boundary
@@ -10,15 +10,15 @@
 
 - Layout display modes are `Display::{Flex, Block, Grid, None}` and length units include `Length::{Auto, FitContent, Px, Percent, Fraction, ViewportWidth, ViewportHeight}`. Use `Width(Length::FitContent)` (never `AlignSelf::Start`) for compact inline pills that must hug text in columns and vertically center in rows.
 - Use typed text properties (`TextAlign`, font size/weight, line height, wrapping) and component-owned layout for wrapping labels and badges. Do not port browser-only inline-box fixes into Rust styles.
-- Multi-project `euv-docs` sites hide the left sidebar on home (`/`) and the dedicated full-directory route (`DOCS_DIRECTORY_ROUTE = "/directory"`), scope project page sidebars via `DocsViewerState::project_scoped_catalog_nodes(route)`, expose a topbar Directory button (`BTN_DIRECTORY_A11Y`) navigating to `/directory`, unify all topbar buttons on `OutlineSurface`, and auto-reset copy actions (`Copy SHA-256` and static HTML code copies) after `1800ms`.
+- Native `euv-docs` uses `DocsViewerState::home_route()` (`/` when present, otherwise the home/first page), mounts the recursive catalog tree as its sidebar, and opens the mobile catalog with the `DOCS_BNAV_CATALOG_ROUTE` sentinel driving `catalog_drawer_open`; there is no `/directory` route or project-scoping helper. Static HTML code copies reset to `Copy` after `1200ms`; the native catalog SHA copy sets a `Copied` label but does not schedule a reset.
 - Overlay layers use the nine public `Z_INDEX_*` constants in `ui/src/theme/token/const.rs`: 1, 100, 140, 150, 200, 201, 1000, 1100, 1200. There is no class-registry z-index test; exercise `EuvOverlayStack` and scene tests instead.
 - Safe area is runtime `SafeAreaInsets` from `use_window()` or `Context::get_safe_area()`, not a CSS environment-variable contract.
 
-Evidence: `ui/src/lib.rs`, `ui/src/theme/token/struct.rs`, `core/src/style/layout_prop/enum.rs`, `ui/src/theme/token/const.rs`.
+Evidence: `ui/src/lib.rs`, `ui/src/theme/token/struct.rs`, `core/src/style/layout_prop/enum.rs`, `ui/src/theme/token/const.rs`, `docs/src/viewer/impl.rs`, `docs/src/viewer/const.rs`, `docs/src/viewer/fn.rs`, `docs/src/generator/const.rs`.
 
-## 2. Twenty-seven public component modules
+## 2. Twenty-seven component modules
 
-`ui/src/component/mod.rs` publicly re-exports these 27 modules. The module name is a lookup path, not necessarily a namespace visible to consumers; slash suffixes abbreviate shared prefixes (for example `EuvKanbanBoard`/`Column`/`Card`).
+`ui/src/component/mod.rs` declares 27 modules and publicly re-exports their items. The module name is a lookup path, not necessarily a namespace visible to consumers; slash suffixes abbreviate shared prefixes (for example `EuvKanbanBoard`/`Column`/`Card`).
 
 | Module | Public entry points / models |
 |---|---|
@@ -153,10 +153,24 @@ Evidence: `ui/src/component/media/struct.rs`, `ui/src/component/media/impl.rs`, 
 - `EuvViewport3DSceneSummary::from_imported_scene(&ImportedScene3D)` and `from_world(&World3D)` build Studio inspector summaries.
 - A custom painter replaces the built-in grid / `Renderer3D` pass; a supplied `World3D` and optional quality signal select the direct 3D rendering path.
 
+### Shared `World3D` state accessors
+
+`World3D` stores its mesh library, static BVH, dynamic BVH, and mesh-local BVH cache behind `Arc`; cloning a world shares those allocations until mutation. The nine public accessors cover the first three stores:
+
+| Store | Immutable | Mutable (copy-on-write) | Replace |
+|---|---|---|---|
+| Mesh library | `get_mesh_library() -> &Vec<MeshLodChain>` | `get_mut_mesh_library() -> &mut Vec<MeshLodChain>` | `set_mesh_library(Vec<MeshLodChain>) -> &mut Self` |
+| Static BVH | `get_bvh() -> &Bvh3D` | `get_mut_bvh() -> &mut Bvh3D` | `set_bvh(Bvh3D) -> &mut Self` |
+| Dynamic BVH | `get_dynamic_bvh() -> &Bvh3D` | `get_mut_dynamic_bvh() -> &mut Bvh3D` | `set_dynamic_bvh(Bvh3D) -> &mut Self` |
+
+These methods are infallible. Mutable accessors call `Arc::make_mut`, cloning only when the allocation is shared; setters install a newly allocated `Arc` and return the world for chaining. `mesh_local_bvhs` remains internal with no public accessor. UI code should use `register_mesh`, normal world mutation, and `ensure_bvh` rather than replacing acceleration structures arbitrarily; `EuvViewport3DSceneSummary::from_world` reads meshes through `get_mesh_library()`.
+
+Evidence: `core/src/game/engine3d/world/struct.rs`, `core/src/game/engine3d/world/impl.rs`, `ui/src/component/viewport3d/impl.rs`.
+
 `EuvViewport3D::new(tokens)` initializes Game-mode defaults. The minimal component surface is `title`, `camera`, `fullscreen`, and `tokens`; `mode`, `debug_view`, inspector state, scene summary, world, quality, painter, and callbacks are configurable props. Do not treat builder-initialized signals as externally required fields.
 
-Evidence: `ui/src/component/viewport3d/struct.rs`, `ui/src/component/viewport3d/enum.rs`, `ui/src/component/viewport3d/impl.rs`, `ui/src/component/viewport3d/fn.rs`, `ui/src/component/viewport3d/type.rs`.
+Evidence: `ui/src/component/viewport3d/struct.rs`, `ui/src/component/viewport3d/enum.rs`, `ui/src/component/viewport3d/impl.rs`, `ui/src/component/viewport3d/fn.rs`, `ui/src/component/viewport3d/type.rs`, `core/src/game/engine3d/world/struct.rs`, `core/src/game/engine3d/world/impl.rs`.
 
 ## 7. Validation status
 
-Public exports, prop names, enum variants, and helper signatures were checked against the pinned `0.57.0` source. Relevant suites include `ui/tests/{chart,chart_layout,theme,components,fullscreen_btn,forms_kit,layout_data_kit,markdown_fixes,mermaid_layout,scene_studio,streaming_md,viewport3d,webview_sheet}`. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior was exercised by this documentation sync; run the cited tests and protocol suites for runtime evidence.
+Public exports, prop names, enum variants, and helper signatures were checked against the pinned `0.57.0` source. Relevant suites include `ui/tests/{chart,chart_layout,theme,components,fullscreen_btn,forms_kit,layout_data_kit,markdown_fixes,mermaid_layout,scene_studio,streaming_md,viewport3d,webview_sheet}`. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior was exercised by this documentation sync; run the cited tests and protocol suites for runtime evidence. Known source/policy gaps: native Markdown and catalog copy feedback has no scheduled reset, and the native docs viewer has no `/directory` route; do not document either as an existing framework feature.

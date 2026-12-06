@@ -1,6 +1,6 @@
 # `euv-ui`: design system, components, hooks and routing
 
-Source: `ui/src/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
+Source: `ui/src/` at `6dcbff097e1b3f8508be5196ef354b9470ecf613` / `0.57.0`.
 Names/signatures checked in source; examples were not compiled as standalone crates.
 
 `euv-ui` is a **separate crate** — it is not re-exported by `euv`, so

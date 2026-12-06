@@ -1,6 +1,6 @@
 # euv-ui 0.57.0 component and route templates
 
-> Baseline: euv-ui **0.57.0** / `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663`.
+> Baseline: euv-ui **0.57.0** / `6dcbff097e1b3f8508be5196ef354b9470ecf613`.
 
 All examples use the current Rust component API. Flat modules keep props in `ui/src/component/<module>/struct.rs`; newer kits use nested paths such as `ui/src/component/layout_kit/scaffold/struct.rs` and `ui/src/component/forms_kit/selectors/struct.rs`. Behavior lives in sibling `impl.rs` or `fn.rs`. Component roots mount into the ambient `Context` and return `NodeId`. Snippets are source-checked against this SHA but were not compiled during this documentation sync.
 
@@ -60,9 +60,9 @@ Evidence: `ui/src/component/button/struct.rs`, `ui/src/component/button/enum.rs`
 Use the canonical icon-only control instead of recreating chart/diagram/game fullscreen buttons:
 
 - Builders: `EuvFullscreenButton::enter(tokens)`, `exit(tokens)`, and `toggle(fullscreen_sig, tokens)`.
-- Modifiers: `fullscreen_sig(...)`, `reactive_mode(bool)`, `hide_when_fullscreen(...)`, `a11y_label(...)`, `a11y_hint(...)`, `on_click(...)`, and `style(...)`; call `.mount()` for a `NodeId`.
+- Modifiers: `fullscreen_sig(...)`, `reactive_mode(bool)`, `hide_when_fullscreen(...)`, `a11y_label(...)`, `a11y_hint(...)`, `on_click(...)`, and generated `style(...)`; call `.mount()` for a `NodeId`.
 - `EuvFullscreenButtonMode::{Enter, Exit}` selects the vector icon. `FULLSCREEN_BTN_ICON_SIZE` is `16.0`; the button itself uses `control_sm` (`30.0`) and `radius_sm`.
-- `resolve_fullscreen_button_surface(...)`, `fullscreen_button_base_style(...)`, `resolve_fullscreen_corner_insets(...)`, `resolve_toolbar_action_surface(...)`, `resolve_toolbar_header_surface(...)`, `toolbar_action_button_style(...)`, `toolbar_action_badge_style(...)`, `mount_toolbar_label_button(...)`, `animate_fullscreen_portal_enter(...)`, `animate_fullscreen_portal_exit(...)`, and `schedule_copy_feedback_reset(...)` are public for unified toolbar parity, smooth fullscreen transitions, and `1.8s` cross-platform copy auto-reset (`Context::schedule_timeout`, canceled on unmount).
+- Public helpers exported by `ui/src/component/fullscreen_btn/` are `draw_fullscreen_expand_icon`, `draw_fullscreen_collapse_icon`, `draw_fullscreen_icon`, `resolve_fullscreen_button_surface`, `fullscreen_button_default_label`, `fullscreen_button_base_style`, and `resolve_fullscreen_corner_insets`. Enter buttons use `SecondarySurface`; exit buttons use `SolidPrimary`; both preserve foreground/border on hover and press. There are no public toolbar-action or copy-feedback-reset helpers in this baseline. Static HTML code copies reset after `1200ms`, while native Markdown/catalog copy feedback currently has no scheduled reset.
 
 ```rust
 let open: Signal<bool> = Signal::new(false);
@@ -75,7 +75,7 @@ let exit: NodeId = EuvFullscreenButton::exit(tokens)
     .mount();
 ```
 
-Evidence: `ui/src/component/fullscreen_btn/struct.rs`, `ui/src/component/fullscreen_btn/enum.rs`, `ui/src/component/fullscreen_btn/fn.rs`, `ui/src/component/fullscreen_btn/impl.rs`.
+Evidence: `ui/src/component/fullscreen_btn/struct.rs`, `ui/src/component/fullscreen_btn/enum.rs`, `ui/src/component/fullscreen_btn/const.rs`, `ui/src/component/fullscreen_btn/fn.rs`, `ui/src/component/fullscreen_btn/impl.rs`, `ui/src/component/markdown/impl.rs`, `docs/src/viewer/fn.rs`, `docs/src/generator/const.rs`.
 
 ## 3. Cards, headers, and pages
 
@@ -220,9 +220,9 @@ Evidence: `ui/src/component/form/struct.rs`, `ui/src/component/form_extra/struct
 
 - `EuvTone` variants are `Neutral`, `Primary`, `Success`, `Warning`, and `Destructive`.
 - **Inline pill sizing & DataGrid/SplitPane contracts**: Compact inline pills (`EuvBadge`, `EuvTag`, `EuvKbd`, `EuvMarker`, `EuvExternalLink`, `EuvButton(Link)`, and Markdown inline pills) set `Width(Length::FitContent)` with default `AlignSelf::Auto`, so they hug their text inside `AlignItems::Stretch` columns while vertically centering alongside sibling controls inside `AlignItems::Center` rows (DataGrid toolbars, Kanban headers, NotificationCenter unread headers). `EuvDataGrid` Clear and `EuvNotificationCenter` Mark all read use bordered `Outline` buttons; DataGrid row checkboxes render centered vector `EuvIconName::Check` glyphs. Horizontal `EuvSplitPane` adapts naturally to content height unless an explicit `Style` height override is given.
-- `EuvViewport3D::new(tokens)` supplies Game-mode defaults; the minimal `view!` surface is `title`, `camera`, `fullscreen`, and `tokens`. With `world` supplied, `render_viewport3d_world_frame` builds `DirectGpuScenePass::PbrScene` and falls back to `Renderer3D` on headless/software backends. Mesh revision allocation/caching belongs to `World3D` / core, not to component props. `Game` mode renders an unobstructed viewport with a single fullscreen toggle button; `Studio` mode adds a collapsible Scene/Animation/Materials/Camera/Live-Link inspector rail.
+- `EuvViewport3D::new(tokens)` supplies Game-mode defaults; the minimal `view!` surface is `title`, `camera`, `fullscreen`, and `tokens`. With `world` supplied, `render_viewport3d_world_frame` builds `DirectGpuScenePass::PbrScene` and falls back to `Renderer3D` on headless/software backends. `World3D` owns shared copy-on-write mesh/BVH state; use its nine `get_*` / `get_mut_*` / `set_*` accessors rather than adding revision-cache props to the viewport (see `rich-content.md` §6). `Game` mode renders an unobstructed viewport with a single fullscreen toggle button; `Studio` mode adds a collapsible Scene/Animation/Materials/Camera/Live-Link inspector rail.
 
-Evidence: `ui/src/component/display/struct.rs`, `ui/src/component/display/enum.rs`, `ui/src/component/data_display/struct.rs`, `ui/src/component/data_display/impl.rs`, `ui/src/component/viewport3d/enum.rs`, `ui/src/component/viewport3d/struct.rs`.
+Evidence: `ui/src/component/display/struct.rs`, `ui/src/component/display/enum.rs`, `ui/src/component/data_display/struct.rs`, `ui/src/component/data_display/impl.rs`, `ui/src/component/viewport3d/enum.rs`, `ui/src/component/viewport3d/struct.rs`, `ui/src/component/viewport3d/impl.rs`, `ui/src/component/viewport3d/fn.rs`, `core/src/game/engine3d/world/struct.rs`, `core/src/game/engine3d/world/impl.rs`.
 
 ## 6. Navigation, shell, and site components
 
@@ -373,4 +373,4 @@ Evidence: `example/src/state/const.rs`, `example/src/pages/overview/fn.rs`.
 
 ## 10. Validation status
 
-Component names, props, and invariants above were checked against the pinned `0.57.0` source (`7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663`). Relevant suites include `ui/tests/{theme,components,chrome_policy,fullscreen_btn,forms_kit,layout_data_kit,streaming_md,scene_studio,webview_sheet}` and `example/tests/showcase/{components,e2e,fullscreen_parity,redesign}`. Platform-specific WebView/IME/GPU behavior still requires device or live-bridge verification; source inspection alone is not a runtime pass.
+Component names, props, and invariants above were checked against the pinned `0.57.0` source (`6dcbff097e1b3f8508be5196ef354b9470ecf613`). Source counts are 27 component modules, 29 example page modules, and 27 `SHOWCASE_ROUTES` entries. Relevant suites include `ui/tests/{theme,components,chrome_policy,fullscreen_btn,forms_kit,layout_data_kit,streaming_md,scene_studio,webview_sheet}` and `example/tests/showcase/{components,e2e,fullscreen_parity,redesign}`. Platform-specific WebView/IME/GPU behavior still requires device or live-bridge verification; source inspection alone is not a runtime pass. Native copy-feedback reset remains a policy requirement rather than an existing public helper in this source.

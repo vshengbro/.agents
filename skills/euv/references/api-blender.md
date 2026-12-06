@@ -2,7 +2,7 @@
 
 Source: `cli/src/blender/`, `cli/src/args/enum.rs`, and
 `core/src/game/engine3d/{asset,blend,gltf}/` at
-`7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
+`6dcbff097e1b3f8508be5196ef354b9470ecf613` / `0.57.0`.
 Module headings are source paths; their public items are glob-re-exported at
 the crate root. Names/signatures were checked in source. CLI help was exercised
 from a binary built at this SHA; Blender/device execution was not verified.

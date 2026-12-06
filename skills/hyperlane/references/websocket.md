@@ -57,7 +57,7 @@ impl ServerHook for WsRoute {
 
 ## 属性宏形式
 
-`#[try_get_websocket_request(body)]` 会持续读取直到失败或连接关闭，每次把 payload 写入当前请求体并执行函数体。宏自带最终的 `Status::Continue`，因此函数体语句应以分号结束：
+`#[try_get_websocket_request(body)]` 会持续读取直到失败或连接关闭，每次把 payload 写入当前请求体并执行函数体。宏自带最终的 `Status::Continue`，因此函数体语句应以分号结束。握手必须在进入读取循环前完成一次；不要把握手代码放进循环体。
 
 ```rust
 use hyperlane::*;
@@ -71,16 +71,41 @@ impl ServerHook for WsMacroRoute {
         Self
     }
 
-    #[is_ws_upgrade_type]
-    #[try_get_websocket_request(body)]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
+        if !ctx.get_request().is_ws_upgrade_type() {
+            return Status::Continue;
+        }
+        let Some(key) = ctx.get_request().try_get_header_back(SEC_WEBSOCKET_KEY) else {
+            return Status::Reject;
+        };
+        let Some(accept) = WebSocketFrame::try_generate_accept_key(key) else {
+            return Status::Reject;
+        };
+        let head: Vec<u8> = ctx
+            .get_mut_response()
+            .set_version(HttpVersion::Http1_1)
+            .set_status_code(101)
+            .set_header(UPGRADE, WEBSOCKET)
+            .set_header(CONNECTION, "Upgrade")
+            .set_header(SEC_WEBSOCKET_ACCEPT, &accept)
+            .build();
+        if stream.try_send(head).await.is_err() {
+            return Status::Reject;
+        }
+        Self::read_frames(stream, ctx).await
+    }
+}
+
+impl WsMacroRoute {
+    #[try_get_websocket_request(body)]
+    async fn read_frames(stream: &mut Stream, ctx: &mut Context) -> Status {
         let frames: Vec<ResponseBody> = WebSocketFrame::create_frame_list(&body);
         stream.send_list(frames).await;
     }
 }
 ```
 
-此简化形式仍要求先由应用完成 `101` 握手；插件只负责握手后的读取、广播和生命周期。
+此形式先完成一次 `101` 握手，再进入属性宏读取循环；插件只负责握手后的读取、广播和生命周期。
 
 ## 客户端
 

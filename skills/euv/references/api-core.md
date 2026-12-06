@@ -1,6 +1,6 @@
 # euv-core public API
 
-Source: `core/src/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
+Source: `core/src/` at `6dcbff097e1b3f8508be5196ef354b9470ecf613` / `0.57.0`.
 Curated public API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source; examples are illustrative and **not compiled** unless a
 reference explicitly says otherwise. Target/cfg availability still requires
@@ -196,8 +196,11 @@ See [Media and System](api-media-system.md) and [Platforms](platform.md).
 
 The game surface now includes `algorithms`, `fluid_kit`, and the expanded
 `engine3d` modules `city_eco`, `jianlai`, `light_rig`, `modeling`, `raytrace`,
-and `vehicles`. These are root-exported through `game::*`.
+and `vehicles`. These are root-exported through `game::*`. `World3D` exposes
+nine explicit copy-on-write accessors for its shared mesh library and static
+and dynamic BVHs; use them instead of field access.
 
-See [Game and 3D](api-game3d.md) for the current module map and representative
-constructors. Rendering, physics, assets and UI viewports remain distinct:
-use `game`/`engine3d` for simulation and `euv_ui` for components.
+See [Game and 3D](api-game3d.md) for the current module map, accessor
+signatures, and representative constructors. Rendering, physics, assets and
+UI viewports remain distinct: use `game`/`engine3d` for simulation and
+`euv_ui` for components.

@@ -1,6 +1,6 @@
 # euv pitfalls (symptom → cause)
 
-Source baseline: `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
+Source baseline: `6dcbff097e1b3f8508be5196ef354b9470ecf613` / `0.57.0`.
 Names/paths checked against this source tree; runtime behavior requires target/device verification.
 
 ## Compile errors and current API

@@ -31,9 +31,9 @@ Orders are the literal `#[hyperlane::request_middleware(N)]` / `#[hyperlane::res
 | `hyperlane-plugin-maintenance` | `plugin/maintenance` | -109 | — |
 | `hyperlane-plugin-mcp` | `plugin/mcp` | -60 | — |
 | `hyperlane-plugin-metrics` | `plugin/metrics` | -115 | 95 |
-| `hyperlane-plugin-mq` | `plugin/mq` | broker | — |
+| `hyperlane-plugin-mq` | `plugin/mq` | — | — |
 | `hyperlane-plugin-multipart` | `plugin/multipart` | -76 | — |
-| `hyperlane-plugin-negotiate` | `plugin/negotiate` | explicit | explicit |
+| `hyperlane-plugin-negotiate` | `plugin/negotiate` | — | — |
 | `hyperlane-plugin-openapi` | `plugin/openapi` | -52 | — |
 | `hyperlane-plugin-problem-details` | `plugin/problem_details` | — | -62 |
 | `hyperlane-plugin-rate-limit` | `plugin/rate_limit` | -95 | — |
@@ -42,18 +42,18 @@ Orders are the literal `#[hyperlane::request_middleware(N)]` / `#[hyperlane::res
 | `hyperlane-plugin-scheduler` | `plugin/scheduler` | — | — |
 | `hyperlane-plugin-security` | `plugin/security` | -105 | -75 |
 | `hyperlane-plugin-session` | `plugin/session` | -85 | -70 |
-| `hyperlane-plugin-shutdown` | `plugin/shutdown` | control hook | — |
-| `hyperlane-plugin-sse` | `plugin/sse` | route helper | — |
+| `hyperlane-plugin-shutdown` | `plugin/shutdown` | — | — |
+| `hyperlane-plugin-sse` | `plugin/sse` | — | — |
 | `hyperlane-plugin-static-files` | `plugin/static_files` | -55 | — |
 | `hyperlane-plugin-tenant` | `plugin/tenant` | -98 | — |
 | `hyperlane-plugin-timeout` | `plugin/timeout` | -112 | 82 |
 | `hyperlane-plugin-tracing` | `plugin/tracing` | -130 | 90 |
 | `hyperlane-plugin-webhook` | `plugin/webhook` | -58 | — |
-| `hyperlane-plugin-websocket` | `plugin/websocket` | route helper | — |
+| `hyperlane-plugin-websocket` | `plugin/websocket` | — | — |
 
 ## Attachment model
 
-**33 of 40** attach through attribute macros. The macro expands to `inventory::submit!`; `#[hyperlane(server: Server)]` collects submitted hooks, checks order uniqueness, sorts them, and installs them. A manually constructed `Server` must explicitly iterate `hyperlane::inventory::iter()` and call `handle_hook`; adding a dependency alone does not mutate a server.
+**33 of 40** attach through attribute macros. The macro expands to `inventory::submit!`; `#[hyperlane(server: Server)]` collects submitted hooks, checks order uniqueness, sorts them, and installs them. A manually constructed `Server` must collect the submitted hooks, check order uniqueness, sort them, and then call `handle_hook` for each; adding a dependency alone does not mutate a server.
 
 The seven non-attribute crates are:
 

@@ -1,6 +1,6 @@
 # Platforms, window and OS integration
 
-Source: `core/src/platform/`, `core/src/window/`, `core/src/system/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
+Source: `core/src/platform/`, `core/src/window/`, `core/src/system/` at `6dcbff097e1b3f8508be5196ef354b9470ecf613` / `0.57.0`.
 Verification: names/signatures checked against this source tree; code examples are illustrative and not compiled as standalone crates. Runtime behavior requires target/device verification.
 
 

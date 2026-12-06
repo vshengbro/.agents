@@ -23,7 +23,7 @@ impl ServerHook for BodyRoute {
 
     #[request_body(body)]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        // body 可用作 RequestBody (Vec<u8>)
+        // body 可用作 &RequestBody (&Vec<u8>)
         Status::Continue
     }
 }
@@ -134,7 +134,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 ```rust
 #[request_headers(headers)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // headers 类型为 RequestHeaders
+    // headers 类型为 &RequestHeaders
     Status::Continue
 }
 ```
@@ -175,7 +175,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 ```rust
 #[request_querys(querys)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // querys 类型为 RequestQuerys
+    // querys 类型为 &RequestQuerys
     Status::Continue
 }
 ```
@@ -194,7 +194,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 ```rust
 #[request_path(path)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // path 类型为 RequestPath
+    // path 类型为 &RequestPath (&String)
     Status::Continue
 }
 ```
@@ -204,7 +204,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 ```rust
 #[request_version(version)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // version 类型为 RequestVersion
+    // version 类型为 &RequestVersion (&HttpVersion)
     Status::Continue
 }
 ```
@@ -231,12 +231,14 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 获取所有 Cookie 字符串
+### 获取所有 Cookie
+
+`#[request_cookies]` 调用 `Request::get_cookies()`，返回 `HashMapXxHash3_64<String, String>`；缺少 `Cookie` 请求头时会 panic。可恢复场景请使用 `Request::try_get_cookies()`。
 
 ```rust
 #[request_cookies(cookie_value)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // cookie_value 类型为 String（原始 Cookie 头字符串）
+    // cookie_value 类型为 HashMapXxHash3_64<String, String>
     Status::Continue
 }
 ```

@@ -261,9 +261,7 @@ the redirect target, or `None` for an interim `1xx` response other than `101`.
 
 The rules:
 
-- a status below `100` or above `599`, a status line that is not
-  `HTTP/x.y <code>`, or a malformed status line is
-  `RequestError::Request(INVALID_RESPONSE_FRAMING)`;
+- a status below `100` or above `599`, a missing `HTTP/` prefix, a missing space before the three-digit code, a non-digit code, or a missing space/CR after the code is `RequestError::Request(INVALID_RESPONSE_FRAMING)`; the version token is not strictly validated as `x.y`;
 - `101 Switching Protocols`, `204 No Content`, `205 Reset Content` and
   `304 Not Modified` end the body at the headers;
 - a **HEAD** response ends at the headers regardless of the framing fields it

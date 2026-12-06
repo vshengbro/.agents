@@ -30,7 +30,7 @@ impl ServerHook for PrologueRoute {
 
 ## epilogue_macros
 
-在函数体之后注入代码，宏列表按尾部插入顺序应用（最后一个宏是最外层）：
+在函数体之后注入代码，宏按列表顺序应用，生成语句也按列表顺序执行；例如先发送再刷新应写成 `try_send, flush`：
 
 ```rust
 #[response_middleware(1)]

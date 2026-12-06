@@ -4,14 +4,16 @@
 
 Source: `cli/src/`.
 
-The CLI has **four subcommands** — `watch`, `new`, `template`, `fmt` — plus `-h`/`--help` and `-v`/`--version` flags. `bump`, `sync`, and `publish` come from the external `crate-cli`. The built binary's `--help` and `--version` output was checked at this SHA (`hyperlane-cli 23.4.1`).
+The CLI has **four subcommands** — `watch`, `new`, `template`, `fmt` — plus `-h`/`--help` and `-v`/`--version` flags. `bump`, `sync`, and `publish` come from the external `crate-cli`. The package defines one binary named `hyperlane`; its help/version strings identify the tool as `hyperlane-cli`, and the version is `env!("CARGO_PKG_VERSION")` (`23.4.1` at this baseline).
 
-`fmt` accepts `--check`, `--path <PATH>`, and a positional path. Its exact order is:
+`fmt` accepts `--check`, `--path <PATH>`, and a positional path. For workspace or `Cargo.toml` targets, its exact order is:
 
 1. `crate_cli::execute_unified_fmt` (text files, derives, and `cargo fmt`).
 2. Workspace `cargo fmt` for manifest/workspace targets.
 3. Hyperlane attribute normalization.
 4. Only when not checking and attributes changed, workspace `cargo fmt` again.
+
+A single non-manifest file still runs text formatting and Hyperlane attribute normalization, but skips both workspace `cargo fmt` passes.
 
 See [SKILL.md §7 Verification and release](../SKILL.md#7-verification-and-release).
 

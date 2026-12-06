@@ -1,6 +1,6 @@
 # euv-ui 0.57.0 theme and design tokens
 
-> Baseline: euv-ui **0.57.0** / `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663`.
+> Baseline: euv-ui **0.57.0** / `6dcbff097e1b3f8508be5196ef354b9470ecf613`.
 
 This reference describes the typed token model in `ui/src/theme/` and offline brand image pipeline in `ui/src/brand/`. It does not describe a CSS variable layer. Snippets are source-checked against this SHA but were not compiled during this documentation sync.
 

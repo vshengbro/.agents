@@ -66,11 +66,12 @@ Preserve one-way dependencies from constants/codecs through wire types to core, 
 
 - `ServerHook::new(&mut Stream, &mut Context)` and `handle(self, &mut Stream, &mut Context)` are async; registration methods on `Server` are synchronous.
 - `Server::run().await` returns `Result<ServerControlHook, Box<ServerError>>`; it starts listeners and does not wait for shutdown.
-- Attribute macros submit `HookType` values to `inventory`. `#[hyperlane(server: Server)]` collects, validates and sorts them. A manually built `Server` must collect/install them explicitly; a dependency alone does not mutate an existing server.
+- Attribute macros submit `HookType` values to `inventory`. `#[hyperlane(server: Server)]` collects, validates and sorts them. A manually built `Server` must collect, validate, sort, and install them explicitly; adding a dependency alone does not mutate an existing server.
 - Smaller hook orders run first. `None` sorts before `Some(isize)`; uniqueness is checked per hook kind.
 - No-argument `#[try_send]` discards the `Result`. No-argument `#[send]` calls `ctx.try_send_response(stream).await.unwrap()` and panics on the first error; there is no NUL-byte retry.
 - `#[try_get_http_request]` and `#[try_get_websocket_request]` loop until read failure/closure and append the final `Status::Continue`; decorated bodies must not end with an unsemicolonized tail expression. The HTTP form without a variable fills the current request in place; the WebSocket form stores each payload in the request body.
 - `prologue_hooks`/`epilogue_hooks` await each expression and discard its return value; returning `Status::Reject` from such a helper does not reject the pipeline.
+- `epilogue_macros` executes generated statements in macro-list order; use `try_send, flush` when the response must be sent before flushing.
 - Prefer `ctx.build_response()` or `ctx.try_send_response(stream)` for HEAD-aware serialization. Explicit `stream.send(...)` writes bytes verbatim.
 - Neither core WebSocket helpers nor `hyperlane-plugin-websocket` sends the `101` handshake automatically; applications must send it before entering the WebSocket read/broadcast loop.
 - `#[closed]` is not a closed-connection detector: it injects `stream.set_closed(true)` at function entry, before the body.
@@ -94,7 +95,7 @@ cargo test --workspace --all-features
 cargo check --release --workspace --all-features
 ```
 
-- `hyperlane fmt` runs unified `crate-cli` formatting, workspace `cargo fmt`, Hyperlane attribute normalization, then a second `cargo fmt` only when attributes changed and not checking.
+- `hyperlane fmt` runs unified `crate-cli` formatting, workspace `cargo fmt` for workspace/`Cargo.toml` targets, Hyperlane attribute normalization, then a second `cargo fmt` only when attributes changed and not checking. A single non-manifest file skips the workspace `cargo fmt` passes.
 - Release from source truth: bump only `[workspace.package].version`; the `master` publish job runs `crate sync`, `crate fmt`, `hyperlane fmt`, repeats formatting when it created the sync commit, then publishes and releases.
 - `PACKAGES` in the release workflow is release-note input, not publish order. Downstream repository cascades are external policy and are not established by this source tree.
 - Pass structural, dependency-ordering, and pure-English gates without bypassing hooks. Verify remote SHA/content after any push performed by the integrating agent.

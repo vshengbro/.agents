@@ -1,6 +1,6 @@
 # Platform backends, viewport tiling and host adapters
 
-Source: `core/src/platform/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
+Source: `core/src/platform/` at `6dcbff097e1b3f8508be5196ef354b9470ecf613` / `0.57.0`.
 Module headings are source paths; their public items are glob-re-exported at
 the crate root; `viewport` is declared `pub mod`. Names/signatures checked in source; OS/device behavior requires target verification.
 

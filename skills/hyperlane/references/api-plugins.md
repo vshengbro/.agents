@@ -500,3 +500,5 @@ Public initialization:
 Public root exports:
 
 `BroadcastType`, `WebSocket`, `WebSocketPlugin`, `WebSocketConfig`, `BroadcastTypeTrait`
+
+`WebSocketConfig` derives `Data`, but most fields use `#[set(skip)]`; use the consuming hand-written builder methods in `references/hyperlane-plugin-websocket.md` rather than expecting generated setters. Getters exist only for fields whose getter generation is not skipped.

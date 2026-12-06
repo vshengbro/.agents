@@ -1,6 +1,6 @@
 # euv-macros syntax reference
 
-Source: `macros/src/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
+Source: `macros/src/` at `6dcbff097e1b3f8508be5196ef354b9470ecf613` / `0.57.0`.
 Scope: names and syntax verified from source; code examples below are illustrative and were not compiled as standalone crates.
 
 **Thirteen exported proc-macro definitions, including `Props` derive.** All are re-exported at the `euv` root (`pub use {euv_core::*, euv_macros::*}` in `src/lib.rs`), so `use euv::*` is enough.

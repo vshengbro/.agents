@@ -1,6 +1,6 @@
 # Game, 3D, asset and audio API
 
-Source: `core/src/game/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
+Source: `core/src/game/` at `6dcbff097e1b3f8508be5196ef354b9470ecf613` / `0.57.0`.
 Module headings are source paths; their public items are glob-re-exported at
 the crate root. Names/signatures checked in source; GPU, Blender, and device execution were not verified.
 
@@ -59,6 +59,29 @@ and `SceneColliderShape3D` provide hierarchical transforms, collections,
 morph weights, and topology ordering. Advanced public types include
 `EnvironmentIbl3D`, `LumenRadianceCache`, `NiagaraSystem3D`, `HiZPyramid`,
 `NaniteClusterDag`, `TsrUpscaler`, and `AdaptiveFrameGovernor`.
+
+## Shared `World3D` state
+
+`World3D` stores `mesh_library`, `bvh`, `dynamic_bvh`, and the internal
+`mesh_local_bvhs` cache behind `Arc`. Cloning a world shares those allocations
+until mutation. The nine public accessors cover the first three stores:
+
+| Store | Immutable | Mutable (copy-on-write) | Replace |
+|---|---|---|---|
+| Mesh library | `get_mesh_library() -> &Vec<MeshLodChain>` | `get_mut_mesh_library() -> &mut Vec<MeshLodChain>` | `set_mesh_library(Vec<MeshLodChain>) -> &mut Self` |
+| Static BVH | `get_bvh() -> &Bvh3D` | `get_mut_bvh() -> &mut Bvh3D` | `set_bvh(Bvh3D) -> &mut Self` |
+| Dynamic BVH | `get_dynamic_bvh() -> &Bvh3D` | `get_mut_dynamic_bvh() -> &mut Bvh3D` | `set_dynamic_bvh(Bvh3D) -> &mut Self` |
+
+These methods are infallible. Mutable accessors call `Arc::make_mut`, cloning
+only when the allocation is shared; setters install a newly allocated `Arc`
+and return the world for chaining. `mesh_local_bvhs` remains internal with no
+public accessor. Prefer `register_mesh`, normal world mutation, and
+`ensure_bvh` over arbitrary acceleration-structure replacement. UI inspector
+summaries read meshes through `get_mesh_library()`.
+
+Evidence: `core/src/game/engine3d/world/struct.rs`,
+`core/src/game/engine3d/world/impl.rs`, and
+`ui/src/component/viewport3d/impl.rs`.
 
 ## Algorithms kit (`game::algorithms`)
 

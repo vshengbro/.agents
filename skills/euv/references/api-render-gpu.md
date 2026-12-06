@@ -1,6 +1,6 @@
 # Rendering, adaptive GPU, compute and render graph
 
-Source: `core/src/render/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
+Source: `core/src/render/` at `6dcbff097e1b3f8508be5196ef354b9470ecf613` / `0.57.0`.
 Module headings are source paths; their public items are glob-re-exported at
 the crate root. Names/signatures checked in source; physical GPU execution and cross-device parity were not verified.
 
