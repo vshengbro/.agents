@@ -59,7 +59,7 @@ class GlobalPreCommitCiGateTests(unittest.TestCase):
         self.bin_dir = self.root / "fake-bin"
         self.bin_dir.mkdir()
         self.log_file = self.root / "commands.log"
-        self.base_env = dict(os.environ)
+        self.base_env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         self.base_env["PYTHONDONTWRITEBYTECODE"] = "1"
         self.base_env["PATH"] = f"{self.bin_dir}{os.pathsep}{self.base_env.get('PATH', '')}"
         self.base_env["STUB_LOG"] = str(self.log_file)
@@ -271,6 +271,57 @@ class GlobalPreCommitCiGateTests(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
         cmds = self.logged_commands()
         self.assertIn("cargo test --all-features", cmds)
+
+    def test_inherited_parent_git_env_never_corrupts_parent_repo(self) -> None:
+        parent_repo = self.root / "parent-repo"
+        parent_repo.mkdir()
+        subprocess.run(
+            ["git", "init", "--initial-branch=master"],
+            cwd=parent_repo,
+            env=self.base_env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=True,
+        )
+        (parent_repo / "README.md").write_text("# Parent\n", encoding="utf-8")
+        subprocess.run(
+            ["git", "add", "README.md"],
+            cwd=parent_repo,
+            env=self.base_env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=True,
+        )
+        poisoned_env = dict(self.base_env)
+        poisoned_env["GIT_DIR"] = str(parent_repo / ".git")
+        poisoned_env["GIT_INDEX_FILE"] = str(parent_repo / ".git" / "index")
+        poisoned_env["GIT_WORK_TREE"] = str(parent_repo)
+        res = subprocess.run(
+            [
+                "python3",
+                str(Path(__file__).resolve()),
+                "GlobalPreCommitCiGateTests.test_skips_ci_gates_for_non_code_readme_only_commit",
+            ],
+            cwd=HOOKS_DIR,
+            env=poisoned_env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        bare = subprocess.run(
+            ["git", "config", "--get", "core.bare"],
+            cwd=parent_repo,
+            env=self.base_env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        self.assertEqual(bare, "false")
 
 
 if __name__ == "__main__":

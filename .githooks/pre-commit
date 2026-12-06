@@ -24,20 +24,33 @@ echo "pre-commit (.agents): running scripts/update_skill_lock.py --check ..."
 python3 "$REPO_ROOT/scripts/update_skill_lock.py" --check
 
 # 3. Full unit test suites for skill lock, git-standards policy helpers, and hooks.
+# Strip parent git commit environment variables so nested temporary fixture repos
+# never inherit GIT_DIR / GIT_INDEX_FILE and mutate the parent repository.
+run_isolated_py() {
+    env -u GIT_DIR \
+        -u GIT_WORK_TREE \
+        -u GIT_INDEX_FILE \
+        -u GIT_OBJECT_DIRECTORY \
+        -u GIT_ALTERNATE_OBJECT_DIRECTORIES \
+        -u GIT_COMMON_DIR \
+        -u GIT_PREFIX \
+        "$@"
+}
+
 echo "pre-commit (.agents): running scripts/test_update_skill_lock.py ..."
-python3 "$REPO_ROOT/scripts/test_update_skill_lock.py"
+run_isolated_py python3 "$REPO_ROOT/scripts/test_update_skill_lock.py"
 
 echo "pre-commit (.agents): running git-standards policy helper self-tests ..."
-python3 "$REPO_ROOT/skills/git-standards/scripts/classify_change.py" --self-test
-python3 "$REPO_ROOT/skills/git-standards/scripts/style_blocks_test.py"
+run_isolated_py python3 "$REPO_ROOT/skills/git-standards/scripts/classify_change.py" --self-test
+run_isolated_py python3 "$REPO_ROOT/skills/git-standards/scripts/style_blocks_test.py"
 
 echo "pre-commit (.agents): running Rust git hook unit tests ..."
-python3 "$REPO_ROOT/skills/rust-standards/references/hooks/tests/test_dep_order_links.py"
-python3 "$REPO_ROOT/skills/rust-standards/references/hooks/tests/test_pre_commit_ci_gates.py"
+run_isolated_py python3 "$REPO_ROOT/skills/rust-standards/references/hooks/tests/test_dep_order_links.py"
+run_isolated_py python3 "$REPO_ROOT/skills/rust-standards/references/hooks/tests/test_pre_commit_ci_gates.py"
 
 if [[ "${AGENTS_HOOK_SELF_TEST_ACTIVE:-0}" != "1" ]]; then
     echo "pre-commit (.agents): running scripts/test_githooks.py ..."
-    AGENTS_HOOK_SELF_TEST_ACTIVE=1 python3 "$REPO_ROOT/scripts/test_githooks.py"
+    run_isolated_py env AGENTS_HOOK_SELF_TEST_ACTIVE=1 python3 "$REPO_ROOT/scripts/test_githooks.py"
 fi
 
 echo "pre-commit (.agents): all pre-publish audits and unit tests PASSED"

@@ -29,7 +29,7 @@ class AgentsRepoGitHooksTests(unittest.TestCase):
         self.repo = self.root / "agents-fixture"
         self.repo.mkdir()
         self.log_file = self.root / "hook-runs.log"
-        self.env = dict(os.environ)
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         self.env["PYTHONDONTWRITEBYTECODE"] = "1"
         self.env["AGENTS_HOOK_LOG"] = str(self.log_file)
         self.env.pop("AGENTS_HOOK_FAIL", None)
@@ -178,6 +178,67 @@ class AgentsRepoGitHooksTests(unittest.TestCase):
             "feat(hooks): " + ("a" * 70) + "\n"
         )
         self.assertNotEqual(too_long.returncode, 0)
+
+    def test_inherited_parent_git_env_never_corrupts_parent_repo(self) -> None:
+        parent_repo = self.root / "parent-repo"
+        parent_repo.mkdir()
+        subprocess.run(
+            ["git", "init", "--initial-branch=master"],
+            cwd=parent_repo,
+            env=self.env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=True,
+        )
+        (parent_repo / "README.md").write_text("# Parent\n", encoding="utf-8")
+        subprocess.run(
+            ["git", "add", "README.md"],
+            cwd=parent_repo,
+            env=self.env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=True,
+        )
+        poisoned_env = dict(self.env)
+        poisoned_env["GIT_DIR"] = str(parent_repo / ".git")
+        poisoned_env["GIT_INDEX_FILE"] = str(parent_repo / ".git" / "index")
+        poisoned_env["GIT_WORK_TREE"] = str(parent_repo)
+        res = subprocess.run(
+            [
+                "python3",
+                str(REPO_ROOT / "scripts" / "test_githooks.py"),
+                "AgentsRepoGitHooksTests.test_pre_commit_runs_all_audits_and_unit_tests",
+            ],
+            cwd=REPO_ROOT,
+            env=poisoned_env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        bare = subprocess.run(
+            ["git", "config", "--get", "core.bare"],
+            cwd=parent_repo,
+            env=self.env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        self.assertEqual(bare, "false")
+        cached = subprocess.run(
+            ["git", "diff", "--cached", "--name-only"],
+            cwd=parent_repo,
+            env=self.env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=True,
+        ).stdout.strip().splitlines()
+        self.assertEqual(cached, ["README.md"])
 
 
 if __name__ == "__main__":

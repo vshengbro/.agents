@@ -20,7 +20,8 @@ class ManifestLinkTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="dep-links-", dir=os.environ.get("TMPDIR"))
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env["PYTHONDONTWRITEBYTECODE"] = "1"
         self.git("init", "--initial-branch=master")
         self.write("Cargo.toml", WORKSPACE)
         self.write("shared/Cargo.toml", '[package]\nname = "shared"\nversion = "0.1.0"\n')
