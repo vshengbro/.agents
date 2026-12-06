@@ -1,5 +1,5 @@
 {
-  "version": 30,
+  "version": 31,
   "skills": {
     "agent-skills-source-sync": {
       "source": "local",
@@ -64,8 +64,8 @@
       "sourceType": "local",
       "skillPath": "skills/euv/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-06T05:54:26.910Z",
-      "skillFolderHash": "7b313863505f91e1add109f23a32d90546343022"
+      "updatedAt": "2026-12-06T13:59:09.176Z",
+      "skillFolderHash": "ec09b75f342150c494a953b7e65fa2bdb89df36c"
     },
     "euv-design-restoration": {
       "source": "local",
@@ -217,6 +217,14 @@
       "installedAt": "2026-10-20T14:58:41.039Z",
       "updatedAt": "2026-10-28T15:55:17.570Z",
       "skillFolderHash": "650884b97ef9dc784486e4e993ebe3676ea1151a"
+    },
+    "unit-testing-standards": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": "skills/unit-testing-standards/SKILL.md",
+      "installedAt": "2026-12-06T13:59:09.176Z",
+      "updatedAt": "2026-12-06T13:59:09.176Z",
+      "skillFolderHash": "98bedc63b5486eb4a0ad6c22240e01b69ae1a03d"
     },
     "blocked-page-recovery": {
       "source": "local",
