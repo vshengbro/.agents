@@ -149,9 +149,9 @@ Stored at `performance/observability/baselines/v1.json` and populated exclusivel
 
 ## 5. Five Normalized Runtime Protocol Channels (`devtools` Feature Bridge; Always-Active Cold-Path Panic Hook)
 
-### Semantic `devtools` Cargo Feature (`default = []` Everywhere)
+### Debug-Auto `devtools` Gate (`default = []` Everywhere)
 
-All AI runtime introspection, automation bridges, and test hooks are gated behind a single semantic opt-in Cargo feature `devtools` that is **NEVER** enabled in `default`:
+All AI runtime introspection, automation bridges, and test hooks are gated behind `#[cfg(any(debug_assertions, feature = "devtools"))]` (active automatically in debug builds on Native + WASM, opt-in via `--features devtools` in `--release` for `euv-cli` `euv verify`, and **NEVER** enabled in `default` features):
 
 - `core/Cargo.toml`: `devtools = []`
 - `Cargo.toml` (root `euv` facade): `devtools = ["euv-core/devtools"]`
@@ -163,9 +163,9 @@ All AI runtime introspection, automation bridges, and test hooks are gated behin
 
 All `devtools` vs production code separation MUST use the canonical zero-cost compile-time macros exported by `euv-core` / `euv`, **encapsulated inside framework and component internals** so business/app code stays 100% normal with **zero `#[cfg(feature = "devtools")]` or `#[cfg(debug_assertions)]` boilerplate**:
 
-- `euv_devtools_only! { ... }` — statement/block form expanding ONLY under `#[cfg(feature = "devtools")]` (zero-cost `{}` otherwise).
-- `euv_devtools_only_items! { ... }` — item form annotating every item with `#[cfg(feature = "devtools")]` (zero tokens otherwise).
-- `euv_prod_only! { ... }` / `euv_prod_only_items! { ... }` — expands ONLY under `#[cfg(not(feature = "devtools"))]`.
+- `euv_devtools_only! { ... }` — statement/block form expanding ONLY under `#[cfg(any(debug_assertions, feature = "devtools"))]` (zero-cost `{}` in default `--release`).
+- `euv_devtools_only_items! { ... }` — item form annotating every item with `#[cfg(any(debug_assertions, feature = "devtools"))]` (zero tokens in default `--release`).
+- `euv_prod_only! { ... }` / `euv_prod_only_items! { ... }` — expands ONLY under `#[cfg(not(any(debug_assertions, feature = "devtools")))]`.
 - `euv_devtools_or_prod! { devtools => { ... }, prod => { ... } }` — compile-time dual-branch expression macro.
 
 **Zero-Boilerplate Encapsulation Contract**:

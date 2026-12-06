@@ -8,8 +8,9 @@
 
 `euv-ui` composes a retained native scene graph. Styles are typed `Style` values resolved from `ThemeTokens`; there is no CSS class registry, stylesheet injection, DOM template layer, or browser `class!` macro in `euv-ui`. The token bundle is exactly 23 `ThemePalette` color fields plus 16 `ThemeGeometry` fields, shared by 17 schemes and two modes.
 
-- Layout display modes are `Display::{Flex, Block, Grid, None}`. There are no `inline-flex` / `inline-block` display variants or browser box-decoration rules in `core/src/style/layout_prop/enum.rs`.
+- Layout display modes are `Display::{Flex, Block, Grid, None}` and length units include `Length::{Auto, FitContent, Px, Percent, Fraction, ViewportWidth, ViewportHeight}`. Use `Width(Length::FitContent)` (never `AlignSelf::Start`) for compact inline pills that must hug text in columns and vertically center in rows.
 - Use typed text properties (`TextAlign`, font size/weight, line height, wrapping) and component-owned layout for wrapping labels and badges. Do not port browser-only inline-box fixes into Rust styles.
+- Multi-project `euv-docs` sites hide the left sidebar on home (`/`) and the dedicated full-directory route (`DOCS_DIRECTORY_ROUTE = "/directory"`), scope project page sidebars via `DocsViewerState::project_scoped_catalog_nodes(route)`, expose a topbar Directory button (`BTN_DIRECTORY_A11Y`) navigating to `/directory`, unify all topbar buttons on `OutlineSurface`, and auto-reset copy actions (`Copy SHA-256` and static HTML code copies) after `1800ms`.
 - Overlay layers use the nine public `Z_INDEX_*` constants in `ui/src/theme/token/const.rs`: 1, 100, 140, 150, 200, 201, 1000, 1100, 1200. There is no class-registry z-index test; exercise `EuvOverlayStack` and scene tests instead.
 - Safe area is runtime `SafeAreaInsets` from `use_window()` or `Context::get_safe_area()`, not a CSS environment-variable contract.
 

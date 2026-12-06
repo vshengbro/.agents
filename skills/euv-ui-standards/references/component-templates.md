@@ -62,7 +62,7 @@ Use the canonical icon-only control instead of recreating chart/diagram/game ful
 - Builders: `EuvFullscreenButton::enter(tokens)`, `exit(tokens)`, and `toggle(fullscreen_sig, tokens)`.
 - Modifiers: `fullscreen_sig(...)`, `reactive_mode(bool)`, `hide_when_fullscreen(...)`, `a11y_label(...)`, `a11y_hint(...)`, `on_click(...)`, and `style(...)`; call `.mount()` for a `NodeId`.
 - `EuvFullscreenButtonMode::{Enter, Exit}` selects the vector icon. `FULLSCREEN_BTN_ICON_SIZE` is `16.0`; the button itself uses `control_sm` (`30.0`) and `radius_sm`.
-- `resolve_fullscreen_button_surface(...)`, `fullscreen_button_base_style(...)`, and `resolve_fullscreen_corner_insets(...)` are public for custom fullscreen chrome.
+- `resolve_fullscreen_button_surface(...)`, `fullscreen_button_base_style(...)`, `resolve_fullscreen_corner_insets(...)`, `resolve_toolbar_action_surface(...)`, `resolve_toolbar_header_surface(...)`, `toolbar_action_button_style(...)`, `toolbar_action_badge_style(...)`, `mount_toolbar_label_button(...)`, `animate_fullscreen_portal_enter(...)`, `animate_fullscreen_portal_exit(...)`, and `schedule_copy_feedback_reset(...)` are public for unified toolbar parity, smooth fullscreen transitions, and `1.8s` cross-platform copy auto-reset (`Context::schedule_timeout`, canceled on unmount).
 
 ```rust
 let open: Signal<bool> = Signal::new(false);
@@ -145,7 +145,7 @@ Evidence: `ui/src/component/layout_kit/scaffold/struct.rs`, `ui/src/component/da
 - `password`, `disabled`, `borderless`
 - `tokens: ThemeTokens`
 
-Its prop surface is limited to the fields listed above; keep validation metadata and callbacks in the owning form logic. Editing updates the bound signal through the framework change event.
+Its prop surface is limited to the fields listed above; keep validation metadata and callbacks in the owning form logic. Editing updates the bound signal through the framework change event. Single-line `TextOverflow::Clip` inputs preserve natural glyph advances without horizontal compression, maintain focused placeholder clearance, and pan horizontally to keep the caret visible; `EuvTextarea` and `EuvSearchBar` enforce matching horizontal padding and live theme token sync.
 
 `EuvField` props: `label`, `error: String`, `error_signal: Option<Signal<Option<String>>>`, `control: NodeId`, `tokens`. Prefer `error_signal` for dynamic validation so error captions show, update, and clear reactively without remounting the field:
 
@@ -219,6 +219,7 @@ Evidence: `ui/src/component/form/struct.rs`, `ui/src/component/form_extra/struct
 | `EuvViewport3D` | Required: `title`, `camera: Signal<EuvViewport3DCameraState>`, `fullscreen: Signal<bool>`, `tokens`; notable optional: `mode`, `debug_view`, `world`, `quality`, `painter`, Studio inspector signals/callbacks |
 
 - `EuvTone` variants are `Neutral`, `Primary`, `Success`, `Warning`, and `Destructive`.
+- **Inline pill sizing & DataGrid/SplitPane contracts**: Compact inline pills (`EuvBadge`, `EuvTag`, `EuvKbd`, `EuvMarker`, `EuvExternalLink`, `EuvButton(Link)`, and Markdown inline pills) set `Width(Length::FitContent)` with default `AlignSelf::Auto`, so they hug their text inside `AlignItems::Stretch` columns while vertically centering alongside sibling controls inside `AlignItems::Center` rows (DataGrid toolbars, Kanban headers, NotificationCenter unread headers). `EuvDataGrid` Clear and `EuvNotificationCenter` Mark all read use bordered `Outline` buttons; DataGrid row checkboxes render centered vector `EuvIconName::Check` glyphs. Horizontal `EuvSplitPane` adapts naturally to content height unless an explicit `Style` height override is given.
 - `EuvViewport3D::new(tokens)` supplies Game-mode defaults; the minimal `view!` surface is `title`, `camera`, `fullscreen`, and `tokens`. With `world` supplied, `render_viewport3d_world_frame` builds `DirectGpuScenePass::PbrScene` and falls back to `Renderer3D` on headless/software backends. Mesh revision allocation/caching belongs to `World3D` / core, not to component props. `Game` mode renders an unobstructed viewport with a single fullscreen toggle button; `Studio` mode adds a collapsible Scene/Animation/Materials/Camera/Live-Link inspector rail.
 
 Evidence: `ui/src/component/display/struct.rs`, `ui/src/component/display/enum.rs`, `ui/src/component/data_display/struct.rs`, `ui/src/component/data_display/impl.rs`, `ui/src/component/viewport3d/enum.rs`, `ui/src/component/viewport3d/struct.rs`.
