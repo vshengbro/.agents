@@ -59,14 +59,17 @@ if [[ -z "$SCRIPTS_DIR" ]]; then
 fi
 
 # -------------------------------------------------------------------
-# Get list of staged files (.rs / .toml) — skip binary, vendor, target
+# Get list of staged code / CI / hook files — skip binary, vendor, target
 # -------------------------------------------------------------------
 STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR -- \
     ':(exclude)target/*' ':(exclude)*.lock' \
     | grep -E '\.(rs|toml)$' || true)
+STAGED_CI_FILES=$(git diff --cached --name-only --diff-filter=ACMR -- \
+    ':(exclude)target/*' \
+    | grep -E '\.(rs|toml|lock)$|^\.github/workflows/.*\.ya?ml$|^\.githooks/|^scripts/(test|bench)/' || true)
 
-if [[ -z "$STAGED_FILES" ]]; then
-    exit 0  # nothing Rust-related staged, skip
+if [[ -z "$STAGED_FILES" && -z "$STAGED_CI_FILES" ]]; then
+    exit 0  # nothing Rust/CI-related staged, skip
 fi
 
 # -------------------------------------------------------------------
@@ -76,79 +79,109 @@ fi
 # and would block on legacy debt. Instead we call the file-level
 # verifiers directly on each staged file.
 
-echo "============================================================"
-echo "pre-commit hook (rust-standards): staged-file audit gate"
-echo "  repo:    $REPO_ROOT"
-echo "  scripts: $SCRIPTS_DIR"
-echo "  files:   $(echo "$STAGED_FILES" | wc -l | tr -d ' ')"
-echo "============================================================"
-
 VIOLATIONS=0
 FAILED_FILES=()
 
-# --- .toml files: dep order check (new-violation, staged vs HEAD) ---------
-# Preserve workspace metadata from the complete index and HEAD manifest trees.
-# Check only staged TOML paths, comparing their canonical violation counts.
-# Never use unstaged files as context or turn a checker error into zero findings.
-TOML_FILES=$(echo "$STAGED_FILES" | grep '\.toml$' || true)
-if [[ -n "$TOML_FILES" ]]; then
-    if ! python3 "$HOOK_DIR/dep_order_check.py" "$REPO_ROOT" "$SCRIPTS_DIR"; then
-        VIOLATIONS=$((VIOLATIONS + 1))
-        FAILED_FILES+=("staged .toml dependency order (full HEAD/index context; see diagnostics above)")
-    fi
-fi
-
-# --- .rs files: new-violation gate (staged vs HEAD) -------------------
-# Historical bug (2026-09-27): the loop below invoked each verifier with a
-# FILE path, but every verify_*.py ends main() with `if not root.is_dir():
-# return 2`. That made EVERY commit touching a .rs file fail regardless of
-# content. It also counted working-tree violations, so files carrying legacy
-# debt (lombok-macros/src/generate/fn.rs had 48 pre-existing doc-comment
-# findings) stayed blocked forever.
-#
-# staged_file_gate.py imports the verifiers and diffs violation counts
-# between complete HEAD and index trees, so only NEW violations block. It owns the
-# per-file loop now.
-# The gate accepts .rs AND .toml: §2.5 (2026-10-09) forbids comments in
-# every TOML file and every mod.rs, and verify_no_toml_mod_comments is the
-# only TOML-aware verifier — it diffs staged-vs-HEAD like every other rule,
-# so legacy TOML debt does not block unrelated commits.
-GATE_FILES=$(echo "$STAGED_FILES" | grep -E '\.(rs|toml)$' || true)
-if [[ -n "$GATE_FILES" ]]; then
-    # shellcheck disable=SC2086
-    if ! python3 "$SCRIPTS_DIR/staged_file_gate.py" "$REPO_ROOT" --staged; then
-        VIOLATIONS=$((VIOLATIONS + 1))
-        FAILED_FILES+=("staged .rs/.toml files (staged_file_gate.py — new violations vs HEAD)")
-    fi
-fi
-
-# -------------------------------------------------------------------
-# Verdict
-# -------------------------------------------------------------------
-if [[ "$VIOLATIONS" -eq 0 ]]; then
-    echo "  0 violations — commit allowed"
+if [[ -n "$STAGED_FILES" ]]; then
     echo "============================================================"
-    exit 0
+    echo "pre-commit hook (rust-standards): staged-file audit gate"
+    echo "  repo:    $REPO_ROOT"
+    echo "  scripts: $SCRIPTS_DIR"
+    echo "  files:   $(echo "$STAGED_FILES" | wc -l | tr -d ' ')"
+    echo "============================================================"
+
+    # --- .toml files: dep order check (new-violation, staged vs HEAD) ---------
+    TOML_FILES=$(echo "$STAGED_FILES" | grep '\.toml$' || true)
+    if [[ -n "$TOML_FILES" ]]; then
+        if ! python3 "$HOOK_DIR/dep_order_check.py" "$REPO_ROOT" "$SCRIPTS_DIR"; then
+            VIOLATIONS=$((VIOLATIONS + 1))
+            FAILED_FILES+=("staged .toml dependency order (full HEAD/index context; see diagnostics above)")
+        fi
+    fi
+
+    # --- .rs/.toml files: new-violation gate (staged vs HEAD) -----------------
+    GATE_FILES=$(echo "$STAGED_FILES" | grep -E '\.(rs|toml)$' || true)
+    if [[ -n "$GATE_FILES" ]]; then
+        if ! python3 "$SCRIPTS_DIR/staged_file_gate.py" "$REPO_ROOT" --staged; then
+            VIOLATIONS=$((VIOLATIONS + 1))
+            FAILED_FILES+=("staged .rs/.toml files (staged_file_gate.py — new violations vs HEAD)")
+        fi
+    fi
 fi
 
-echo ""
-echo "  $VIOLATIONS violations across ${#FAILED_FILES[@]} check(s):"
-for vf in "${FAILED_FILES[@]}"; do
-    echo "    - $vf"
-done
-echo ""
+# -------------------------------------------------------------------
+# Verdict for staged-file standards gate (block before running heavy CI gates)
+# -------------------------------------------------------------------
+if [[ "$VIOLATIONS" -ne 0 ]]; then
+    echo ""
+    echo "  $VIOLATIONS violations across ${#FAILED_FILES[@]} check(s):"
+    for vf in "${FAILED_FILES[@]}"; do
+        echo "    - $vf"
+    done
+    echo ""
+    echo "============================================================"
+    echo "pre-commit hook: FAIL — commit BLOCKED"
+    echo "============================================================"
+    echo "" >&2
+    echo "rust-standards violations introduced by this commit." >&2
+    echo "Fix them, then re-commit." >&2
+    echo "" >&2
+    echo "For full auto-fix loop (run BEFORE staging):" >&2
+    echo "  python3 $SCRIPTS_DIR/rust_pre_commit.py $REPO_ROOT" >&2
+    echo "" >&2
+    echo "To see detailed violation output, re-run the specific verifier on a file:" >&2
+    echo "  python3 $SCRIPTS_DIR/verify_doc_comment_format.py <file>" >&2
+    echo "" >&2
+    echo "Hooks are mandatory. Fix the violations before committing." >&2
+    exit 1
+fi
+
+# -------------------------------------------------------------------
+# Pre-publish CI gates (delegate to repo-local .githooks/pre-commit if present,
+# otherwise enforce universal Rust pre-publish CI checks: fmt, clippy, tests,
+# coverage, and benchmark gates).
+# -------------------------------------------------------------------
+if [[ -n "$STAGED_CI_FILES" ]]; then
+    REPO_LOCAL_HOOK="$REPO_ROOT/.githooks/pre-commit"
+    if [[ -x "$REPO_LOCAL_HOOK" && "$(cd "$(dirname "$REPO_LOCAL_HOOK")" && pwd)/$(basename "$REPO_LOCAL_HOOK")" != "$HOOK_DIR/$(basename "${BASH_SOURCE[0]}")" ]]; then
+        echo "pre-commit hook (rust-standards): delegating pre-publish CI gates to $REPO_LOCAL_HOOK ..."
+        GLOBAL_PRE_COMMIT_ACTIVE=1 bash "$REPO_LOCAL_HOOK"
+    else
+        cd "$REPO_ROOT"
+        echo "pre-commit hook (rust-standards): [CI check] verifying formatting ..."
+        if command -v crate >/dev/null 2>&1; then
+            crate fmt --check
+        fi
+        cargo fmt --all -- --check
+
+        echo "pre-commit hook (rust-standards): [CI clippy] running clippy (-D warnings) ..."
+        cargo clippy --all-targets --all-features -- -D warnings
+
+        echo "pre-commit hook (rust-standards): [CI tests] running unit tests ..."
+        if grep -Eq '^[[:space:]]*\[workspace\]' "$REPO_ROOT/Cargo.toml"; then
+            cargo test --all-features --workspace
+        else
+            cargo test --all-features
+        fi
+
+        if [[ -f "$REPO_ROOT/scripts/test/coverage-gate.sh" ]]; then
+            echo "pre-commit hook (rust-standards): [CI coverage] running coverage-gate.sh ..."
+            TMP_COV_DIR="$(mktemp -d)"
+            trap 'rm -rf "$TMP_COV_DIR"' EXIT
+            EUV_COVERAGE_JSON="$TMP_COV_DIR/cov.json" \
+                EUV_COVERAGE_REPORT_JSON="$TMP_COV_DIR/cov-report.json" \
+                bash "$REPO_ROOT/scripts/test/coverage-gate.sh"
+            rm -rf "$TMP_COV_DIR"
+            trap - EXIT
+        fi
+
+        if [[ -f "$REPO_ROOT/scripts/bench/stress-bench.sh" ]]; then
+            echo "pre-commit hook (rust-standards): [CI bench] running stress-bench.sh ..."
+            bash "$REPO_ROOT/scripts/bench/stress-bench.sh"
+        fi
+    fi
+fi
+
+echo "  0 violations — all pre-publish CI gates passed; commit allowed"
 echo "============================================================"
-echo "pre-commit hook: FAIL — commit BLOCKED"
-echo "============================================================"
-echo "" >&2
-echo "rust-standards violations introduced by this commit." >&2
-echo "Fix them, then re-commit." >&2
-echo "" >&2
-echo "For full auto-fix loop (run BEFORE staging):" >&2
-echo "  python3 $SCRIPTS_DIR/rust_pre_commit.py $REPO_ROOT" >&2
-echo "" >&2
-echo "To see detailed violation output, re-run the specific verifier on a file:" >&2
-echo "  python3 $SCRIPTS_DIR/verify_doc_comment_format.py <file>" >&2
-echo "" >&2
-echo "Hooks are mandatory. Fix the violations before committing." >&2
-exit 1
+exit 0

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export PYTHONDONTWRITEBYTECODE=1
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+STAGED_ALL=$(git diff --cached --name-only --diff-filter=ACMR || true)
+if [[ -z "$STAGED_ALL" ]]; then
+    exit 0
+fi
+
+# 1. Forbid staged bytecode or __pycache__ artifacts inside ~/.agents.
+if printf '%s\n' "$STAGED_ALL" | grep -Eq '(^|/)__pycache__/|\.py[co]$'; then
+    echo "pre-commit (.agents): FAIL — staged __pycache__ or .pyc artifact detected" >&2
+    exit 1
+fi
+
+# 2. Structural skill audit & lockfile integrity.
+echo "pre-commit (.agents): running scripts/audit_skills.py ..."
+python3 "$REPO_ROOT/scripts/audit_skills.py"
+
+echo "pre-commit (.agents): running scripts/update_skill_lock.py --check ..."
+python3 "$REPO_ROOT/scripts/update_skill_lock.py" --check
+
+# 3. Full unit test suites for skill lock, git-standards policy helpers, and hooks.
+echo "pre-commit (.agents): running scripts/test_update_skill_lock.py ..."
+python3 "$REPO_ROOT/scripts/test_update_skill_lock.py"
+
+echo "pre-commit (.agents): running git-standards policy helper self-tests ..."
+python3 "$REPO_ROOT/skills/git-standards/scripts/classify_change.py" --self-test
+python3 "$REPO_ROOT/skills/git-standards/scripts/style_blocks_test.py"
+
+echo "pre-commit (.agents): running Rust git hook unit tests ..."
+python3 "$REPO_ROOT/skills/rust-standards/references/hooks/tests/test_dep_order_links.py"
+python3 "$REPO_ROOT/skills/rust-standards/references/hooks/tests/test_pre_commit_ci_gates.py"
+
+if [[ "${AGENTS_HOOK_SELF_TEST_ACTIVE:-0}" != "1" ]]; then
+    echo "pre-commit (.agents): running scripts/test_githooks.py ..."
+    AGENTS_HOOK_SELF_TEST_ACTIVE=1 python3 "$REPO_ROOT/scripts/test_githooks.py"
+fi
+
+echo "pre-commit (.agents): all pre-publish audits and unit tests PASSED"

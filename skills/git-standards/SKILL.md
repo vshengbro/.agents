@@ -124,8 +124,8 @@ The live GitHub login (`gh api user --jq .login`) is a separate identity.
   A matching file in a different directory is not evidence a gate runs.
   `guard_no_verify.py --repo .` resolves ownership live; a lookup/API failure is
   not an exemption. Do not hardcode usernames or organization lists.
-- Before changing a gate, prove both a compliant and violating fixture. Register
-  it in every actual caller required by the governing rule, and test that caller.
+- Before changing a gate, prove compliant and violating fixtures with unit tests; commit
+  hooks MUST cover all pre-publish CI checks and register in every required caller.
 
 ## 5. Minimize CI runs: complete the work locally first
 

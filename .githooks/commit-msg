@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export PYTHONDONTWRITEBYTECODE=1
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+MSG_FILE="${1:-}"
+if [[ -z "$MSG_FILE" || ! -f "$MSG_FILE" ]]; then
+    echo "commit-msg (.agents): missing commit message file" >&2
+    exit 1
+fi
+
+VERIFIER="$REPO_ROOT/skills/git-standards/scripts/verify_english_only.py"
+if [[ ! -f "$VERIFIER" ]]; then
+    echo "commit-msg (.agents): verifier not found at $VERIFIER" >&2
+    exit 1
+fi
+
+python3 "$VERIFIER" commit "$MSG_FILE" --repo "$REPO_ROOT"
