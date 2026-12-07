@@ -1,101 +1,165 @@
-Source: `performance/src/` at `6dcbff097e1b3f8508be5196ef354b9470ecf613` / `0.57.0`.
-Curated public-API inventory, not an exhaustive rustdoc dump. Module headings
-are source paths; their public items are glob-re-exported at the crate root.
-Names were checked in source; cfg-gated signatures and runtime behavior require compiler/device verification.
+# `euv-performance` public API and gates
+
+Source: `performance/src/` and `performance/observability/` at
+`2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`. Curated public API,
+not an exhaustive rustdoc dump. Validator self-tests and the headless verify
+baseline path were executed at this SHA; benchmark numbers remain host/GPU
+specific.
 
 `performance` is a workspace member with its own manifest
 (`--manifest-path performance/Cargo.toml`). The root `euv` package excludes the
 directory from its published archive; `euv-performance` itself sets
-`publish = true`. Its suite covers
-reactivity, the layout cache, both rasterizers, the glyph atlas, the game
-ECS/physics/particles paths, the 3D PBR/BVH path and the stress scenarios
-(100k list, 2000-node layout, 1000 bulk signals, wasm hot-swap, 4x HiDPI).
+`publish = true`. Its suite covers reactivity, layout caching, rasterization,
+glyph/text caches, game ECS/physics/particles, 3D PBR/BVH, UI mounting/routing,
+high-refresh stress, TTFF, allocations, and observability.
 
+## CLI
 
-## CLI and 0.57.0 reports
-
-The binary supports `--filter=<name>`, `--json`, `--ttff`, `--stress-matrix`,
-`--parallel-ab`, and `--observability-json[=<path>]`
-(`performance/src/main.rs`). The ordinary benchmark suite contains **29 cases**
-(`[BenchCase; 29]` in `suite/fn.rs`); the executed array is authoritative. The stress matrix pushes
-**14 entries** (`stress/fn.rs`), including 240/360/480Hz, TUI diff, partial
-damage, game 2D/3D, resize and TTFF scenarios. The parallel A/B suite contains
-six cases: sparse reactivity, heavy text reflow, 20k grid, 50k spring indirect,
-mixed dashboard, and pipelined dirty spans.
-
-With the default `allocation-tracking` feature, `CountingAllocator` is the
-process `#[global_allocator]`; without that feature, allocation counters are inactive.
-Public reports include `ColdStartTtffReport`, `StressMatrixReport`, and
-`ObservabilityReportV1`; schema output is `report-v1.schema.json`.
-`run_filtered_benchmark_suite`, `run_filtered_stress_matrix`,
-`run_cold_start_ttff_report`, and `emit_stress_observability_report` expose the
-corresponding library paths.
+The binary supports `--filter=<name>` (or `--filter <name>`), `--json`,
+`--ttff`, `--stress-matrix`, `--parallel-ab`, and
+`--observability-json[=<path>]` (`performance/src/main.rs`). It has no
+`--help`/`--version` handler; unknown arguments are ignored, so invoking it with
+`--help` runs the ordinary full benchmark suite.
 
 ```sh
 cargo run --manifest-path performance/Cargo.toml -- --json
+cargo run --manifest-path performance/Cargo.toml -- --filter reactive --json
 cargo run --manifest-path performance/Cargo.toml -- --ttff --json
 cargo run --manifest-path performance/Cargo.toml -- --stress-matrix --json
 cargo run --manifest-path performance/Cargo.toml -- --parallel-ab --json
 cargo run --manifest-path performance/Cargo.toml -- --observability-json=observability.json
 ```
 
-### crate root
-- (lib) pub use {allocator::*, observability::*, parallel_ab::*, stress::*, suite::*, ttff::*};
+`--observability-json` takes precedence over the other mode flags and runs the
+stress matrix. `--ttff` uses eight cold-start iterations. `--parallel-ab` exits
+non-zero when its report is not all-pass; ordinary benchmark and stress modes
+print measurements without imposing a process exit gate.
 
-### suite
-- (const) pub const BENCH_FLAG_JSON: &str = "--json";
-- (fn) pub fn bench_reactive_signals_and_memos(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_selector_o1(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_layout_cache(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_software_rasterizer(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_hardware_gpu_batching(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_unicode_glyph_atlas(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_software_full_redraw(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_game_ecs_physics(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_game_particles(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_game3d_pbr_bvh_raytrace(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_game3d_cinematic_max_rt(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_game3d_ue5_dense_city_hiz_tsr(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_stress_long_list_100k(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_stress_complex_layout_2000(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_stress_bulk_reactive_1000(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_stress_wasm_dynamic_hotswap(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_stress_hidpi_4x_1440x3168(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_stress_scroll_physics_and_hittest(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_software_rounded_clip_cards(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_software_primitives_image_vec(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_software_portal_overlay_anim(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_hardware_active_batching(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_font_text_wrap_measure_cache(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_app_smooth_scroll_fractional(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_ui_markdown_codeblock_mount(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_ui_view_macro_mount_500_nodes(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_ui_router_freeze_switch(iterations: usize) -> BenchMetric {
-- (fn) pub fn bench_ui_datatable_filter_select(iterations: usize) -> BenchMetric {
-- (fn) pub fn run_full_benchmark_suite() -> BenchReport {
-- (fn) pub fn run_filtered_benchmark_suite(filter: Option<&str>) -> BenchReport {
-- (fn) pub fn format_bench_report(report: &BenchReport) -> String {
-- (fn) pub fn report_to_json(report: &BenchReport) -> String {
-- (mod) pub use {r#const::*, r#fn::*, r#struct::*};
-- (struct) pub struct BenchMetric {
-- (struct) pub struct BenchReport {
+With the default `allocation-tracking` feature, `CountingAllocator` is the
+process `#[global_allocator]`; without it, allocation counters are inactive.
+Use `allocation_tracking_active()` to check.
 
-### parallel_ab
+## Suite counts and report types
 
-- (const) pub const BENCH_FLAG_PARALLEL_AB: &str = "--parallel-ab";
-- (fn) pub fn run_filtered_parallel_ab_suite(filter: Option<&str>) -> ParallelAbReport {
-- (fn) pub fn format_parallel_ab_report(report: &ParallelAbReport) -> String {
-- (fn) pub fn parallel_ab_report_to_json(report: &ParallelAbReport) -> String {
-- (struct) pub struct ParallelAbCaseResult {
-- (struct) pub struct ParallelAbReport {
+- Ordinary suite: **29 cases** in the authoritative `[BenchCase; 29]` array in
+  `suite/fn.rs`. A nearby doc comment still says 28; the executed array is 29.
+- Stress matrix: **14 entries** in `run_filtered_stress_matrix`, including
+  partial-damage A/B, virtual-list tail, resize, TUI diff, 240/360/480Hz
+  scenarios, 2D/3D pacing, and cold-start TTFF. The vector capacity hint of 13
+  is not the executed count.
+- Parallel A/B suite: **six cases**, AB-1 through AB-6: sparse reactivity,
+  heavy text reflow, 20k grid, 50k spring indirect, mixed dashboard, and
+  pipelined dirty spans.
 
-### ttff
+Public reports include `BenchReport` / `BenchMetric`, `StressMatrixReport` /
+`StressMatrixEntry` / `LatencyDistribution` / `PartialDamageAbSummary`,
+  `ColdStartTtffReport` / `ColdStartTtffStages`, `ParallelAbReport` /
+  `ParallelAbCaseResult`, and `ObservabilityReportV1`.
 
-- (const) pub const BENCH_FLAG_TTFF: &str = "--ttff";
-- (fn) pub fn bench_cold_start_ttff(iterations: usize) -> BenchMetric {
-- (fn) pub fn run_cold_start_ttff_report(iterations: usize) -> ColdStartTtffReport {
-- (fn) pub fn format_cold_start_ttff_report(report: &ColdStartTtffReport) -> String {
-- (fn) pub fn cold_start_ttff_to_json(report: &ColdStartTtffReport) -> String {
-- (struct) pub struct ColdStartTtffStages {
-- (struct) pub struct ColdStartTtffReport {
+## Public API by module
 
+### `suite`
+
+All `bench_*(iterations: usize) -> BenchMetric` functions are root-exported:
+reactive signals/memos, selector O(1), layout cache, software rasterizer,
+hardware GPU batching, Unicode glyph atlas, software full redraw, game ECS
+physics, game particles, three 3D PBR/BVH/raytrace cases, five named stress
+cases, rounded clips, primitives/image/vector, portal animation, active
+batching, font wrap cache, smooth scroll, Markdown code-block mount, 500-node
+`view!` mount, router freeze/switch, and data-table filter/select.
+
+Runners/formatters are `run_full_benchmark_suite`,
+`run_filtered_benchmark_suite`, `format_bench_report`, and `report_to_json`.
+`RenderTelemetry`, `evaluate_budget`, and `synthesize_samples` are also public.
+
+### `stress`
+
+Scenario functions include `stress_partial_single_row_update_ab`,
+`stress_virtual_list_scroll_tail`, `stress_window_resize_reflow`,
+`stress_terminal_tui_diff`, `stress_scroll_240hz_stability`,
+`stress_idle_anim_480hz_stability`, `stress_pointer_move_480hz_stability`,
+`stress_game2d_240hz_stability`, `stress_game2d_480hz_pacing`,
+`stress_game3d_240hz_stability`, `stress_game3d_240hz_stability_gpu`,
+`stress_game3d_480hz_city_hud_pacing`, `stress_game3d_ue5_dense_city_240hz`,
+and `stress_cold_start_ttff`.
+
+Suite entry points are `run_stress_matrix`, `run_filtered_stress_matrix`,
+`format_stress_matrix_report`, and `stress_matrix_to_json`. Public budget
+constants are `BUDGET_480HZ_US`, `BUDGET_360HZ_US`, `BUDGET_240HZ_US`, and
+`BUDGET_144HZ_MS`.
+
+### `ttff`
+
+`measure_single_cold_start_ttff`, `run_cold_start_ttff_report`,
+`bench_cold_start_ttff`, `format_cold_start_ttff_report`, and
+`cold_start_ttff_to_json`.
+
+### `parallel_ab`
+
+`run_parallel_ab1_sparse_reactive`, `run_parallel_ab2_heavy_text_reflow`,
+`run_parallel_ab3_massive_grid_20k`, `run_parallel_ab4_50k_spring_indirect`,
+`run_parallel_ab5_mixed_dashboard`, and
+`run_parallel_ab6_pipelined_dirty_span`; suite runners/formatters are
+`run_filtered_parallel_ab_suite`, `format_parallel_ab_report`, and
+`parallel_ab_report_to_json`.
+
+### `allocator`
+
+`allocation_tracking_active`, `snapshot_raw_alloc_counters`,
+`measure_allocations`, `probe_native_heap_lifecycle`, `RawAllocCounters`,
+`AllocationSnapshot`, `AllocationScopeGuard`, and `NativeHeapLifecycleProbe`.
+
+### `observability`
+
+`emit_stress_observability_report`, `emit_adaptive_observability_report`,
+`observability_report_to_json`, and `validate_observability_report`.
+The schema version is `"1.0"` and the budget tag is
+`"euv-perf-budget-v1"`. Public model types cover target/build/tool/workload,
+coverage, metrics, thresholds, findings, evidence, and adaptive-router
+snapshots. Enums distinguish `measured`, `proxy`, `unobservable`, `unmeasured`,
+`unsupported`, `not_applicable`, `permission_denied`, and
+`insufficient_samples`.
+
+## Baselines and validators
+
+`performance/observability/baselines/v1.json` is an
+`euv-verify-baseline/v1` document. It was recorded at commit
+`23ee6046a5587883b2db6706d18bf5c187fc2bbe`, platform `macos-aarch64`, profile
+`opt3-lto`; it is not a baseline measured at the current HEAD.
+
+Current tolerances are latency regression `5%`, steady-state allocations `0`,
+WCAG contrast `4.5`, HiDPI sharpness floor `10.0`, sharpness drop `5%`, 3D
+flicker variance `1.5`, SSIM `0.99`, PSNR `40 dB`, scrollbar grab jump
+`0.001px`, idle FPS `0.0`, and live idle CPU `1%`.
+
+```sh
+python3 performance/observability/scripts/validate_verify_protocol.py --self-test
+python3 performance/observability/scripts/validate_report.py --self-test
+python3 performance/observability/scripts/validate_verify_protocol.py \
+  --baseline performance/observability/baselines/v1.json /tmp/euv-verify.json
+python3 performance/observability/scripts/validate_report.py observability.json
+```
+
+The verify validator checks schema, required suites/metrics, finite values,
+live-only metrics, baseline regressions, and fraudulent pass verdicts. The
+observability validator checks the report schema/catalog, units, required
+metrics, fake zeros, evidence links, coverage, thresholds, and blocking
+findings. Both use only the Python standard library.
+
+## Test/release gates
+
+`scripts/test/e2e-all.sh` has six stages: formatting/clippy; workspace and
+automation tests; eight target checks; native/WASM debug-vs-release devtools
+marker scans; observability fixtures; and the release performance suite.
+Stage 4 builds only `euv-example` as a native binary and WASM library in debug
+and default release, then scans marker strings. It does not build
+`--release --features devtools`, measure binary size or call overhead, or
+inspect every distribution archive. Pure-Rust protocol APIs are not
+`devtools`-gated and may retain protocol strings when linked, so the scan result
+is specific to the produced `euv-example` artifacts.
+
+`scripts/test/coverage-gate.sh` runs `cargo +nightly llvm-cov` and
+`coverage-gate.py`. The baseline targets 100% line/branch coverage, but the
+current enforced minima are full line `78%`, full branch `58%`, incremental
+line `90%`, and incremental branch `70%`; do not describe the gate as currently
+requiring 100%.

@@ -1,6 +1,6 @@
 # Release bump flow
 
-> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
 
 ## Invariant
 
@@ -11,7 +11,7 @@ cargo metadata --no-deps --format-version 1 \
   | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d["packages"]), len(d["workspace_members"])); print(sorted({p["version"] for p in d["packages"]}))'
 ```
 
-Expected at this baseline: `49 49` and `['23.4.1']`.
+Expected at this baseline: `49 49` and `['23.5.0']`.
 
 The root `hyperlane` package is a workspace member too. `hyperlane-performance` is an ordinary publishable member; there is no second workspace or second `Cargo.lock`.
 
@@ -21,8 +21,8 @@ Change only the root workspace version line; do not hand-edit member manifests o
 
 ```bash
 cd /path/to/hyperlane
-NEW_VER="23.5.0"
-OLD_VER="23.4.1"
+NEW_VER="23.6.0"
+OLD_VER="23.5.0"
 
 # Edit only [workspace.package].version in root Cargo.toml.
 git diff --stat
@@ -52,7 +52,7 @@ chore: sync workspace member deps and apply crate fmt and hyperlane fmt
 6. Re-runs `crate fmt --check` and `./target/release/hyperlane fmt --check`, then reads the root version to derive `vX.Y.Z`.
 7. Runs `crate publish`.
 
-There is no separate `sync_workspace_version` job. Workflow jobs are `setup`, `check`, `tests`, `clippy`, `build`, `publish`, and `release`.
+There is no separate `sync_workspace_version` job. Workflow jobs are `setup`, `check`, `tests`, `coverage`, `clippy`, `build`, `publish`, and `release`. `publish` requires `coverage` to succeed; the coverage job enforces 100% full and incremental line/branch thresholds through `crate coverage`.
 
 ## `PACKAGES` is release-note input
 

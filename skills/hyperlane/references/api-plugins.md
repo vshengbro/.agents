@@ -1,8 +1,8 @@
 # Hyperlane plugin public API
 
-> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
 
-This inventory was checked against the crate-root `pub use` trees and public initialization signatures at this SHA. It lists public root exports and public `init*` functions; methods on the listed types remain part of the API. Attachment rules and ordering live in [plugins](plugins.md).
+This inventory was checked against the crate-root `pub use` trees and public initialization signatures at this SHA. It lists public root exports and primary constructors/accessors; methods on the listed types remain part of the API. Attachment rules and ordering live in [plugins](plugins.md).
 
 ## Attachment contract
 
@@ -170,6 +170,8 @@ Public root exports:
 
 `DEFAULT_GRAPHQL_ENDPOINT`, `DEFAULT_MAX_DEPTH`, `DEFAULT_MAX_FIELDS`, `DEFAULT_MAX_QUERY_BYTES`, `GRAPHQL_JSON_CONTENT_TYPE`, `OperationKind`, `parse_graphql_document`, `FieldSelection`, `ParsedOperation`, `GraphqlFieldArgs`, `GraphqlRequest`, `GraphqlError`, `GraphqlResponse`, `GraphqlConfig`, `FnGraphqlResolver`, `GraphqlPlugin`, `GraphqlHook`, `GraphqlResolver`
 
+`GraphqlFieldArgs` provides `get_arguments`, `get_variables`, `arg`, `arg_str`, and `arg_i64`; `FieldSelection::response_key` resolves aliases. `GraphqlPlugin` provides `new`, `with_query`, `with_mutation`, `init`, `get`, `endpoint`, `execute`, and `handle_http_request`. See [GraphQL](plugin-graphql.md) for usage and HTTP behavior.
+
 ### hyperlane-plugin-grpc
 
 Source: `plugin/grpc/src/`.
@@ -281,6 +283,8 @@ Public root exports:
 
 `DEFAULT_MQ_MAX_QUEUE_LEN`, `DEFAULT_MQ_VISIBILITY_TIMEOUT_MS`, `DEFAULT_MQ_MAX_RETRIES`, `DEFAULT_MQ_GROUP`, `DEFAULT_MQ_DLQ_SUFFIX`, `MqError`, `MqConfig`, `MqMessage`, `MqDelivery`, `MqStats`, `InMemoryBroker`, `MqPlugin`, `MessageBroker`, `BrokerFuture`
 
+`InMemoryBroker` has inherent async `subscribe_group`, `publish`, `consume`, `ack`, `nack`, and `stats` methods, plus synchronous DLQ helpers. `MqPlugin::get_broker` returns the built-in broker even when a custom backend was installed; use `get_custom_broker` for that backend. See [MQ](plugin-mq.md).
+
 ### hyperlane-plugin-multipart
 
 Source: `plugin/multipart/src/`.
@@ -309,13 +313,20 @@ Public root exports:
 
 Source: `plugin/openapi/src/`.
 
-Public initialization:
+Public constructors and accessors:
 
 - `pub fn init(config: OpenApiConfig) -> &'static Self`
+- `pub fn new(config: OpenApiConfig) -> Self`
+- `pub fn get() -> Option<&'static Self>`
+- `pub fn get_spec_etag(&self) -> &str`
+- `pub fn get_spec_wire(&self) -> &[u8]`
+- `pub fn get_docs_wire(&self) -> &[u8]`
 
 Public root exports:
 
 `OPENAPI_VERSION`, `DEFAULT_SPEC_PATH`, `DEFAULT_DOCS_PATH`, `DEFAULT_OPENAPI_CACHE_CONTROL`, `OpenApiInfo`, `OpenApiServer`, `OpenApiParameter`, `OpenApiResponse`, `OpenApiOperation`, `OpenApiSpec`, `OpenApiConfig`, `OpenApiPlugin`, `OpenapiHook`
+
+`OpenApiSpec::from_inventory` / `with_discovered_routes` consume the core `#[openapi]` registrations. `OpenApiConfig::from_spec`, `with_spec_path`, and `with_docs_path` configure serving; `OpenApiOperation` and `OpenApiSpec` provide fluent builders. See [OpenAPI](openapi.md) for the complete public API and example.
 
 ### hyperlane-plugin-problem-details
 
@@ -500,5 +511,7 @@ Public initialization:
 Public root exports:
 
 `BroadcastType`, `WebSocket`, `WebSocketPlugin`, `WebSocketConfig`, `BroadcastTypeTrait`
+
+`WebSocketPlugin` exposes `init`, `init_default`, `get`, and `get_websocket`. `WebSocket` exposes the sparse-room hub plus legacy `get_broadcast_map` / `get_mut_broadcast_map` / `set_broadcast_map`; `try_send` returns `Result<Option<usize>, SendError<Vec<u8>>>`. See [WebSocket plugin](hyperlane-plugin-websocket.md).
 
 `WebSocketConfig` derives `Data`, but most fields use `#[set(skip)]`; use the consuming hand-written builder methods in `references/hyperlane-plugin-websocket.md` rather than expecting generated setters. Getters exist only for fields whose getter generation is not skipped.

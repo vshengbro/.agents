@@ -1,0 +1,182 @@
+# euv-ui 0.59.1 verification and protocol gates
+
+> Baseline: `euv` `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
+> Source of truth: `cli/src/args/enum.rs`, `cli/src/verify/`, `automation/src/verify_protocol/`, `performance/observability/scripts/validate_verify_protocol.py`, and `performance/observability/baselines/v1.json`.
+
+## 1. CLI surface
+
+`euv verify --help` at this baseline exposes:
+
+```text
+Usage: euv verify [OPTIONS]
+
+      --suite <SUITE>       all | ui | interaction | perf | visual | 3d [default: all]
+      --baseline <BASELINE> euv-verify-baseline/v1 JSON path
+      --live-url <LIVE_URL> DevAutomationBridge HTTP base URL
+      --json-out <JSON_OUT> write VerifyProtocolReportV1 JSON
+      --fail-fast           stop after the first failed suite
+      --json                print raw JSON instead of the summary table
+  -h, --help                 print help
+```
+
+`euv --version` reports `euv 0.59.1`. The binary is named `euv` in package `euv-cli`; use `cargo run -p euv-cli --bin euv -- ...` when invoking through Cargo.
+
+Suite selection:
+
+| Filter | Required suites | Purpose |
+|---|---|---|
+| `all` | all four | UI, interaction, performance, visual, including 3D metrics |
+| `ui` | `ui_consistency` | layout anomalies and 34-theme contrast |
+| `interaction` | `interaction_logic` | hover, scroll, WebView Frame 0, portal drift, 3D simulation |
+| `perf` | `perf_non_regression` | latency, TTFF, allocations, idle settle |
+| `visual` | `visual_quality` | sharpness, contrast, 3D flicker, SSIM/PSNR |
+| `3d` | `interaction_logic`, `visual_quality` | 3D boost/NPC/flicker metrics; other metrics may be unobservable |
+
+## 2. Minimum commands
+
+Run from the workspace root:
+
+```sh
+cargo check -p euv-ui -p euv-docs -p euv-example
+cargo test -p euv-ui --lib
+cargo test -p euv-docs
+cargo test -p euv-example
+
+cargo run -p euv-cli --bin euv -- verify --suite all \
+  --baseline performance/observability/baselines/v1.json \
+  --json-out /tmp/euv-verify-all.json
+
+python3 performance/observability/scripts/validate_verify_protocol.py \
+  --baseline performance/observability/baselines/v1.json \
+  /tmp/euv-verify-all.json
+
+python3 performance/observability/scripts/validate_verify_protocol.py --self-test
+```
+
+Focused UI suites remain valid:
+
+```sh
+cargo test -p euv-ui --lib theme::
+cargo test -p euv-ui --lib components::
+cargo test -p euv-ui --lib chrome_policy::
+cargo test -p euv-ui --lib fullscreen_btn::
+cargo test -p euv-ui --lib forms_kit::
+cargo test -p euv-ui --lib layout_data_kit::
+cargo test -p euv-ui --lib streaming_md::
+cargo test -p euv-ui --lib scene_studio::
+cargo test -p euv-ui --lib webview_sheet::
+cargo test -p euv-ui --lib viewport3d::
+```
+
+`euv-ui` integration tests are included through `ui/src/lib.rs` (`#[path = "../tests/mod.rs"]`), so `--lib` is intentional. `euv-docs` and `euv-example` also expose their tests through library test targets.
+
+## 3. Report schema and truthfulness
+
+Top-level `VerifyProtocolReportV1` keys are exactly:
+
+```text
+schema_version = "euv-verify-protocol/v1"
+commit_sha
+platform
+execution_mode = "headless_cpu" | "live_bridge"
+suite_filter = "all" | "ui" | "interaction" | "perf" | "visual" | "3d"
+timestamp_utc
+elapsed_ms
+verdict = "pass" | "fail"
+suites
+failures
+```
+
+Every metric is a tagged envelope:
+
+```json
+{"status":"measured","value":0}
+{"status":"unobservable","reason":"OS process CPU sampler requires live_bridge mode"}
+```
+
+Acceptance rules across the probes, baseline evaluator, Rust validator, and Python validator:
+
+- A `measured` object contains exactly `status` and `value`; an `unobservable` object contains exactly `status` and a non-empty `reason`, never `value`.
+- Required suites cannot be `skipped`; all four suite objects must exist even when a filter skips some.
+- A passing verdict cannot coexist with a failed suite or an error-severity failure.
+- In `headless_cpu`, `idle_cpu_percent`, `gpu_validation_errors`, and `console_errors` must be `unobservable`; reporting measured zero is rejected.
+- The Python validator additionally requires those live-only metrics to be measured in `live_bridge`.
+- Latency and TTFF must be finite and strictly positive; fake zero timings are rejected.
+- Failure records contain exactly `suite`, `rule_id`, `severity`, `expected`, `actual`, `route`, and `diagnostic_artifact` (nullable path).
+- Screenshots/framebuffers are fail-only diagnostic artifacts, not the primary acceptance evidence. Native failure diagnostics are raw PPM files despite the internal `*_PNG` naming.
+
+The Python validator has no wall-clock budget assertion. Do not turn an observed fast run into an undocumented `<15s` or `<8s` protocol gate.
+
+## 4. Metric gates
+
+### UI consistency
+
+Zero required: `anomaly_error_count`, `overlap_count`, `clipping_overflow_count`, `blur_zorder_violation_count`, `single_fullscreen_button_violations`.
+
+- `theme_pairs_checked >= 34` for `all` / `ui`.
+- `min_wcag_contrast_ratio >= 4.5` (or the baseline tolerance when explicitly supplied).
+- `anomaly_warning_count` is reported but is not a zero gate.
+
+### Interaction logic
+
+Zero required: `hover_invariance_violations`, `route_pre_reveal_violations`, `smooth_scroll_continuity_violations`, `webview_frame0_native_dispatches`, `boost_3d_dropout_count`, `npc_3d_deadlock_count`.
+
+- `scrollbar_grab_max_jump_px` must be within `[0.0, 0.001]`.
+- `portal_pointer_move_max_rgb_drift` must be exactly `0.0`.
+
+### Performance non-regression
+
+- `frame_latency_p50_ms`, `frame_latency_p95_ms`, `frame_latency_p99_ms`, and `cold_ttff_ms` must be finite `> 0.0`.
+- With a baseline, each timing metric must be `<= baseline * 1.05`.
+- Quantiles must satisfy `p50 <= p95 <= p99`.
+- `steady_state_alloc_count <= 0` with the checked-in tolerance.
+- `idle_live_fps == 0.0`, `idle_present_fps == 0.0`, and `idle_redraw_count == 0`.
+- Live `idle_cpu_percent` must be within `[0.0, 1.0]`; headless CPU leaves it unobservable.
+
+### Visual quality
+
+- `hidpi_sharpness_score >= 10.0` and no more than a 5% drop from baseline.
+- `wcag_contrast_floor >= 4.5`.
+- `temporal_3d_flicker_variance <= 1.5`.
+- `reference_ssim` within `[0.99, 1.0]`.
+- `reference_psnr_db >= 40.0`.
+- Live `gpu_validation_errors == 0` and `console_errors == 0`; headless CPU leaves both unobservable.
+
+## 5. Checked-in baseline
+
+`performance/observability/baselines/v1.json` is `euv-verify-baseline/v1`, recorded on `23ee6046a5587883b2db6706d18bf5c187fc2bbe` for `macos-aarch64`, profile `opt3-lto`. It is reference data, not the current source SHA.
+
+| Metric | Baseline |
+|---|---:|
+| `frame_latency_p50_ms` | 0.116 |
+| `frame_latency_p95_ms` | 0.2545 |
+| `frame_latency_p99_ms` | 0.3025 |
+| `cold_ttff_ms` | 0.6575 |
+| `hidpi_sharpness_score` | 474.6251 |
+| `wcag_contrast_floor` | 4.5041 |
+| `temporal_3d_flicker_variance` | 0.26767 |
+| `reference_ssim` | 1.0 |
+| `reference_psnr_db` | 100.0 |
+
+The CLI does not load this baseline implicitly. Pass `--baseline` explicitly to enforce performance and visual non-regression. A UI-only run without `--baseline` does not prove performance non-regression.
+
+## 6. Test coverage boundaries
+
+| Evidence | Actual coverage |
+|---|---|
+| `ui/tests/theme` | 17 schemes, 34 Light/Dark token pairs, 9 surface roles, 9 interaction roles, WCAG and hover invariance |
+| `automation` headless protocol | deterministic synthetic scenes under `/verify/*`, `/feed`, and `/docs`; it does not traverse `SHOWCASE_ROUTES` |
+| `example/tests/showcase/redesign` | `redesign_all_routes_mount_cleanly_with_zero_overflow_across_viewports`: 27 static routes plus injected `/promo-live` at 390×844, 1280×800, 1920×1080. `all_27_pages_four_viewports_light_dark_ui_consistency_and_anomaly_audit`: 27 routes × 4 viewports × Light/Dark with zero anomaly errors and no static-route idle leaks, plus a 6-scheme × 2-mode overview audit. `redesign_wcag_contrast_across_all_routes_light_and_dark`: 27 routes × 6 theme pairs at 1280×800 with a 3.0 contrast threshold |
+| `example/tests/showcase/fullscreen_parity` | 9 fullscreen routes × Light/Dark × compact/desktop with Shadcn; game exit-button checks |
+| `example/tests/showcase/platform` | 6 platform routes at 390×844 and 1920×1080 |
+| `docs/tests/viewer_fixes` | real `/directory` navigation, project-scoped sidebar behavior, catalog SHA copy auto-reset, static HTML copy reset |
+
+Do not describe these as a 34-theme × 27-route runtime sweep. Theme-wide token/protocol checks and all-route scene tests are separate gates.
+
+## 7. Failure handling
+
+1. Preserve the JSON report even when `euv verify` exits non-zero.
+2. Run the Python validator against the same baseline and report path.
+3. Fix the cited source rule or metric; never edit the baseline merely to make a regression pass.
+4. If a metric is genuinely unavailable, record `unobservable` with the real reason and run the appropriate live/device probe. Do not replace it with zero.
+5. Mark platform-specific behavior unverified when no device/live bridge is available.

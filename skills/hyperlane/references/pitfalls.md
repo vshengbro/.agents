@@ -1,6 +1,6 @@
 # Hyperlane pitfall index
 
-> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
 
 Use this as a pre-change checklist. Details live in the linked reference; source and compiler output remain authoritative.
 
@@ -50,6 +50,7 @@ Use this as a pre-change checklist. Details live in the linked reference; source
 | Editing every member version manually | Bump root workspace version; CI runs `crate sync` | [release](release-bump-flow.md) |
 | Treating external cascade policy as source fact | Tier/cascade and English-gate requirements are not verified by this repository | [SKILL](../SKILL.md) |
 | Calling private codec modules | Only `Compress` and `XxHash3_64` are public exports | [api-compress](api-compress.md) |
+| Treating `#[openapi]` as route registration | It only submits static metadata; add `#[route]` and initialize `OpenApiPlugin` separately | [openapi](openapi.md) |
 | Wrong constant import path | Use `hyperlane::{CONTENT_TYPE, HOST, GET, POST, ...}`; `hyperlane::http_constant` is not a public module path | [api-constant](api-constant.md) |
 
 ## Quick diagnosis

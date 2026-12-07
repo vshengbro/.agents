@@ -1,6 +1,6 @@
 # Request processing pipeline
 
-> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
 
 The current pipeline is `CompiledPipeline::run_request` in `core/src/protocol/inline/impl.rs`.
 
@@ -27,8 +27,9 @@ sequenceDiagram
         alt Parse success
             Stream-->>Server: Ok(())
             Server->>Pipeline: run_request(stream, ctx, target)
-            Pipeline->>Context: record original HEAD
-            Pipeline->>Context: reset response, route params, attributes, target
+            Pipeline->>Context: record original HEAD; reset response and attributes
+            Pipeline->>Context: clear route params when request middleware exists
+            Pipeline->>Context: record original request target
             Pipeline->>Stream: set_closed(false)
             Pipeline->>ReqMW: run request middleware
             ReqMW-->>Pipeline: Status

@@ -1,6 +1,6 @@
 # http-type public API and internal index
 
-> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
 
 Source: `type/src/`. Crate name: `http-type` (directory `type/`). Use `http_type::*` directly or the `hyperlane::*` facade; `hyperlane::http_type` is not a public module path.
 
@@ -91,6 +91,7 @@ The crate root glob-re-exports public items from private implementation modules,
 - `fn` **`build`** — `pub fn build(&self) -> String {...}`
 - `fn` **`parse`** — `pub fn parse<C>(cookie: C) -> HashMapXxHash3_64<String, String> where C: AsRef<str>, {...}`
 - `fn` **`find_value`** — `pub fn find_value<'a>(cookie: &'a str, target_name: &str) -> Option<&'a str>`
+- `fn` **`find_values`** — `pub fn find_values<'a, const N: usize>(cookie: &'a str, target_names: [&str; N]) -> [Option<&'a str>; N]`
 - `fn` **`try_build`** — `pub fn try_build(&self) -> Result<String, CookieError> {...}`
 
 ### `cookie::struct`
@@ -556,4 +557,3 @@ let result: Result<(), ResponseError> = ctx.try_send_response(stream).await;
 - `fn` **`is_cookie_attribute_valid`** — `pub fn is_cookie_attribute_valid(attribute: &str) -> bool {...}`
 - `fn` **`is_control_byte`** — `pub fn is_control_byte(byte: u8) -> bool {...}`
 - `fn` **`is_token_byte`** — `pub fn is_token_byte(byte: u8) -> bool {...}`
-- `fn` **`is_value_terminator`** — `pub fn is_value_terminator(byte: u8) -> bool {...}`

@@ -1,8 +1,8 @@
-# euv-ui 0.57.0 cross-platform runtime patterns
+# euv-ui 0.59.1 cross-platform runtime patterns
 
-> Baseline: euv-ui **0.57.0** / `6dcbff097e1b3f8508be5196ef354b9470ecf613`.
+> Baseline: euv-ui **0.59.1** / `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
 
-This reference replaces browser/tag styling recipes with the current native scene, layout, soft-keyboard, gesture, overlay, transition, blur-isolation, and idle-power contracts. Snippets are source-checked against this SHA but were not compiled during this documentation sync.
+This reference replaces browser/tag styling recipes with the current native scene, layout, soft-keyboard, gesture, overlay, transition, blur-isolation, and idle-power contracts. Import core types/macros from `euv` and UI APIs from `euv-ui`; see [public-api.md](public-api.md).
 
 ## 1. Rendering model
 
@@ -68,9 +68,10 @@ let tokens: ThemeTokens = theme.current_tokens();
 - `live_tokens_untracked(fallback)` reads the same theme inside handlers, painters, and `bind_children` closures without subscribing — never capture stale mount-time `ThemeTokens` inside `bind_children`.
 - `EuvRouterOutlet::with_theme(...)` remaps retained page subtrees in place, preserving scroll and component state.
 - **Bi-directional live & `PageRetention::Freeze` sync**: Topbar theme, mode, and settings controls MUST stay bi-directionally synchronized with `/settings` and `/themes` both while active and when resuming frozen routes. Avoid one-way local copies of shared `ShowcaseState` signals.
+- **Native docs navigation**: `DocsViewerState::home_route()` selects the canonical home route. `/directory` is a real sidebar-free full-directory page; the sidebar is hidden on home and `/directory` and project-scoped inside project routes. `DOCS_BNAV_CATALOG_ROUTE = "/__euv_docs_catalog__"` is only the mobile bottom-nav sentinel that toggles the catalog drawer. Static HTML and native catalog copy feedback reset after 1800 ms.
 - Custom themed components should mark theme-owned nodes and attach their reactive scope, following built-in component implementations.
 
-Evidence: `ui/src/hook/runtime/fn.rs`, `ui/src/hook/context/struct.rs`, `ui/src/hook/context/impl.rs`, `ui/src/hook/context/fn.rs`, `ui/src/router/impl.rs`, `example/src/pages/settings/fn.rs`.
+Evidence: `ui/src/hook/runtime/fn.rs`, `ui/src/hook/context/struct.rs`, `ui/src/hook/context/impl.rs`, `ui/src/hook/context/fn.rs`, `ui/src/router/impl.rs`, `example/src/pages/settings/fn.rs`, `docs/src/viewer/const.rs`, `docs/src/viewer/fn.rs`, `docs/src/viewer/impl.rs`.
 
 ## 4. Responsive layout
 
@@ -95,8 +96,9 @@ Built-in composition helpers:
 - `EuvActionRow`: wrapping row with equal-flex controls and ellipsis-friendly sizing.
 - `EuvStatGrid`: 1/2/3 columns by `Breakpoint`.
 - `EuvAppShell`: desktop permanent sidebar, mobile drawer, optional mobile bottom nav, safe-area-aware chrome, and scroll auto-hide (compact/mobile viewports only; desktop topbar stays permanently visible).
+- `EuvChromeLayoutPolicy::resolve(&ShellViewportMetrics)` returns `ResolvedChromeLayout` for desktop, watch, side-safe-rail, top-safe-header, and bottom-floating-dock postures; reuse it instead of duplicating safe-area policy.
 
-Evidence: `core/src/style/layout_prop/enum.rs`, `ui/src/hook/runtime/fn.rs`, `ui/src/component/layout/enum.rs`, `ui/src/component/layout/impl.rs`.
+Evidence: `core/src/style/layout_prop/enum.rs`, `ui/src/hook/runtime/fn.rs`, `ui/src/component/layout/enum.rs`, `ui/src/component/layout/impl.rs`, `ui/src/chrome_policy/`.
 
 ## 5. Safe area and soft-keyboard viewport clearance
 
@@ -227,15 +229,20 @@ Run from the euv source workspace:
 
 ```bash
 cargo check -p euv-ui -p euv-docs -p euv-example
-cargo test -p euv-ui --lib theme::
-cargo test -p euv-ui --lib components::
-cargo test -p euv-ui --lib chrome_policy::
-cargo test -p euv-docs && cargo test -p euv-example
+cargo test -p euv-ui --lib
+cargo test -p euv-docs
+cargo test -p euv-example
+cargo run -p euv-cli --bin euv -- verify --suite all \
+  --baseline performance/observability/baselines/v1.json \
+  --json-out /tmp/euv-verify-ui.json
+python3 performance/observability/scripts/validate_verify_protocol.py \
+  --baseline performance/observability/baselines/v1.json /tmp/euv-verify-ui.json
 ```
 
 Expected evidence:
 
-- Theme tests resolve all 34 combinations and enforce WCAG contrast, bit-exact hover-invariance, and canonical geometry.
-- Component, chrome-policy, docs, and example tests exercise controls, overlays, keyboard clearance, blur isolation, router retention, and all-route multi-viewport `UiAnomalyAuditor` cleanliness (`0` errors, `0` idle rAF).
+- Theme tests resolve all 34 combinations and enforce WCAG contrast, bit-exact hover invariance, and canonical geometry.
+- Component, chrome-policy, docs, and example tests exercise controls, overlays, keyboard clearance, blur isolation, router retention, and all-route multi-viewport `UiAnomalyAuditor` cleanliness.
+- The protocol suite uses synthetic verify scenes; example tests separately traverse `SHOWCASE_ROUTES`. See [verification.md](verification.md) for exact metrics, baseline gates, and coverage boundaries.
 
-If a platform-specific behavior cannot be exercised in the current environment, mark it unverified rather than inferring success from source inspection.
+If a platform-specific behavior cannot be exercised in the current environment, mark it unverified rather than inferring success from source inspection. Preserve failed JSON reports and diagnose the cited rule; never replace an unobservable metric with zero.

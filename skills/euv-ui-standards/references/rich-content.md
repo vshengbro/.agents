@@ -1,8 +1,8 @@
-# euv-ui 0.57.0 rich content and public component index
+# euv-ui 0.59.1 rich content and public component index
 
-> Baseline: euv **0.57.0** / `6dcbff097e1b3f8508be5196ef354b9470ecf613`.
+> Baseline: euv **0.59.1** / `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
 > Component, type, and helper names below are publicly re-exported by `euv_ui`; module rows are source lookup paths. Verify signatures in the cited module before changing call sites.
-> Snippets are source-checked against this SHA but were not compiled during this documentation sync.
+> See [public-api.md](public-api.md) for non-component exports and [verification.md](verification.md) for runtime gates.
 
 ## 1. Rendering and style boundary
 
@@ -10,7 +10,7 @@
 
 - Layout display modes are `Display::{Flex, Block, Grid, None}` and length units include `Length::{Auto, FitContent, Px, Percent, Fraction, ViewportWidth, ViewportHeight}`. Use `Width(Length::FitContent)` (never `AlignSelf::Start`) for compact inline pills that must hug text in columns and vertically center in rows.
 - Use typed text properties (`TextAlign`, font size/weight, line height, wrapping) and component-owned layout for wrapping labels and badges. Do not port browser-only inline-box fixes into Rust styles.
-- Native `euv-docs` uses `DocsViewerState::home_route()` (`/` when present, otherwise the home/first page), mounts the recursive catalog tree as its sidebar, and opens the mobile catalog with the `DOCS_BNAV_CATALOG_ROUTE` sentinel driving `catalog_drawer_open`; there is no `/directory` route or project-scoping helper. Static HTML code copies reset to `Copy` after `1200ms`; the native catalog SHA copy sets a `Copied` label but does not schedule a reset.
+- Native `euv-docs` uses `DocsViewerState::home_route()` (`/` when present, otherwise the home/first page), mounts the recursive catalog tree as its sidebar, and exposes a real sidebar-free `/directory` page. Sidebars are hidden on home and `/directory` and project-scoped inside project routes. `DOCS_BNAV_CATALOG_ROUTE = "/__euv_docs_catalog__"` is only the mobile drawer sentinel. Static HTML and native catalog copy feedback reset after 1800 ms.
 - Overlay layers use the nine public `Z_INDEX_*` constants in `ui/src/theme/token/const.rs`: 1, 100, 140, 150, 200, 201, 1000, 1100, 1200. There is no class-registry z-index test; exercise `EuvOverlayStack` and scene tests instead.
 - Safe area is runtime `SafeAreaInsets` from `use_window()` or `Context::get_safe_area()`, not a CSS environment-variable contract.
 
@@ -27,13 +27,13 @@ Evidence: `ui/src/lib.rs`, `ui/src/theme/token/struct.rs`, `core/src/style/layou
 | `card` | `EuvCard`, `EuvHeader`, `EuvStatCard` |
 | `chart` | `EuvEChart`, `EuvChartOption`, `EuvChartSeries`, `EuvChartSeriesData`, `EuvChartState`, `EuvChartRenderResult`, hit/legend/slider results, coordinate/series models and enums; rendering and formatting helpers |
 | `data_display` | `EuvTag`, `EuvAvatar`, `EuvIcon`, `EuvIconName`, `EuvKbd`, `EuvTypography`, `EuvTypographyVariant`, `EuvEmpty`, `EuvSkeleton`, `EuvSpinner`, `EuvTimelineItem`, `EuvTimeline`, `EuvList`, `EuvTreeNode`, `EuvTree` |
-| `data_kit` | `EuvDataGrid`, `EuvDataGridColumn`, `EuvDataGridSort`, `EuvDataGridSortDir`, `EuvKanbanBoard`/`Column`/`Card`, `EuvDescriptions`, `EuvResult`, `EuvEmptyState`, `EuvTour`, `EuvNotificationCenter`, `EuvPropertyInspector`/`Group`/`Field` |
+| `data_kit` | `EuvDataGrid`, `EuvDataGridColumn`, `EuvDataGridSort`, `EuvDataGridSortDir`, `EuvKanbanBoard`/`Column`/`Card`, `EuvDescriptions`, `EuvDescriptionItem`, `EuvResult`, `EuvEmptyState`, `EuvTour`, `EuvNotificationCenter`, `EuvPropertyInspector`, `EuvPropertyGroup`, `EuvPropertyField` |
 | `display` | `EuvBadge`, `EuvAlert`, `EuvProgress`, `EuvTone`, `EuvVirtualList`, `EuvVirtualListHandle`, `EuvTable` |
 | `doc_kit` | `EuvDocTocItem`, `EuvDocToc`, `EuvDocPagerLink`, `EuvDocPager`, `EuvDocSectionGroup`, `EuvDocSectionNav`, `EuvDocMetaBar` |
 | `form` | `EuvInput`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented` |
 | `form_extra` | `EuvLabel`, `EuvForm`, `EuvTextarea`, `EuvNumberInput`, `EuvRadioGroup`, `EuvSlider`, `EuvSelect`, `EuvRating`, `EuvColorPicker`, `EuvTimePicker`, `EuvTagInput` |
-| `forms_kit` | `EuvAutocomplete`, `EuvSearchBar`, `EuvMentionInput`/`Candidate`, `EuvDateRangePicker`/`DateRange`/`CalendarDate`, `EuvRangeSlider`, `EuvFileUpload`/`UploadFileItem`, `EuvMultiSelect`, `EuvRichSelect`/`Option`, `EuvCascader`/`Option`, `EuvTransfer`/`Item`, `EuvFormValidator`/`FormField`/`ValidationRule`/`ValidationState` |
-| `fullscreen_btn` | `EuvFullscreenButton`, `EuvFullscreenButtonMode`, icon/surface/style/corner helpers and label constants |
+| `forms_kit` | `EuvAutocomplete`, `EuvSearchBar`, `EuvMentionInput`/`Candidate`, `EuvDateRangePicker`/`DateRange`/`CalendarDate`, `EuvRangeSlider`, `EuvFileUpload`/`UploadFileItem`, `EuvMultiSelect`, `EuvRichSelect`/`Option`, `EuvCascader`/`Option`, `EuvTransfer`/`Item`, `EuvFormValidator`, `EuvFormField`, `EuvValidationRule`, `EuvValidationPredicate`, `EuvValidationState` |
+| `fullscreen_btn` | `EuvFullscreenButton`, `EuvFullscreenButtonMode`, icon/surface/style/corner helpers, toolbar parity helpers, portal animations, `schedule_copy_feedback_reset`, `COPY_FEEDBACK_RESET_MS` |
 | `layout` | `EuvAppShell`, `EuvShellLayoutMode`, `EuvDivider`, `EuvPage`, `EuvActionRow`, `EuvStatGrid`, public shell layout constants |
 | `layout_kit` | `EuvPageScaffold`, `EuvSection`, `EuvSettingRow`, `EuvGameViewportFrame`, `EuvStack`, `EuvResponsiveGrid`, `EuvMasonry`, `EuvSplitPane`, `EuvToolbar`, `EuvActionBar`, `EuvBackToTop`, `EuvAnchorNav`, `EuvAffix`, `EuvWatermark` |
 | `markdown` | `EuvMarkdown`, `EuvCodeBlock`, `CodeThemePalette`, `CodeLang`, `CodeTokenKind`, `EuvCodeBlockSizeMode`, Markdown AST/block/inline models and parser helpers |
@@ -81,7 +81,7 @@ let page: NodeId = view! {
 };
 ```
 
-The example above is source-checked but unverified (not compiled during this sync). Runtime Markdown/Mermaid rendering still requires a scene or device test.
+The Markdown/Mermaid example above was compiled against the pinned source during this sync. Runtime Markdown/Mermaid rendering still requires a scene or device test.
 
 Evidence: `ui/src/component/markdown/struct.rs`, `ui/src/component/markdown/enum.rs`, `ui/src/component/markdown/fn.rs`, `ui/src/component/mermaid/model/struct.rs`, `ui/src/component/mermaid/model/enum.rs`, `ui/src/component/mermaid/parser/fn.rs`, `ui/src/component/mermaid/widget/fn.rs`.
 
@@ -120,7 +120,7 @@ let chart: NodeId = view! {
 };
 ```
 
-The example above is source-checked but unverified (not compiled during this sync). Interactive ECharts behavior is covered by `ui/tests/chart` and `ui/tests/chart_layout`; do not infer hit-testing or viewport behavior from compilation alone.
+The chart example above was compiled against the pinned source during this sync. Interactive ECharts behavior is covered by `ui/tests/chart` and `ui/tests/chart_layout`; do not infer hit-testing or viewport behavior from compilation alone.
 
 Evidence: `ui/src/component/chart/widget/struct.rs`, `ui/src/component/chart/model/struct.rs`, `ui/src/component/chart/model/enum.rs`, `ui/src/component/chart/engine/fn.rs`, `ui/src/component/chart/scale/fn.rs`, `ui/src/component/shadcn_complete/enum.rs`.
 
@@ -173,4 +173,4 @@ Evidence: `ui/src/component/viewport3d/struct.rs`, `ui/src/component/viewport3d/
 
 ## 7. Validation status
 
-Public exports, prop names, enum variants, and helper signatures were checked against the pinned `0.57.0` source. Relevant suites include `ui/tests/{chart,chart_layout,theme,components,fullscreen_btn,forms_kit,layout_data_kit,markdown_fixes,mermaid_layout,scene_studio,streaming_md,viewport3d,webview_sheet}`. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior was exercised by this documentation sync; run the cited tests and protocol suites for runtime evidence. Known source/policy gaps: native Markdown and catalog copy feedback has no scheduled reset, and the native docs viewer has no `/directory` route; do not document either as an existing framework feature.
+Public exports, prop names, enum variants, and helper signatures were checked against the pinned `0.59.1` source. Relevant suites include `ui/tests/{chart,chart_layout,theme,components,fullscreen_btn,forms_kit,layout_data_kit,markdown_fixes,mermaid_layout,scene_studio,streaming_md,viewport3d,webview_sheet}`. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior is proven by source inspection; run the cited tests and protocol suites for runtime evidence. Native Markdown/Mermaid/catalog copy feedback now auto-resets after 1800 ms, and `/directory` is a real native docs route.

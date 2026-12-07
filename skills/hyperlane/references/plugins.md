@@ -1,8 +1,8 @@
 # Hyperlane plugin crates
 
-> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
 
-The workspace has **40 plugin crates**. Together with the root facade, core, macros, CLI, four HTTP support crates, and performance harness, `cargo metadata --no-deps --format-version 1` reports **49 packages / 49 workspace members**, all at `23.4.1`.
+The workspace has **40 plugin crates**. Together with the root facade, core, macros, CLI, four HTTP support crates, and performance harness, `cargo metadata --no-deps --format-version 1` reports **49 packages / 49 workspace members**, all at `23.5.0`.
 
 ## Current plugin inventory
 
@@ -123,3 +123,4 @@ let plugin: &'static CompressionPlugin = CompressionPlugin::init(CompressionConf
 - `static-files`: `init` canonicalizes the configured root and can fail before serving files.
 - `rewrite`: `init` compiles rewrite rules and returns `RewriteError` on invalid configuration.
 - `websocket`: `WebSocketConfig::new(&mut stream, &mut ctx)` takes both arguments; hooks use the current `ServerHook` signature.
+- `openapi`: `#[openapi]` registers metadata only; pair it with `#[route]`, then call `OpenApiPlugin::init` before server startup. See [OpenAPI](openapi.md).

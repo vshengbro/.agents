@@ -1,6 +1,6 @@
 # Public-field narrowing and the `protocol/` layout
 
-> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
 
 ## Why many public structs keep fields crate-internal
 
@@ -23,7 +23,7 @@ Exceptions are deliberate. `hyperlane-cli`'s binary-facing `Args` keeps public f
 
 | half | modules | visibility |
 |---|---|---|
-| root-exported | `config`, `context`, `error`, `hook`, `route`, `server` | private modules; items re-exported at crate root |
+| root-exported | `config`, `context`, `error`, `hook`, `openapi`, `route`, `server` | private modules; items re-exported at crate root |
 | internal | `listener`, `protocol`, `tls` | `pub(crate)` |
 
 `protocol/` has **eight modules plus Linux-only `uring`**:

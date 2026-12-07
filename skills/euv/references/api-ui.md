@@ -1,14 +1,14 @@
-# euv-ui public API
+# `euv-ui` public API
 
-Source: `ui/src/` at `6dcbff097e1b3f8508be5196ef354b9470ecf613` / `0.57.0`.
+Source: `ui/src/` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
 Curated public API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source; examples are **not compiled** as standalone crates.
 
 `euv-ui` is a separate crate, not re-exported by `euv`. Add it with
-`cargo add euv-ui` and import `euv_ui::*`. Direct dependencies are `euv` and
-`lombok-macros`; `default = []` plus 17 `theme-*` features select the
-compile-time default through `active_feature_scheme()`. All 17 schemes remain
-runtime-resolvable.
+`cargo add euv-ui` and import `euv_ui::*`. Its only direct dependencies are
+`euv` and `lombok-macros`. The manifest declares **no features**: there is no
+`default` feature block and no `theme-*` feature set. All 17 schemes are
+runtime-resolved through `ThemeTokens`.
 
 The private source modules `brand`, `chrome_policy`, `component`, `hook`,
 `overlay_stack`, `router`, and `theme` are glob-re-exported at the crate root;
@@ -16,54 +16,69 @@ the root also re-exports `euv::TextSelectMode`.
 
 ## Component module map
 
-`component` has **27 child source modules**: the original 20 (`button`, `card`,
-`chart`, `data_display`, `display`, `doc_kit`, `form`, `form_extra`, `layout`,
-`markdown`, `media`, `mermaid`, `nav_extra`, `navigation`, `overlay`,
-`overlay_extra`, `shadcn_complete`, `shadcn_extra`, `surface`, `viewport3d`)
-plus seven modules added through v0.57.0:
+`component` has **27 child source modules**:
 
-- `ai_dev`: chat, diff, JSON tree, log viewer, rich-text toolbar.
-- `data_kit`: Kanban board, data grid, feedback/result/tour/notification,
-  property inspector.
-- `forms_kit`: autocomplete/search/mention, date/range/upload pickers,
-  multi/rich/cascader/transfer selectors, validation.
-- `layout_kit`: toolbar/action bar/anchor/affix/watermark, stack/responsive
-  grid/masonry/split pane, page scaffold/section/setting row/game frame.
-- `scene_studio`: fluid viewport, raytrace viewport, scene studio sandbox.
-- `streaming_md`: streaming Markdown parser/healer, LaTeX math layout,
-  citations and streaming widget.
-- `fullscreen_btn`: icon-only fullscreen control and surface policy.
+- `ai_dev`, `button`, `card`, `chart`, `data_display`, `data_kit`, `display`,
+  `doc_kit`, `form`, `form_extra`, `forms_kit`, `fullscreen_btn`, `layout`,
+  `layout_kit`, `markdown`, `media`, `mermaid`, `nav_extra`, `navigation`,
+  `overlay`, `overlay_extra`, `scene_studio`, `shadcn_complete`,
+  `shadcn_extra`, `streaming_md`, `surface`, `viewport3d`.
 
 Component descriptors implement `Component` and mount through
-`Component::mount(...)`. Most derive `Props` for named attributes such as
+`Component::mount(self)`. Most derive `Props` for named attributes such as
 `EuvButton { label: ..., tokens: ... }`; positional PascalCase component calls
-are rejected. `EuvRouterOutlet` is hand-written.
+are rejected. `EuvRouterOutlet` also uses the `#[component]` implementation.
+
+Minimal shape (not compiled):
+
+```rust
+use euv::{Component, ThemeMode};
+use euv_ui::{DesignScheme, EuvButton, ThemeTokens};
+
+let tokens = ThemeTokens::resolve(DesignScheme::Shadcn, ThemeMode::Light);
+let node = Component::mount(EuvButton::new("Save".into(), tokens).outline());
+```
+
+Inside `view!`, use named attributes:
+
+```rust
+view! {
+    EuvButton {
+        label: "Save".to_string()
+        tokens: tokens
+        outline()
+    }
+}
+```
 
 ## Core components
 
 - `EuvButton::{new,on_click,variant,size,secondary,outline,ghost,destructive,
-  link,small,large,icon,disabled,resolved_style}`; variants are
-  `EuvButtonVariant` and sizes are `EuvButtonSize`.
-- `EuvCard`, `EuvHeader`, `EuvStatCard`, `EuvTag`, `EuvAvatar`, `EuvIcon`,
-  `EuvKbd`, `EuvTypography`, `EuvEmpty`, `EuvSkeleton`, `EuvSpinner`,
-  `EuvTimeline`, `EuvList`, `EuvTree`.
-- `EuvBadge`, `EuvAlert`, `EuvProgress`, `EuvVirtualList`, `EuvTable`.
-- `EuvInput`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented`,
+  link,small,large,icon,disabled,fill,resolved_style,resolved_style_with_tokens,
+  state_colors,apply_state_paint}`; variants are `EuvButtonVariant` and sizes
+  are `EuvButtonSize`.
+- Display/data: `EuvCard`, `EuvHeader`, `EuvStatCard`, `EuvTag`, `EuvAvatar`,
+  `EuvIcon`, `EuvKbd`, `EuvTypography`, `EuvEmpty`, `EuvSkeleton`,
+  `EuvSpinner`, `EuvTimeline`, `EuvList`, `EuvTree`, `EuvBadge`, `EuvAlert`,
+  `EuvProgress`, `EuvVirtualList`, `EuvTable`.
+- Forms: `EuvInput`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented`,
   `EuvLabel`, `EuvForm`, `EuvTextarea`, `EuvNumberInput`, `EuvRadioGroup`,
   `EuvSlider`, `EuvSelect`, `EuvRating`, `EuvColorPicker`, `EuvTimePicker`,
   `EuvTagInput`.
-- `EuvAppShell`, `EuvDivider`, `EuvPage`, `EuvActionRow`, `EuvStatGrid`.
-- `EuvImage`, `EuvSvgView`, `EuvGifPlayer`, `EuvLivePhoto`, `EuvVideoPlayer`,
-  `EuvAudioPlayer`, `EuvPdfViewer`, `EuvHtmlView`.
-- Navigation/overlays/surfaces: `EuvSidebarNav`, `EuvTabs`, `EuvNavItem`,
+- Layout: `EuvAppShell`, `EuvDivider`, `EuvPage`, `EuvActionRow`,
+  `EuvStatGrid`, `EuvPageContainer`, `EuvPanel`, `EuvSpace`, `EuvGrid`,
+  `EuvScrollArea`, `EuvSplitter`, `EuvNavbar`, `EuvFooter`,
+  `EuvButtonGroup`, `EuvToggle`.
+- Media: `EuvImage`, `EuvSvgView`, `EuvGifPlayer`, `EuvLivePhoto`,
+  `EuvVideoPlayer`, `EuvAudioPlayer`, `EuvPdfViewer`, `EuvHtmlView`.
+- Navigation/overlays: `EuvSidebarNav`, `EuvTabs`, `EuvNavItem`,
   `EuvBreadcrumb`, `EuvPagination`, `EuvSteps`, `EuvAccordion`, `EuvToc`,
   `EuvModal`, `EuvToast`, `EuvDrawer`, `EuvSheet`, `EuvPopover`,
-  `EuvTooltip`, `EuvDropdown`, `EuvNotification`, `EuvLoading`,
-  `EuvPageContainer`, `EuvPanel`, `EuvSpace`, `EuvGrid`, `EuvScrollArea`,
-  `EuvSplitter`, `EuvNavbar`, `EuvFooter`, `EuvButtonGroup`, `EuvToggle`.
-- The `shadcn_complete` and `shadcn_extra` modules include chart, combobox,
-  data table, date picker, command, calendar, carousel, menubar, trace and
-  chat-related descriptors. Prefer the module map/source for the full list.
+  `EuvTooltip`, `EuvDropdown`, `EuvNotification`, `EuvLoading`.
+- `shadcn_complete` and `shadcn_extra` include chart, combobox, data table,
+  date picker, command, calendar, carousel, menubar, trace, attachment,
+  bubble, marker, questionnaire, and context-menu descriptors. Prefer the
+  module map/source for the full list.
 
 ## Charts, Markdown, Mermaid and documentation
 
@@ -91,15 +106,17 @@ are rejected. `EuvRouterOutlet` is hand-written.
 - `EuvMermaid`, `parse_mermaid_diagram`, `measure_mermaid_diagram`,
   `draw_mermaid_diagram`, `MermaidDiagram`, `MermaidFlowchart`,
   `MermaidSequence`, `MermaidClassDiagram`, `MermaidErDiagram`,
-  `MermaidGanttChart`, and `MermaidGitGraph`.
-- `EuvDocToc`, `EuvDocTocItem`, `EuvDocPager`, `EuvDocPagerLink`,
-  `EuvDocSectionNav`, `EuvDocSectionGroup`, `EuvDocMetaBar`.
+  `MermaidPieChart`, `MermaidGanttChart`, `MermaidTimeline`, `MermaidMindmap`,
+  `MermaidXyChart`, and `MermaidGitGraph`. `MermaidDiagram::State` reuses
+  `MermaidFlowchart` for `stateDiagram`/`stateDiagram-v2`.
+- Documentation: `EuvDocToc`, `EuvDocTocItem`, `EuvDocPager`,
+  `EuvDocPagerLink`, `EuvDocSectionNav`, `EuvDocSectionGroup`,
+  `EuvDocMetaBar`.
 
-## New kit entry points
+## Kit entry points
 
-Constructors for these descriptors are generated from their public fields by
-Lombok `New`/`Props`; consult the corresponding `struct.rs` for exact arguments
-or use the named setters below.
+Constructors are generated from public fields by Lombok `New`/`Props`; consult
+the corresponding `struct.rs` for exact arguments or use the named setters.
 
 - AI dev: `EuvChatMessage`, `EuvChatThread`, `EuvChatComposer`,
   `ChatMessageData`, `ChatToolCall`, `ChatAttachment`, `EuvDiffViewer`,
@@ -107,26 +124,24 @@ or use the named setters below.
   `compute_word_diff`, `compute_line_diff`, `flatten_json_tree`,
   `filter_log_entries`, and `apply_markdown_format`.
 - Data kit: `EuvKanbanBoard`, `EuvKanbanColumn`, `EuvKanbanCard`,
-  `EuvDataGrid`, `EuvDataGridColumn`, `EuvDataGridSort`,
-  `EuvDescriptions`, `EuvResult`, `EuvEmptyState`, `EuvTour`,
-  `EuvNotificationCenter`, `EuvPropertyInspector`.
-  `EuvDataGrid` exposes `filter`, `sorts`, `selected_rows`, `page`,
-  `hidden_columns`, `page_size`, `selectable`, and `searchable` setters.
+  `EuvDataGrid`, `EuvDataGridColumn`, `EuvDataGridSort`, `EuvDescriptions`,
+  `EuvResult`, `EuvEmptyState`, `EuvTour`, `EuvNotificationCenter`,
+  `EuvPropertyInspector`. `EuvDataGrid` exposes `filter`,
+  `sorts`, `selected_rows`, `page`, `hidden_columns`, `page_size`,
+  `selectable`, and `searchable` setters.
 - Forms kit: `EuvAutocomplete`, `EuvSearchBar`, `EuvMentionInput`,
-  `EuvDateRangePicker`, `EuvRangeSlider`, `EuvFileUpload`,
-  `EuvMultiSelect`, `EuvRichSelect`, `EuvCascader`, `EuvTransfer`,
-  `EuvFormValidator`, `EuvFormField`; validator methods include
-  `validate_field`, `validate_all`, `error_signal`, `state_signal`,
-  `clear_errors`, and `is_valid`.
+  `EuvDateRangePicker`, `EuvRangeSlider`, `EuvFileUpload`, `EuvMultiSelect`,
+  `EuvRichSelect`, `EuvCascader`, `EuvTransfer`, `EuvFormValidator`,
+  `EuvFormField`; validator methods include `validate_field`, `validate_all`,
+  `error_signal`, `state_signal`, `clear_errors`, and `is_valid`.
 - Layout kit: `EuvToolbar`, `EuvActionBar`, `EuvAnchorNav`, `EuvAffix`,
-  `EuvWatermark`, `EuvStack`, `EuvResponsiveGrid`, `EuvMasonry`,
+  `EuvBackToTop`, `EuvWatermark`, `EuvStack`, `EuvResponsiveGrid`, `EuvMasonry`,
   `EuvSplitPane`, `EuvPageScaffold`, `EuvSection`, `EuvSettingRow`,
   `EuvGameViewportFrame`. `EuvStack::{vertical,horizontal}` takes tokens;
   responsive grids expose compact/medium/expanded column setters.
 - Scene studio: `EuvSceneStudio`, `EuvFluidViewport`, `EuvRaytraceViewport`,
-  `EuvFluidSolverKind`, `EuvRaytracePreset`,
-  `build_raytrace_preset_scene`, `compute_fluid_target_dims`, and
-  `compute_raytrace_target_dims`.
+  `EuvFluidSolverKind`, `EuvRaytracePreset`, `build_raytrace_preset_scene`,
+  `compute_fluid_target_dims`, and `compute_raytrace_target_dims`.
 - Streaming Markdown: `EuvStreamingMarkdown`, `StreamingMarkdownParser`,
   `StreamingMdBlock`, `StreamingMdInline`, `CitationSource`,
   `StreamingFootnote`, `heal_streaming_markdown`, `parse_latex_math`,
@@ -135,7 +150,12 @@ or use the named setters below.
   `thinking_elapsed_ms`.
 - Fullscreen: `EuvFullscreenButton::{enter,exit,toggle}`,
   `EuvFullscreenButtonMode`, `draw_fullscreen_icon`,
-  `resolve_fullscreen_button_surface`, and `resolve_fullscreen_corner_insets`.
+  `resolve_fullscreen_button_surface`, and
+  `resolve_fullscreen_corner_insets`. Toolbar helpers are
+  `resolve_toolbar_header_surface`, `resolve_toolbar_action_surface`,
+  `toolbar_action_button_style`, `mount_toolbar_icon_button`, and
+  `mount_toolbar_label_button`; copy feedback uses
+  `schedule_copy_feedback_reset` with `COPY_FEEDBACK_RESET_MS = 1_800`.
 
 ## 3D viewport
 
@@ -149,23 +169,40 @@ Public types include `EuvViewport3DCameraState`,
 `draw_viewport3d_studio_grid`, `format_viewport3d_camera_readout`, and
 `viewport3d_status_label`.
 
-## Hooks, routing, overlays and themes
+## Hooks, fullscreen, routing, overlays and themes
 
-- Hooks: `use_theme`, `use_i18n`, `use_breakpoint`, `use_viewport_size`,
-  `use_router`, `use_gesture`, `use_gesture_events`, `use_window`.
-  `use_router` returns the core `Router`, not `EuvRouter`.
-- `EuvRouter::{new,route,with_dynamic_hub,push,replace,back,forward,
-  handle_system_back,resolve,outlet}`; route models are `EuvRouteDef`,
-  `EuvRouteMatch`, `EuvRouteBuilderFn`, `EuvResolvedRoute`,
+- Runtime hooks: `use_theme`, `use_i18n`, `use_breakpoint`,
+  `use_viewport_size`, `use_router`, `use_gesture`, `use_gesture_events`,
+  `use_window`. `use_router` returns the core `Router`, not `EuvRouter`.
+- I18n/gesture models: `I18nCatalog::{new,insert,translate}` and
+  `GestureRecognizer::{default,begin,update,end}`; `GestureKind` variants are
+  `Tap`, `SwipeLeft`, `SwipeRight`, `SwipeUp`, `SwipeDown`, and `Drag`.
+- Theme/fullscreen context: `UiThemeState`, `provide_theme`,
+  `clear_provided_theme`, `active_theme_state`, `use_live_tokens`,
+  `live_tokens_untracked`, `remap_theme_color`, `mark_theme_owned`,
+  `remap_subtree_theme_in_place`, `remap_subtree_theme_excluding`,
+  `use_fullscreen_active`, `is_fullscreen_active`, `enter_fullscreen`,
+  `exit_fullscreen`, `reset_fullscreen_state`, and
+  `request_shell_chrome_reveal`.
+- `EuvRouter::{new,prewarm_page_resources,retained_layer,
+  retained_layer_reuse_count,retained_layer_prewarm_count,
+  with_default_retention,route,route_with_retention,route_component,
+  with_dynamic_hub,push,replace,back,forward,handle_system_back,
+  resolve_with_policy,resolve,outlet}`. Route models are `EuvRouteDef`,
+  `EuvRouteMatch`, `EuvRouteBuilderFn`, `EuvResolvedRoute`, and
   `EuvRouteLifecycleEntry`, plus `EuvRouterOutlet` and `EuvLink`.
-- `EuvOverlayStack::{push,remove,dismiss_top,dismiss_all,active_count,
-  active_labels,clear,bind_signal}` manages the app-owned portal layer.
+- `EuvRouterOutlet` supports `with_theme`, `with_double_back_exit`,
+  `with_exit_prompt`, `with_route_order`, and `with_page_padding`.
+- `EuvOverlayStack::{active_count_signal,push,remove,dismiss_top,dismiss_all,
+  dismiss_fullscreen,has_fullscreen,active_count,active_labels,clear,
+  bind_signal}` manages the app-owned portal layer.
 - `DesignScheme::all() -> [Self; 17]`; 17 schemes × Light/Dark produce 34
   token sets in `THEME_TOKENS_LUT: OnceLock<[ThemeTokens; 34]>`.
-  `ThemeTokens::resolve(scheme, mode)` and `card_style()` are the main entry
-  points; `ThemeKey` provides direct LUT indexing.
+  `ThemeTokens::resolve(scheme, mode)`, `resolve_static`, and `card_style()`
+  are the main entry points; `ThemeKey` provides direct LUT indexing.
 - Chrome policy: `EuvChromeLayoutPolicy::resolve`, `ResolvedChromeLayout`,
-  `ChromePosture`, `NavDockOrientation`, `NavDockPlacement`, and
-  `ShellViewportMetrics`.
+  `ChromePosture`, `NavDockOrientation`, `NavDockPlacement`,
+  `ShellViewportMetrics`, `NavDockPresentation`, and `FullscreenSafeLayout`.
 
-See [Theme](theme.md) for the scheme/token contract.
+See [Theme](theme.md) for the scheme/token contract and [Pitfalls](pitfalls.md)
+for known source/help inconsistencies.

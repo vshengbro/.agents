@@ -1,77 +1,129 @@
 # Rendering: modes, backends and parity
 
-Source: `core/src/render/` at `6dcbff097e1b3f8508be5196ef354b9470ecf613` / `0.57.0`.
-Verification: names/signatures checked against this source tree; code examples are illustrative and not compiled as standalone crates. Runtime behavior requires target/device verification.
+Source baseline: `euv` `0.59.1` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
 
+Public items from `core/src/render/` are root-re-exported by `euv-core` and then
+by the `euv` facade. Names/signatures were checked against source. Rust snippets
+were compile-checked in a scratch crate against this source but were not
+executed. Runtime behavior, GPU execution, and cross-device parity require
+target/device verification.
 
-`Renderer` owns one software, one hardware and one hybrid pipeline plus a
-reusable `DisplayList`, and resolves `RenderMode::Auto` to a concrete
-`GraphicsBackend` at startup.
+## `Renderer` and `RenderMode`
 
-## `RenderMode`
+`Renderer` is a single-active-backend facade. It instantiates one resolved
+backend for the selected mode, retains a reusable `DisplayList`, and allocates a
+software fallback only when fallback/reference readback needs it. It does not
+eagerly own one software, one hardware, and one hybrid pipeline simultaneously.
 
-| mode | pipeline |
+| `RenderMode` | Pipeline |
 |---|---|
 | `Auto` (default) | hardware GPU when available, falling back through `Hybrid` to `Software` |
 | `Software` | analytical SDF tile rasterizer, dirty-rect damage tracking, deterministic pixel hashing, zero GPU |
 | `Hardware` | instanced quad/SDF/glyph batching emitting WGSL, MSL, GLSL or HLSL |
 | `Hybrid` | CPU vector rasterization composited by GPU textured quads |
 
-Switch at runtime with `app.set_render_mode(mode)` or by queueing
-`WindowCommand::SetRenderMode`.
+Switch at runtime with `App::set_render_mode(mode)` or by queueing
+`WindowCommand::SetRenderMode(window_id, mode)`.
 
-`RenderConfig` has `software()`, `software_reference()`, `hardware()`,
-`hardware_direct()`, `hybrid()`, `adaptive()`, `adaptive_auto_switch()`, and
-`default()` constructors. It carries `hdr`, direct-GPU presentation, bounded
-in-flight frames, adaptive switch policy, and the present / AA / color-space
-policies (`PresentMode::{VSync, Immediate, Mailbox}`,
-`AntialiasingMode::{None, AnalyticalSdf, Msaa4x, Ssaa2x}`,
-`ColorSpace::{Srgb, DisplayP3, Linear}`). `DEFAULT_MAX_FPS` is `0`
-(uncapped); use `with_max_fps` / `max_fps_limit` for an explicit cap.
+`Renderer::{new,with_display_hz,with_font_provider,active_backend_ref,software,hardware,hybrid,has_fallback_software,allocated_cpu_framebuffer_bytes,get_mut_software,set_timing_telemetry_enabled,set_high_frequency_active,set_direct_gpu_present,set_display_refresh_rate_hz,adaptive_router_snapshot,adaptive_switch_mode,set_adaptive_switch_mode,adaptive_frame_metrics,apply_adaptive_candidate,semantics_contract,capture_reference_framebuffer,apply_fallback_trigger,resolve_mode_and_backend,switch_mode,render_frame,render_frame_composite_aware,with_direct_gpu_submission,build_direct_gpu_submission,recover_gpu_present_fault,render_with,record_skipped_frame,paint_fragment_cache_stats,framebuffer}`.
+
+## `RenderConfig`
+
+Constructors: `default`, `software`, `software_reference`, `hardware`,
+`hardware_direct`, `hybrid`, `adaptive`, and `adaptive_auto_switch`.
+
+Builders/accessors: `with_direct_gpu_present`, `with_max_fps`, `max_fps_limit`,
+`with_max_frames_in_flight`, `with_adaptive_switch_mode`,
+`resolve_direct_gpu_present`, and `preferred_backend_value`.
+
+Configuration includes `hdr`, direct-GPU presentation, bounded in-flight frames,
+adaptive switch policy, and present/AA/color-space policies. Fields are private;
+use the generated `get_*`/`set_*` methods and the builders below:
+
+- `PresentMode::{VSync, Immediate, Mailbox}`; default `VSync`.
+- `AntialiasingMode::{None, AnalyticalSdf, Msaa4x, Ssaa2x}`; default
+  `AnalyticalSdf`.
+- `ColorSpace::{Srgb, DisplayP3, Linear}`; default `Srgb`.
+- `DEFAULT_TILE_SIZE = 64`, `DEFAULT_MAX_FPS = 0` (uncapped),
+  `DEFAULT_MAX_FRAMES_IN_FLIGHT = 1`, `PIPELINED_MAX_FRAMES_IN_FLIGHT = 2`, and
+  `MAX_ALLOWED_FRAMES_IN_FLIGHT = 3`.
+
+`adaptive()` starts in `AdaptiveSwitchMode::RecommendOnly` shadow mode;
+`adaptive_auto_switch()` enables frame-boundary auto-switching.
 
 ## `GraphicsBackend`
 
 `SoftwareCpu`, `Metal`, `Vulkan`, `Direct3D12`, `Direct3D11`, `OpenGlEs`,
-`WebGpu`, `WebGl2`, `Canvas2d`, `Headless`.
+`WebGpu`, `WebGl2`, `Canvas2d`, and `Headless`. A variant existing in the enum
+does not imply that the current target/device implements that backend.
 
 ## Frame loop
 
 `App` drives the loop; there is no hidden scheduler:
 
 - `step_frame() -> Result<FrameStats, PlatformError>` — one UI frame.
-- `step_game_frame(dt_secs)` — fixed-timestep game frame (polls `InputState`,
-  advances `FrameClock`, forwards OS input to attached `GameEngineHost`s).
-- `run_frames(Some(n))` — n frames then stop; `run_frames(None)` runs until
-  `get_running()` is false.
-- `set_fps_limit(Option<u32>)` / `fps_limit()` — cap the loop; skip rendering
-  entirely when the scene revision is unchanged (`last_rendered_revision`).
+- `step_game_frame(dt_secs: f32) -> Result<FrameStats, PlatformError>` — game
+  frame with input polling, `FrameClock` advancement, and attached
+  `GameEngineHost` updates.
+- `run_frames(max_frames: Option<u64>) -> Result<FrameStats, PlatformError>` —
+  bounded frames or until `get_running()` is false.
+- `set_fps_limit(Option<u32>)` clamps to `1..=1000`; `fps_limit()` reads it back.
+- Clean scenes can skip rendering based on the last rendered revision; inspect
+  `FrameStats::get_submit_outcome()` and `present_outcome()` rather than assuming
+  a frame was presented.
 
-`FrameStats` reports `frame_index`, `active_mode`, `active_backend`,
-`layout_nodes`, `layout_skipped`, `draw_commands`, `draw_batches`,
-`pixels_shaded`, `frame_hash` (64-bit FNV-1a over the framebuffer when
-software/readback is active), `composite_only`, `gpu_direct_draw`,
-`cpu_rgba_upload_bytes`, `submit_outcome`, and `wait_in_flight`.
+`FrameStats` exposes generated getters `get_frame_index()`, `get_active_mode()`,
+`get_active_backend()`, `get_layout_nodes()`, `get_layout_skipped()`,
+`get_draw_commands()`, `get_draw_batches()`, `get_pixels_shaded()`,
+`get_frame_hash()`, `get_composite_only()`, `get_gpu_direct_draw()`,
+`get_cpu_rgba_upload_bytes()`, `get_submit_outcome()`, and
+`get_wait_in_flight()`. `present_outcome()` / `record_present_outcome()` project
+the unified `PresentOutcome` state.
 
 ## Pixel parity
 
-`frame_hash` is a deterministic 64-bit FNV-1a value intended for parity
-comparisons when software/readback is active. For identical scene, viewport,
-scale, backend, and configuration, compare hashes from
-`cargo run -p euv-example -- --headless --software` across runs/platforms
-instead of eyeballing screenshots. Hash equality supports parity; a differing
-hash indicates output divergence to investigate. The showcase can also dump raw
-RGBA frames plus a manifest (`--capture-dir <dir>`).
+`frame_hash` is a deterministic 64-bit FNV-1a value over the framebuffer when
+software/readback is active. For identical scene, viewport, scale, backend, and
+configuration, compare hashes from:
 
+```sh
+cargo run -p euv-example -- --headless --software
+```
+
+The example also accepts `--capture-dir <dir>` for raw RGBA frames and a
+manifest. Hash equality supports parity; a differing hash indicates divergence
+to investigate. Do not compare a hardware direct-draw hash against a software
+hash as if the paths were identical.
+
+## Backend and low-level rendering APIs
+
+- Software: `SoftwareRenderer`, `Framebuffer`, `PixelBand`, `DamageRegion`, SDF
+  helpers, and band-worker helpers. `BAND_WORKER_SPIN_LIMIT_ACTIVE` is public
+  only on non-`wasm32`.
+- Hardware: `HardwareRenderer`, `GpuDriver`, `RecordingGpuDriver`, `GpuBatch`,
+  `GpuQuadInstance`, `GpuPrimitiveInstance`, `GpuLayerUniform`,
+  `GpuBackdropBlurPass`, and primitive packing helpers.
+- Hybrid: `HybridRenderer`, `HybridCommandPartition`,
+  `HybridNetGainEstimate`, and `estimate_hybrid_net_gain`.
+- Display list: `DisplayList`, `DrawCommand`, `PaintPass`, and
+  `PaintFragmentCache`.
+- GPU resource ring: `GpuResourceRing`, `GpuStagingSlot`, `GpuScrollTileKey`,
+  `GpuScrollTileEntry`, `GpuTextureUploadRect`, and `DeferredGpuReclaim`.
+- Terminal rendering: `TerminalRenderer`, `TerminalCellGrid`,
+  `TerminalFrameFingerprint`, `TerminalDiffStats`, and `TerminalSessionGuard`.
+
+See [GPU API](api-render-gpu.md) for compute, render-graph, staging, adaptive,
+and shader-precompilation details.
 
 ## GPU compute and render graph
 
-`render::compute` exposes `GpuComputeLayoutEngine`, `GpuComputeSceneInput`,
+The private `compute` and `graph` source groups under `core/src/render/`
+glob-export `GpuComputeLayoutEngine`, `GpuComputeSceneInput`,
 `GpuComputeDispatchResult`, `GpuLayoutMode`, and the CPU reference path
-`execute_cpu_reference_compute`. `render::graph` exposes `RenderGraph`,
-`RenderGraphFramePlan`, `RenderGraphExecutionReceipt`, incremental glyph/
-image atlases, and dirty-span coalescing. These are public low-level APIs;
-hardware execution and parity require the intended GPU/target. See
-[GPU API](api-render-gpu.md).
+`execute_cpu_reference_compute`, plus `RenderGraph`, `RenderGraphFramePlan`,
+`RenderGraphExecutionReceipt`, incremental glyph/image atlases, and dirty-span
+coalescing at the crate root. These are public low-level APIs; hardware
+execution and parity require the intended GPU/target.
 
 ## GPU shader precompilation
 
@@ -79,30 +131,53 @@ hardware execution and parity require the intended GPU/target. See
 `BackdropBlur`, `Engine3dPbr`, and `FluidOceanOptical`.
 
 ```rust
-let report: ShaderPrecompileReport = precompile_shaders(GraphicsBackend::Metal);
-precompile_shaders_async(GraphicsBackend::Metal);
+use euv::{GraphicsBackend, precompile_shaders, precompile_shaders_async};
+
+fn example() {
+    let report = precompile_shaders(GraphicsBackend::Metal);
+    precompile_shaders_async(GraphicsBackend::Metal);
+    let _ = report;
+}
 ```
 
-The synchronous call returns a report; the asynchronous call schedules work.
+`precompile_shaders` returns `ShaderPrecompileReport`;
+`precompile_shaders_async` schedules work on native worker-capable targets and
+uses the synchronous fallback elsewhere. Inspect `shader_precompile_status()`
+and `is_shader_precompile_in_flight()` instead of assuming completion.
+
 `ShaderCompileState` records `Pending`, `Compiling`, `CompiledHardware`,
-`LoadedFromBinaryArchive`, `ValidatedFallback`, and failure states.
+`LoadedFromBinaryArchive`, `ValidatedFallback`, and `Failed`.
 `RoutePrewarmer` uses `PrewarmWorkKind::PipelineWarmup`; process-wide PSO caches
-and Apple Metal `MTLBinaryArchive` provide reuse. Physical GPU execution
-requires target/device verification.
+and Apple Metal `MTLBinaryArchive` provide reuse where supported.
 
 ## Zero-hitch deferred game scenes
 
-Never allocate heavy meshes, BVHs, fluid grids, or textures synchronously inside a route mount function or on Frame 0 of entering a game page. Wrap every page-embedded `GameScene` in the standardized `DeferredGameScene<SceneType, BundleType>` (`core/src/game/deferred/`) and manage route suspension via `GameEngineHost`:
+Wrap heavy embedded `GameScene` hosts in `DeferredGameScene<SceneType,
+BundleType>` (`core/src/game/deferred/`) and manage route suspension through
+`GameEngineHost`:
 
-- `DeferredSceneConfig::new(title)` — defaults to `entry_defer_frames = DEFAULT_DEFERRED_ENTRY_FRAMES` (`1`) and native background hydration (`background_loading = cfg!(not(target_arch = "wasm32"))`).
-- `DeferredGameScene::new(config, build_bundle, install_scene)` (or `from_scene_builder`) — performs zero boot allocation, paints the Frame-0 placeholder without blocking route transitions, optionally builds `BundleType: Send + 'static` via `BackgroundTask` off the UI thread, and commits `SceneType` in O(1) on the UI thread.
-- Optional hooks: `.with_fast_ready_check(probe)` (skips worker spawn when a global template cache is warm while still honoring Frame-0 deferral), `.with_bg_enabled_flag(flag)`, `.with_on_state_change(cb)`, and `.with_loading_renderer(render_fn)`.
-- `GameEngineHost::new(scene, fixed_dt).with_resume_defer_frames(DEFAULT_DEFERRED_RESUME_FRAMES)` paired with `host.freeze()` (in `on_freeze`/`on_destroy`/background) and `host.resume_clean()` (in `on_mount`/`on_activate`/`on_resume`/foreground) clears stale input edges, resets `FrameClock`, and defers 1 simulation tick on route re-entry so cached viewports blit hitch-free.
+- `DeferredSceneConfig::new(title)` defaults to
+  `entry_defer_frames = DEFAULT_DEFERRED_ENTRY_FRAMES = 1` and native background
+  hydration (`background_loading = cfg!(not(target_arch = "wasm32"))`).
+- `DeferredGameScene::new(config, build_bundle, install_scene)` (or
+  `from_scene_builder`) defers heavy construction, optionally builds
+  `BundleType: Send + 'static` through `BackgroundTask`, and commits `SceneType`
+  on the UI thread.
+- Hooks: `with_fast_ready_check`, `with_bg_enabled_flag`,
+  `with_on_state_change`, and `with_loading_renderer`.
+- `GameEngineHost::new(scene, fixed_dt).with_resume_defer_frames(1)` paired with
+  `freeze()` and `resume_clean()` clears stale input edges, resets the clock,
+  and defers simulation on route re-entry.
+
+See [Game and 3D API](api-game3d.md) for the full deferred-scene and game API.
 
 ## Custom drawing
 
-`canvas { painter: |bounds: Rect, dl: &mut DisplayList| { … } }` — or
-`ctx.canvas(style, painter)` — hands the node a closure that appends
-vector commands to a `DisplayList`; the node is rasterized by whichever
-pipeline is active. The same painter can target Metal, D3D12, Vulkan, GLES,
-WebGPU, WebGL2, and Canvas2D subject to backend/target availability.
+`Context::canvas(style, painter)` — or the `canvas { ... }` view element —
+hands the node a closure `FnMut(Rect, &mut DisplayList) + 'static` that appends
+vector commands. `SceneTree::create_canvas` and `create_canvas_with_caching` expose the
+lower-level entry points. The active pipeline rasterizes the resulting display
+list; backend/target availability still applies.
+
+Relevant source tests: `core/tests/render/`, `gpu_compute_render/`,
+`backdrop_blur_zorder/`, `building_aa/`, and `idle_settle/`.

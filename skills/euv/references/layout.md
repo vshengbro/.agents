@@ -1,79 +1,127 @@
 # Layout and style
 
-Source: `core/src/layout/`, `core/src/style/` at `6dcbff097e1b3f8508be5196ef354b9470ecf613` / `0.57.0`.
-Verification: names/signatures checked against this source tree; runtime behavior requires target/device verification.
+Source baseline: `core/src/layout/` and `core/src/style/` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
 
+Verification: names/signatures checked against this source tree. The 21 `tests::layout::*` and 8 `tests::parallel_layout::*` unit tests passed on the source baseline, including `Length::FitContent`, responsive/flex/grid behavior, damage tracking, timeout scheduling, serial/parallel parity, SoA coherence, and SIMD/reference parity. Code examples are illustrative and were not compiled as standalone crates.
 
-Layout is a **deterministic Flexbox/Grid engine** implemented in Rust — there
-is no CSS cascade, selector matching, or CSS style sheet. Every style value
-is a typed Rust value; `Style` is a plain builder struct.
+Layout is a **deterministic Flexbox/Grid/Block/Positioned engine** implemented in Rust. There is no CSS cascade, selector matching, or CSS style sheet. Every style value is a typed Rust value; `Style` is a `Copy` builder struct with no heap allocation.
 
-## `Style`
+## `Style` builders
 
-`Style::default()` plus chained builder setters (all `#[must_use]`, all take `self` by
-value and return `Self`). Common setters include:
-`display`, `position`, `direction`, `row`, `column`, `grid(columns)`, `wrap`, `justify`,
-`align`, `flex_grow`, `flex_shrink`, `width`, `height`, `min_width`,
-`min_height`, `max_width`, `max_height`, `aspect_ratio`, `gap`, `padding`,
-`margin`, `overflow`, `z_index`, `inset`, `background`, `gradient`, `border`,
-`radius`, `shadow`, `focus_ring`, `opacity`, `cursor`, `pointer_events`,
-`color`, `font_size`, `font_weight`, `font_family`, `italic`, `text_align`,
-`text_overflow`, `text_select`, `selectable`, `selection_color`,
-`stop_scroll_propagation`, `stop_event_propagation`, `merge_overrides`,
-`with_overrides`.
+`Style::default()` plus chained builder setters take `self` by value and return `Self`. Current chainable methods are:
 
-In-place helpers `mutate_layout`, `mutate_paint`, `mutate_text`, and the
-`set_*_in_place` family take `&mut self`; `layout_ref`, `paint_ref`, and
-`text_ref` borrow the embedded style parts without copying.
+`direction`, `display`, `position`, `row`, `column`, `grid(columns)`, `wrap`, `justify`, `align`, `flex_grow`, `flex_shrink`, `width`, `height`, `min_width`, `min_height`, `max_width`, `max_height`, `aspect_ratio`, `gap`, `padding`, `margin`, `overflow`, `z_index`, `inset`, `background`, `gradient`, `border`, `radius`, `shadow`, `focus_ring`, `opacity`, `cursor`, `pointer_events`, `color`, `font_size`, `font_weight`, `font_family`, `italic`, `text_align`, `text_overflow`, `text_select`, `selectable`, `selection_color`, `stop_scroll_propagation`, `stop_event_propagation`, `merge_overrides`, and `with_overrides`.
 
-`ResponsiveStyle::resolve(breakpoint)` returns the variant for a `Breakpoint` —
-the mechanism behind responsive styles
-(`ResponsiveStyle::default().resolve(Breakpoint::Compact)`).
+`Style::apply<StyleApply>(prop)` applies one typed rule. The in-place family takes `&mut self` and returns `&mut Self`: `mutate_layout`, `mutate_paint`, `mutate_text`, `set_direction_in_place`, `set_row_in_place`, `set_column_in_place`, `set_grid_in_place`, `set_gap_in_place`, `set_background_in_place`, `set_border_in_place`, `set_radius_in_place`, `set_opacity_in_place`, `set_color_in_place`, and `set_font_size_in_place`. `layout_ref`, `paint_ref`, and `text_ref` borrow the embedded parts without copying.
+
+Lower-level `LayoutStyle`, `PaintStyle`, and `TextStyle` expose additional generated getters/setters, including `flex_basis`, `align_self`, separate row/column gaps, line height, letter spacing, underline, and strikethrough. Use these when no direct `Style` chain method exists.
+
+```rust
+let card: Style = Style::default()
+    .column()
+    .width(Length::Percent(100.0))
+    .padding(Edges::all(12.0))
+    .gap(8.0)
+    .background(Color::hex(0xFFFFFF));
+```
+
+### Overrides
+
+- `merge_overrides(&self, overrides: &Style) -> Style` replaces only fields that differ from `Style::default()`. It cannot explicitly reset a field to its default value through an override.
+- `with_overrides(self, Option<Style>) -> Style` merges `Some` overrides or returns `self` unchanged for `None`.
+
+### `ResponsiveStyle`
+
+`ResponsiveStyle` stores `base`, `compact`, and `medium`. Lombok generates construction/accessors such as `new(base)`, `get_base`, `set_compact`, and `set_medium`.
+
+`resolve(breakpoint)` returns:
+
+- `Breakpoint::Compact` → `compact.unwrap_or(base)`;
+- `Breakpoint::Medium` → `medium.unwrap_or(base)`;
+- `Breakpoint::Expanded` → `base`.
+
+Compact and medium styles **replace** the base style for that breakpoint; `resolve` does not merge base fields into them. Construct a complete variant when using this API.
+
+`Breakpoint::from_width(width)` classifies logical widths as `Compact` for `< 768.0`, `Medium` for `768.0..1024.0`, and `Expanded` for `>= 1024.0`. `is_compact()` tests the compact class.
+
+## Keyless `style!` rules
+
+`style!` uses the public `StyleApply` trait. `apply_in_place(self, &mut Style)` mutates an accumulator; `into_base_style(self) -> Style` starts from `Style::default()`; `apply_to(self, Style) -> Style` returns an updated copy.
+
+Public rule wrappers include `Width`, `Height`, `MinWidth`, `MinHeight`, `MaxWidth`, `MaxHeight`, `FlexBasis`, `AspectRatio`, `Padding`, `Margin`, `Gap`, `RowGap`, `ColumnGap`, `FlexGrow`, `FlexShrink`, `ZIndex`, `GridColumns`, `Inset`, `Background`, `Radius`, `FocusRing`, `Opacity`, `StopScrollPropagation`, `StopEventPropagation`, `TextColor`, `FontSize`, `LineHeight`, `LetterSpacing`, `Italic`, `Underline`, `Strikethrough`, `Selectable`, and `SelectionColor`. Enums such as `FlexDirection::Column`, `AlignItems::Center`, and `Overflow::Hidden` also implement `StyleApply`.
+
+See [Macros](api-macros.md) for the one-rule-per-line/no-semicolon grammar.
 
 ## Value types
 
-| type | variants |
+| type | variants / constructors |
 |---|---|
-| `Length` | `Auto`, `Px(f32)`, `Percent(f32)`, `Fraction(f32)` (grid `fr`), `ViewportWidth(f32)` (`vw`), `ViewportHeight(f32)` (`vh`) |
-| `Edges` | `Edges::new(t, r, b, l)`, `Edges::all(v)`, `Edges::symmetric(vertical, horizontal)`; `horizontal()`, `vertical()` |
-| `CornerRadius` | per-corner, `CornerRadius::all(v)` |
+| `Length` | `Auto`, `FitContent`, `Px(f32)`, `Percent(f32)`, `Fraction(f32)`, `ViewportWidth(f32)`, `ViewportHeight(f32)` |
+| `Edges` | `new(t, r, b, l)`, `all(v)`, `symmetric(vertical, horizontal)`, `horizontal()`, `vertical()` |
+| `CornerRadius` | per-corner fields plus `all(radius)` and `max_radius()` |
 | `Display` | `Flex`, `Block`, `Grid`, `None` |
 | `Position` | `Relative`, `Absolute`, `Fixed` |
 | `FlexDirection` | `Row`, `Column`, `RowReverse`, `ColumnReverse` |
 | `FlexWrap` | `NoWrap`, `Wrap` |
 | `JustifyContent` | `Start`, `Center`, `End`, `SpaceBetween`, `SpaceAround`, `SpaceEvenly` |
-| `AlignItems` / `AlignSelf` | `Stretch`, `Start`, `Center`, `End` (`AlignSelf` adds `Auto`) |
+| `AlignItems` / `AlignSelf` | `Stretch`, `Start`, `Center`, `End`; `AlignSelf` also has `Auto` |
 | `Overflow` | `Visible`, `Hidden`, `Scroll` |
 | `Breakpoint` | `Compact`, `Medium`, `Expanded` |
 | `FontWeight` | `Light`, `Normal`, `Medium`, `SemiBold`, `Bold` |
 | `TextAlign` / `TextOverflow` | `Left`/`Center`/`Right` · `Wrap`/`Clip`/`Ellipsis` |
 | `FontFamily` | `Sans`, `Monospace`, `Serif` |
 | `TextSelectMode` | `None`, `SelectAndCopy`, `All` |
+| `CursorIcon` | `Default`, `Pointer`, `Text`, `Crosshair`, `Move`, `NotAllowed`, `EwResize`, `NsResize`, `Grab`, `Grabbing` |
+| `PointerEvents` | `Auto`, `None` |
 
-`Color`, `LinearGradient`, `Shadow`, `Border` and `CursorIcon` live in
-`core/src/style/` alongside `Rect`, `Size`, `Point` and `Edges`.
+`Length::resolve(parent_extent, viewport)` returns `Option<f32>`: `None` for `Auto`, `FitContent`, and `Fraction`; numeric results for pixel, percentage, `vw`, and `vh` lengths.
 
-## The engine
+`Color`, `LinearGradient`, `Shadow`, `Border`, `Transform2D`, `Rect`, `Size`, `Point`, and `Edges` live in `core/src/style/` and are root-exported. `Rect` provides `contains`, `intersect`, `union`, and `inset`; `Color` provides RGB/RGBA/hex constructors, alpha operations, interpolation, and compositing.
 
-`LayoutEngine::compute(&mut self, tree: &mut SceneTree, viewport: Size) ->
-LayoutStats` is the main entry point: it walks the retained graph, skips
-clean subtrees and fills each node's `LayoutBox`. `compute_serial` and
-`compute_parallel` select a lane explicitly; `set_parallel_enabled` controls
-automatic selection. `sync_layout_soa` / `layout_soa` expose the parallel
-SoA representation, while `last_parallel_stats`, `layout_telemetry`, and
-`split_cache_stats` report execution. Damage tracking is explicit —
-`SceneTree::collect_paint_damage(scale)` returns the `DamageRegion` to
-rasterize, and `FrameStats::get_pixels_shaded()` reports how much of the
-framebuffer actually changed.
+### `Length::FitContent`
 
-Consequences worth remembering:
+`FitContent` requests intrinsic content-hugging sizing instead of cross-axis stretching. The source test `length_fit_content_hugs_in_column_and_centers_vertically_in_row` verifies that a `FitContent` pill inside a stretched column hugs its content and that the same pill is vertically centered inside an `AlignItems::Center` row. GPU length encoding treats `FitContent` like `Auto` because it requires intrinsic CPU measurement.
 
-- **Logical pixels everywhere.** DPI scale is applied by the renderer; a
-  `width: Length::Px(100.0)` box is 100 logical px on a 2x display.
-- **No cascade.** Two rules never "win" over each other; the last builder call
-  sets the property. Sharing styles means calling the same `style!`-generated
-  constructor.
-- **Text measurement is part of layout** (`core/src/font/measurer/`), so a
-  text node's intrinsic size is known before paint — no reflow-on-paint.
-- Responsive behaviour comes from `ResponsiveStyle::resolve` plus the `Breakpoint`
-  signal (`use_breakpoint()`), not from media queries.
+## Layout engine
+
+`LayoutEngine::compute(&mut self, tree: &mut SceneTree, viewport: Size) -> LayoutStats` is the main entry point. It walks the retained graph, skips clean subtrees, measures text, and fills each node's `LayoutBox`.
+
+Related methods:
+
+- `compute_serial` and `compute_parallel` select a lane explicitly;
+- `set_parallel_enabled(bool)` and `is_parallel_enabled()` control automatic selection;
+- `sync_layout_soa`, `layout_soa`, and `layout_soa_mut` expose the parallel/GPU SoA representation;
+- `last_parallel_stats`, `layout_telemetry`, `reset_telemetry`, and `split_cache_stats` return diagnostics;
+- `subtree_bounds`, `hit_test`, and `hit_test_with_visited` query layout geometry and pointer hit-testing.
+
+The free function `hit_test(tree: &SceneTree, point: Point) -> Option<NodeId>` performs a fresh-engine query. Automatic parallel execution depends on target, scene size, and thresholds; `compute_serial` is the explicit deterministic lane.
+
+### Statistics and telemetry
+
+- `LayoutStats` exposes `nodes_computed`, `subtrees_skipped`, and `nodes_changed` through generated getters.
+- `LayoutTelemetry` exposes cumulative `invalidations`, `passes`, `changed_passes`, and `changed_nodes_total`.
+- `ParallelLayoutStats` exposes `used_parallel`, `parallel_tasks_dispatched`, `worker_threads_available`, `simd_translations`, `simd_text_measures`, `nodes_computed`, and `nodes_changed`.
+- `AvailableSpace` describes width/height/viewport/origin and stretch flags, with `root`, `with_stretch`, and generated getters.
+
+## Parallel, SoA, partitioning, and GPU packing
+
+Public root-exported layout API also includes:
+
+- `ParallelLayoutSolver` and `WorkerLayoutScratch`;
+- `SceneLayoutSoa`, `FlatBfsTopology`, `SoaTextSlice`, `SoaNodeKindTag`, and `SoaSyncMode`;
+- `GpuLayoutNodeInput`, `GpuLayoutNodeOutput`, `GpuVisualStyleInput`, `DirtyBufferSpan`, and `DirtySpanCoalescer`;
+- `SubtreePartitionPlanner`, `SubtreePartitionConfig`, `SubtreePartitionPlan`, `SubtreePartitionEntry`, `SubtreePartitionMetrics`, `LayoutBoundary`, `LayoutBoundaryHint`, `SubtreeLane`, and `GpuSubtreeRejectReason`;
+- `is_wrapping_text_node`, `is_node_gpu_layout_supported`, `measure_subtree_metrics`, `evaluate_subtree_gpu_eligibility`, and `build_gpu_compute_scene_from_subtree`;
+- `soa_kind_from_node_kind`, `encode_gpu_length`, `pack_gpu_layout_node_input`, and `pack_gpu_visual_style_input`;
+- SIMD helpers `simd_measure_ascii_advance`, `simd_translate_rect`, `simd_translate_subtree_4x`, `simd_translate_rects_contiguous_4x`, and `simd_cull_pack_primitives_4x`.
+
+The parallel-layout test suite verifies serial/parallel geometry parity across grid, flex, scroll, and overlay scenes, SoA coherence across route swaps/resizes, dirty-span coalescing, worker-pool work stealing, and SIMD/reference parity.
+
+## Behavioral constraints
+
+- **Logical pixels everywhere.** DPI scale is applied by the renderer; a `width: Length::Px(100.0)` box is 100 logical px on a 2x display.
+- **No cascade.** Two rules never “win” over each other; the last builder call sets the property. Sharing styles means calling the same `style!`-generated constructor.
+- **Text measurement is part of layout** (`core/src/font/measurer/`), so intrinsic text size is known before paint and layout does not depend on paint-time reflow.
+- **Responsive behavior** comes from `ResponsiveStyle::resolve` plus the `Context` breakpoint signal, not media queries.
+- **Damage tracking is explicit.** `SceneTree::collect_paint_damage(scale)` returns the `DamageRegion` to rasterize, and `FrameStats::get_pixels_shaded()` reports how much of the framebuffer changed.
+- **Clean-subtree skipping is generation-guarded.** Mutating style/text/children/topology updates dirty flags and cache generations; direct field access is not a public substitute for the mutation APIs.
