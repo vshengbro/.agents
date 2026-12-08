@@ -947,7 +947,7 @@ def main(argv=None) -> int:
             print("next: commit on the default branch, no PR. Conventional Commits still apply (git-standards §1).")
         else:
             print("next: branch off the default branch, push, open a PR, then merge with "
-                  "'gh pr merge --squash --delete-branch' (see gh-pr-creation-workflow §6).")
+                  "'gh pr merge --squash --delete-branch' (see git-standards §2).")
 
     return 0 if verdict == "DIRECT_PUSH" else 1
 

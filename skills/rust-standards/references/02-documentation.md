@@ -167,4 +167,4 @@ where
 - commit body 多段用空行隔开,bullet 列表用 `-`
 - 中英术语混排时,以英文术语为主(例如写 `impl` 块而非 `impl 块`)
 
-参考资料:`gh-pr-creation-workflow` skill 的 "PR body 风格" 章节给出了具体的 `gh pr create` heredoc 模板。
+参考资料:`git-standards` skill 的 PR 生命周期章节与 `templates/` 给出了具体的 `gh pr create` PR body 模板。

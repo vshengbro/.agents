@@ -119,4 +119,4 @@ panic-forensics, display-snapshot and runtime-telemetry schema identifiers.
   `compute_rgba_ssim_psnr`.
 
 The CLI wrapper is `euv verify`; see [CLI](api-cli.md) and
-`euv-verify-protocol` for gates and report interpretation.
+[Protocol Schema](protocol-schema.md) for gates and report interpretation.

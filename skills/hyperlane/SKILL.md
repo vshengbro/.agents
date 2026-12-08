@@ -13,7 +13,7 @@ license: MIT
 ## 1. Source and mandatory rules
 
 - Baseline: Hyperlane `23.4.1` at `c112428af5fa118623a285ec4d723a4e20e322e5`. Use the checked-out source, not crates.io or an older local checkout, as truth.
-- Apply `~/.agents/skills/rust-standards` before editing `.rs` or `Cargo.toml`, `~/.agents/skills/agents-standards` for `AGENTS.md`/`README.md` governance, and `~/.agents/skills/git-standards` plus `~/.agents/skills/gh-pr-creation-workflow` for commits and PRs.
+- Apply `~/.agents/skills/rust-standards` before editing `.rs` or `Cargo.toml`, `~/.agents/skills/agents-standards` for `AGENTS.md`/`README.md` governance, and `~/.agents/skills/git-standards` for commits and PRs.
 - Keep root and crate READMEs free of `AGENTS.md`, `.agents/`, and AI-skill references.
 - Fix protocol, wire, and transport defects in `type/`, `core/src/protocol/`, or the relevant codec—not in routes or plugins.
 - Resolve workspace membership and versions from root `Cargo.toml` plus `cargo metadata --no-deps --format-version 1`.

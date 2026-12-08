@@ -131,4 +131,4 @@ All repository root and sub-package `README.md` files MUST follow this large-pro
 
 - **In `~/.agents`**: Run the structural audit, reconcile `.skill-lock.json` (`--check` passes with zero drift), verify pure-English text, and commit + direct-push ONLY reviewed paths to `master` per `~/.agents/skills/git-standards` (never open a PR for `~/.agents`).
 - **In Project Repositories**: Verify zero sub-package `AGENTS.md` files, zero repo-local `.agents/` skill directories, standardized `~/.agents/skills/<name>` directory references in `AGENTS.md`, strict root/sub-package `README.md` compliance (no `## Features`, PR-URL-only `## Contributing`, zero AI governance mentions), pure-English text, and zero diffs under the repository formatter.
-- **Source-Fact Synchronization**: Combine this standard with `~/.agents/skills/agent-skills-source-sync` when verifying repository facts.
+- **Source-Fact Synchronization**: Verify version baselines, workspace crate/module paths, CLI flags, and public API names directly against the checked-out repository source before updating any skill or `AGENTS.md`.

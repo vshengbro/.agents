@@ -7,7 +7,6 @@ metadata:
   hermes:
     tags: [computer-use, desktop, automation, gui, cross-platform]
     category: desktop
-    related_skills: [chrome-devtools-protocol, blocked-page-recovery]
 ---
 
 # Computer Use (native desktop, background-first)
@@ -15,7 +14,7 @@ metadata:
 `computer_use` drives the user's desktop **in the background**: your actions do not move the real cursor, steal keyboard focus, or switch virtual desktops / Spaces. The user can keep typing while you click another window. It drives [cua-driver](https://github.com/trycua/cua) and works with any tool-capable model on macOS, Windows and Linux.
 
 **Use for** the user's **native** surfaces: Finder/Explorer, Mail/Thunderbird, native chat clients, Figma desktop, settings panels, OS dialogs, anything not a web page.
-**Not for:** web work → `browser_exec` (or `web/chrome-devtools-protocol` for raw CDP; signed-in/logged-in browser work goes through the `browser` toolset, **not** `computer_use`); file edits → `read_file`/`write_file`/`patch`; shell commands → `terminal`, not typing into a terminal emulator.
+**Not for:** web work → `browser_exec` (signed-in/logged-in browser work goes through the `browser` toolset, **not** `computer_use`); file edits → `read_file`/`write_file`/`patch`; shell commands → `terminal`, not typing into a terminal emulator.
 ## Index
 
 Resource lifecycle gate (mandatory) · Canonical workflow — capture, one action, fresh verify · Background rules (the whole point) · Escalation — react to a returned signal, never predict · Safety — hard rules · When input fails · Delivering a screenshot
@@ -23,7 +22,7 @@ Resource lifecycle gate (mandatory) · Canonical workflow — capture, one actio
 
 ## Resource lifecycle gate (mandatory)
 
-You work inside apps **the user owns**. Every tab, window, dialog or prepared profile this task creates is yours to close, on **every** exit path: verified, failed, timed out or cancelled. Full policy (registration, borrowed-vs-owned, evidence, the explicit-user-retain exception): [`agent-skills-source-sync`](../agent-skills-source-sync/SKILL.md#临时验证资源生命周期硬规则-3-细则). Condensed:
+You work inside apps **the user owns**. Every tab, window, dialog or prepared profile this task creates is yours to close, on **every** exit path: verified, failed, timed out or cancelled. Register owned resources before use, never terminate borrowed apps or pre-existing user sessions, and verify teardown with exact identifiers:
 
 - **Close what you opened on every exit path** — successful verification, failure, timeout or cancellation, including tabs created in a borrowed browser.
 - **Preserve what was already there** — pre-existing tabs, windows and any app process you did not launch must be exactly as you found them.

@@ -7,7 +7,7 @@ license: MIT
 
 Repository-level operations. `gh` first; every section names the REST fallback
 for when `gh` is missing or its token lacks a scope. Auth setup is
-`github-auth`; PR mechanics are `gh-pr-creation-workflow`.
+`github-auth`; PR mechanics are `git-standards`.
 
 ```bash
 source "${HERMES_HOME:-$HOME/.hermes}/skills/github/github-auth/scripts/gh-env.sh"
@@ -30,7 +30,7 @@ git clone --filter=blob:none git@github.com:owner/repo.git
 
 On a throttled host, `gh api …/contents/… --jq .content | base64 -d` reads
 individual files without cloning; the tarball/Contents-API recipes are in
-`gh-pr-creation-workflow/references/network-and-api-fallbacks.md`.
+[network-and-api-fallbacks.md](../../git-standards/references/network-and-api-fallbacks.md).
 
 ## Create
 
@@ -130,7 +130,7 @@ gh workflow run deploy.yml -f environment=staging
 
 A specific PR's checks: `gh pr checks <N> --watch` (exit 8 = pending). Without
 `gh`, `GET /repos/<o>/<r>/actions/runs/<id>/logs` returns a zip — unzip and read.
-Failure triage table: `gh-pr-creation-workflow/references/ci-and-stale-prs.md`.
+Failure triage table: [ci-and-stale-prs.md](../../git-standards/references/ci-and-stale-prs.md).
 Gists: `gh gist create script.py --public --desc "…"` (REST `POST /gists`).
 
 ## Discussions
@@ -153,7 +153,7 @@ GraphQL-only path are in
 6. Trusting `gh repo view --json allowAutoMerge` — that field does not exist; use
    `gh api repos/<o>/<r> --jq .allow_auto_merge`.
 7. Editing a repo that holds only deployed build output — find the source repo
-   first (`gh-pr-creation-workflow/references/network-and-api-fallbacks.md`).
+   first ([network-and-api-fallbacks.md](../../git-standards/references/network-and-api-fallbacks.md)).
 8–11. The fork-deletion traps — the `delete_repo` scope, the owner-only PR
    filter, `/user/repos` missing `parent`, and verifying a delete by `GET`
    rather than by loading the page — are in

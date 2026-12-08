@@ -1,160 +1,76 @@
 ---
 name: git-standards
-description: "Use when validating Git commit text, personal author identity, hook compliance, or whether a change needs a PR. PR creation and merging use gh-pr-creation-workflow."
+description: "Use when validating Git commits, author identity, hooks, repository initialization and default branches, direct-push vs PR routing, or creating, checking CI on, and merging GitHub pull requests. Excludes non-PR repo admin and auth setup."
 license: MIT
 ---
 
-# Git standards
+# Git and GitHub Pull Request Standards
 
 ## Index
 
-§1 Commit and PR text · §2 Choose delivery before branching · §3 Commit only the reviewed scope · §4 Hooks are mandatory · §5 Minimize CI runs: complete the work locally first · §6 Verify policy helpers
+§1 Mandatory Rules · §2 Commit, Routing & PR Lifecycle · §3 Verification & Delivery
 
-## 1. Commit and PR text
+## 1. Mandatory Rules
 
-- All commit subjects/bodies and PR titles/bodies are English, including quoted material.
-- Conventional Commit: `<type>(<scope>): <subject>`; subject <=72 characters,
-  imperative, lowercase after the prefix, no trailing period or WIP label.
-- Types: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`.
-- Scope names the skill or area, not a file path. Explain what and why in a body
-  wrapped at 72 columns; reference issues when relevant.
-- PR body sections: `Summary`, `Changes`, `Verification`, `Notes`; use actual
-  commands/results, not claimed tests. Chat replies stay in the user's language.
+1. **Pure-English Commits & PRs**: Write all commit subjects/bodies and PR titles/bodies strictly in English (including quoted text). Use Conventional Commits (`<type>(<scope>): <subject>` with `feat|fix|refactor|perf|docs|test|build|ci|chore|style|revert`, lowercase imperative, no trailing period or WIP label, `<= 72` chars including prefix) and wrap commit bodies manually at 72 columns preserving Markdown list indentation (never `textwrap.wrap`).
+2. **Repository Delivery Route Precedence**: `~/.agents` ALWAYS commits and pushes directly to `master` (including scripts; never open a branch, fork, or PR for `~/.agents`). For other repositories, honor an explicit current-turn user instruction first, then repository release topology ([delivery-route-by-repo-topology.md](references/delivery-route-by-repo-topology.md)), then `classify_change.py --staged --json` (`0` = `DIRECT_PUSH`, `1` = `NEEDS_PR`, `2` = stop and diagnose; surface any mismatch explicitly).
+3. **Master Default & CLI-Only Git/CI**: For every newly created repository, initialize and configure the default branch as `master` (`git init -b master`; set the hosting default branch through `gh`/API when created remotely). Perform all Git and CI operations through the command line (`git`, `gh`, `gh api`); never use a browser to inspect status, logs, checks, reruns, merges, or repository settings.
+4. **Scoped Commits & Global Author Identity**: Stage only reviewed paths or index hunks (`git status --short`, `git diff --cached --check`, `git diff --cached --stat`), preserving unrelated dirty-tree edits via index-only staging ([dirty-tree-scoped-commits.md](references/dirty-tree-scoped-commits.md)). Commit exclusively with the global `user.name` / `user.email` config (never per-commit `-c user.*` or `GIT_AUTHOR_*` overrides; ask if unset).
+5. **Mandatory Hooks & Local-First CI Discipline**: Never pass `--no-verify` or bypass installed `core.hooksPath` gates; prove hook changes with compliant and violating unit-test fixtures. When `.github/workflows/**` exists, finish implementation, formatting, lints, audits, and tests locally until green before pushing a single coherent commit rather than burning paid CI minutes on iterative fixups.
+6. **Authorized PR Resolution, Exact-Head CI & Verified Merge**: Resolve live GitHub identity and repo permissions (`gh api user --jq .login`, `gh repo view --json nameWithOwner,defaultBranchRef,viewerPermission`): push feature branches directly with `WRITE`/`MAINTAIN`/`ADMIN` access (use a verified fork only without write access), check open/merged PRs for the exact head branch before creating a new PR, bind all required and applicable CI checks to the **current `headRefOid`**, and merge ONLY with explicit user authorization (`--squash --match-head-commit <verified-sha> --delete-branch`, never administrative bypasses or unconfirmed `--auto` claims).
 
-```bash
-python3 ~/.agents/skills/git-standards/scripts/verify_english_only.py commit "$HOME/.hermes/cache/scratch/msg.txt" --repo .
-python3 ~/.agents/skills/git-standards/scripts/verify_english_only.py pr "<title>" --body "$HOME/.hermes/cache/scratch/pr-body.md"
-```
+## 2. Commit, Routing & PR Lifecycle
 
-The verifier measures the SUBJECT and every BODY line, and it reports the
-offending line number, so the fix is to rewrap by hand until it is silent. Two
-traps make that slower than it looks:
-
-- **The limit applies to the subject too**, and it includes the
-  `<type>(<scope>): ` prefix: a 75-character subject fails even though the
-  prose after the prefix looks short. Shorten the scope or the wording.
-- **Do not machine-rewrap the body.** `textwrap.wrap` does not know about
-  markdown: it flattens a list item's continuation lines out to column zero
-  and turns `- the scheme comes from X` into a stray `-` bullet. Wrap by hand
-  with a hanging indent that preserves the list marker.
-
-Verify the message AFTER the final edit, not before it — a rewrap is another
-edit, and the last one is the one that gets committed.
-
-## 2. Choose delivery before branching
-
-**`.agents` always commits and pushes directly to `master`, including scripts.
-Do not create a branch, fork or PR for this repository.** This permanent repo
-rule overrides the generic classifier result. For other repositories, obey the
-user's explicit delivery instruction; otherwise:
+### Commit Validation & Scoped Delivery
 
 ```bash
 python3 ~/.agents/skills/git-standards/scripts/classify_change.py --staged --json
+python3 ~/.agents/skills/git-standards/scripts/verify_english_only.py commit "$HOME/.hermes/cache/scratch/msg.txt" --repo .
+python3 ~/.agents/skills/git-standards/scripts/verify_english_only.py pr "<title>" --body "$HOME/.hermes/cache/scratch/pr-body.md"
+git add -- <reviewed-paths>
+git diff --cached --check && git diff --cached --stat
+git commit -F "$HOME/.hermes/cache/scratch/msg.txt"
 ```
 
-Exit `0` = DIRECT_PUSH, `1` = NEEDS_PR, `2` = classification error: stop and
-diagnose. Run the classifier rather than infer from file extensions; host-language
-style blocks have their own tested rules. The PR lifecycle is
-[`gh-pr-creation-workflow`](../gh-pr-creation-workflow/SKILL.md). If a classifier
-conflicts with a user rule, show the concrete mismatch; never silently narrow the
-rule or bypass a gate.
+- Re-run `verify_english_only.py` AFTER the final manual rewrap. Fetch before pushing and inspect divergence rather than resetting, force-pushing, or silently rebasing others' commits.
 
-### The route belongs to the repository, not to the diff
-
-The classifier routes by what the diff CONTAINS. The delivery route is a
-property of the REPOSITORY, and it outranks the classifier's verdict: a repo
-whose release path consumes the default branch directly has no use for a PR.
-Read the repo's own release topology — what the deploy path pulls, what the
-history looks like, whether a reviewer exists — before routing, and show the
-mismatch when the classifier says `NEEDS_PR` and the topology says otherwise.
-See [references/delivery-route-by-repo-topology.md](references/delivery-route-by-repo-topology.md).
-
-## 3. Commit only the reviewed scope
-
-1. Read branch, remotes, default branch, status, staged diff and local-ahead
-   commits. A dirty shared tree is not permission to stage all of it.
-2. Run the applicable project checks and the English-text verifier before committing.
-   `route_gate.py --repo .` is a separate routing check; it is not automatically
-   wired into the installed hooks. Do not claim otherwise.
-3. Stage explicit paths or reviewed hunks, then verify the exact cached path set
-   and full payload. Preserve unrelated modified/untracked files.
-4. Commit with the global personal identity. Fetch before pushing; inspect
-   divergence instead of resetting, discarding work, force-pushing or silently
-   rebasing other people's commits.
-5. Push only the authorized branch/commits; read the remote ref back and compare
-   its SHA and delivered blobs. A successful command alone is not delivery proof.
+### Repository Initialization & CLI-Only Operations
 
 ```bash
-git status --short
-git diff --cached --check
-git diff --cached --stat
-git config --global user.name
-git config --global user.email
-git add -- <reviewed-paths>
-git commit -F "$HOME/.hermes/cache/scratch/msg.txt"
-git log -1 --format='%an <%ae>'
+git init -b master
+gh repo create <owner>/<repo> --private --source . --remote origin
+gh api -X PATCH repos/<owner>/<repo> -f default_branch=master
+gh run list --repo <owner>/<repo> --branch master --limit 10
+gh run view <run-id> --repo <owner>/<repo> --log-failed
 ```
 
-### Committing into a tree that already has uncommitted work
+### Pull Request Creation, Update, CI Check & Merge
 
-A dirty tree is the normal state of a long-lived skills or tooling repo, and
-your change often lands in a file that ALREADY carries someone else's
-uncommitted edits. `git add <file>` then commits both, which hands you credit
-for work you did not write and can silently ship it broken.
+```bash
+git fetch origin
+gh pr list --repo <owner>/<repo> --head <branch> --state open --json number,headRefOid,baseRefName,url
+git push -u <authorized-remote> <branch>
+gh pr create --repo <owner>/<repo> --base <default> --head <branch> \
+  --title "<type>(<scope>): <subject>" --body-file "$HOME/.hermes/cache/scratch/pr-body.md"
+gh pr view <number> --repo <owner>/<repo> --json state,headRefOid,baseRefName,title,body,url,changedFiles,statusCheckRollup
+gh pr merge <number> --repo <owner>/<repo> --squash --match-head-commit <verified-sha> --delete-branch
+```
 
-**Stage the file's HEAD version plus only your own hunks** — and when another
-agent may be writing to the same file, stage through the INDEX and never
-rewrite the worktree, or you race a live writer. Read back both sides before
-committing: the staged diff must show only your hunks, and the unstaged diff
-must still show the other party's. The split is sometimes impossible, and
-then the commit has to carry both — named in the message. Prove the scoped
-commit is self-contained before pushing it, and restore the working tree
-afterwards. The recipes are in
-[references/dirty-tree-scoped-commits.md](references/dirty-tree-scoped-commits.md).
+- **PR Body Sections**: Use `--body-file` with English `## Summary`, `## Changes`, `## Verification` (actual commands and outcomes only), and `## Notes` (`Closes #N` when applicable). For forks, pass `--head <user>:<branch>`; never fall back from a rejected `--force-with-lease` to `--force`. Reconcile large diffs via `gh api --paginate --slurp repos/<owner>/<repo>/pulls/<number>/files?per_page=100`, and reply to inline review comments via the review-comment replies endpoint rather than top-level comments.
+- **Merge Gate**: Without user merge authorization, report the verified PR URL/state and stop. With authorization, re-read `state`, `headRefOid`, and `statusCheckRollup` immediately before merging; if `headRefOid` changed, invalidate prior verification.
 
-Global author config is the source of truth; do not hardcode a remembered identity
-or use per-commit `-c user.*` / `GIT_AUTHOR_*` overrides. If unset, ask the user.
-The live GitHub login (`gh api user --jq .login`) is a separate identity.
+### References & Templates
 
-## 4. Hooks are mandatory
+- Routing & dirty-tree staging: [delivery-route-by-repo-topology.md](references/delivery-route-by-repo-topology.md), [dirty-tree-scoped-commits.md](references/dirty-tree-scoped-commits.md)
+- PR CI triage & API/network fallbacks: [ci-and-stale-prs.md](references/ci-and-stale-prs.md), [network-and-api-fallbacks.md](references/network-and-api-fallbacks.md)
+- PR body templates: [pr-body-bugfix.md](templates/pr-body-bugfix.md), [pr-body-feature.md](templates/pr-body-feature.md)
 
-- Never use `--no-verify` or another bypass. Fix the failing check; expose genuine
-  blockers instead of hiding them with ignored errors or unconditional success.
-- Resolve `git config --get core.hooksPath` and read the actual installed hooks.
-  A matching file in a different directory is not evidence a gate runs.
-  `guard_no_verify.py --repo .` resolves ownership live; a lookup/API failure is
-  not an exemption. Do not hardcode usernames or organization lists.
-- Before changing a gate, prove compliant and violating fixtures with unit tests; commit
-  hooks MUST cover all pre-publish CI checks and register in every required caller.
-
-## 5. Minimize CI runs: complete the work locally first
-
-Every push to a repository with GitHub Actions consumes paid runner minutes, so
-the number of commits and pushes is a cost decision, not a style preference.
-
-- Detect CI before committing: if `.github/workflows/**` exists, the push is
-  billable. Confirm with `ls .github/workflows`.
-- Finish the entire change locally first — implementation, refactor, tests,
-  formatting, lints — and run the same checks CI runs (build, test, fmt,
-  clippy, audit) until they are all green locally.
-- Only then commit and push — never intermediate, WIP or "fix CI" commits.
-- If CI fails on the pushed commit, fix locally, verify locally, then push
-  again — do not push blind fixes to test the runner.
-- Prefer one coherent commit per completed unit of work (or one squashed
-  commit for a branch) over a chain of small commits.
-- Local verification must actually cover what CI runs. If a CI job cannot be
-  reproduced locally (e.g. a release/publish job, a matrix on another
-  platform), say so explicitly and let the user decide whether to push.
-- A commit is not "done" until its CI run is green; but the push that starts
-  CI must be preceded by local green.
-
-## 6. Verify policy helpers
+## 3. Verification & Delivery
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 ~/.agents/skills/git-standards/scripts/classify_change.py --self-test
 PYTHONDONTWRITEBYTECODE=1 python3 ~/.agents/skills/git-standards/scripts/style_blocks_test.py
 ```
 
-Keep temporary messages and probes in scratch, never inside `.agents`; remove
-owned temporary processes/resources and verify cleanup before reporting done.
-Do not change another profile's skills, plugins, cron jobs or memories.
+- After any push or PR merge, read back the remote ref or merged PR (`state`, `mergeCommit`, `headRefOid`, and delivered tree blobs/deletions on the target branch) — command exit `0` alone is never delivery proof.
+- Delete only the authorized, verified-merged head branch, keep scratch files outside `~/.agents`, and reclaim all task-owned temporary worktrees, processes, and browser tabs on every exit path.

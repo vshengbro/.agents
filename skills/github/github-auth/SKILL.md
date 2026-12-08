@@ -7,7 +7,7 @@ license: MIT
 
 Get GitHub working, then verify with a real command — not with `gh auth status`
 alone. Auth setup is a prerequisite for `github-repo-management` and
-`gh-pr-creation-workflow`, but those skills assume it already works; load this
+`git-standards`, but those skills assume it already works; load this
 one when it does not.
 ## Index
 
@@ -124,7 +124,7 @@ git config --global url."git@github.com:".insteadOf "https://github.com/"
 
 On this host `gh auth status` reports protocol `ssh` — SSH is the working push
 path, which also sidesteps the HTTPS-push stall described in
-`gh-pr-creation-workflow/references/network-and-api-fallbacks.md`.
+[network-and-api-fallbacks.md](../../git-standards/references/network-and-api-fallbacks.md).
 
 ## 4. Git identity is separate from GitHub auth
 

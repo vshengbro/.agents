@@ -1,6 +1,6 @@
 ---
 name: rust-standards
-description: 'Rust 开发规范(最高优先级,与任何 skill 冲突时以此为准)。**任何写 / 改 / 审查 Rust 代码、`.rs` 文件、`Cargo.toml`、cargo 命令、euv / hyperlane / wasm / proc-macro / ServerHook / Signal 的任务,在写第一行代码 / 第一次回答之前必须 `skill_view("rust-standards")` —— 不靠 description 软触发。不加载本 skill 写出的 Rust 代码会被开发者 review 直接驳回,不得 commit / push / 提 PR**。互锁:euv UI 任务必同时加载 `euv-ui-standards`。**完工闭环**(user 钦定):编码后**必须**跑 `python3 scripts/rust_pre_commit.py <repo>` 直到 exit 0,commit 时由 `~/.git-hooks/pre-commit` 强制 gate 新引入违规(只挡 staged 文件,不拦历史债)。适用于:新项目脚手架、现有 Rust 代码维护、PR 审查、重构、模块划分、命名、错误处理、性能优化、依赖管理、测试策略。涵盖硬性规则:9 种关键字文件纯净 / raw identifier / mod.rs 三段式 / lib.rs 集中导入 / 显式类型 / 泛型 where / WASM 禁 inline / fmt 双幂等 / 测试放 tests/。'
+description: 'Rust 开发规范(最高优先级,与任何 skill 冲突时以此为准)。**任何写 / 改 / 审查 Rust 代码、`.rs` 文件、`Cargo.toml`、cargo 命令、euv / hyperlane / wasm / proc-macro / ServerHook / Signal 的任务,在写第一行代码 / 第一次回答之前必须 `skill_view("rust-standards")` —— 不靠 description 软触发。不加载本 skill 写出的 Rust 代码会被开发者 review 直接驳回,不得 commit / push / 提 PR**。互锁:euv 任务必同时加载 `euv`。**完工闭环**(user 钦定):编码后**必须**跑 `python3 scripts/rust_pre_commit.py <repo>` 直到 exit 0,commit 时由 `~/.git-hooks/pre-commit` 强制 gate 新引入违规(只挡 staged 文件,不拦历史债)。适用于:新项目脚手架、现有 Rust 代码维护、PR 审查、重构、模块划分、命名、错误处理、性能优化、依赖管理、测试策略。涵盖硬性规则:9 种关键字文件纯净 / raw identifier / mod.rs 三段式 / lib.rs 集中导入 / 显式类型 / 泛型 where / WASM 禁 inline / fmt 双幂等 / 测试放 tests/。'
 ---
 
 # Rust 开发规范
@@ -36,7 +36,7 @@ description: 'Rust 开发规范(最高优先级,与任何 skill 冲突时以此�
 |---------|---------|
 | 用户说"写 Rust 代码"、"改 Cargo.toml"、"修 .rs 文件" | ✅ |
 | 用户提到 cargo / rustc / clippy / cargo fmt / cargo test | ✅ |
-| 用户提到 euv / hyperlane / html! / class! / ServerHook / Signal | ✅(UI 任务互锁 `euv-ui-standards`) |
+| 用户提到 euv / hyperlane / view! / style! / ServerHook / Signal | ✅(euv 任务互锁 `euv`) |
 | 用户提到 wasm / wasm-pack / WebAssembly / wasm32 | ✅ |
 | 用户提到 proc-macro / 过程宏 / `#[proc_macro_derive]` / `#[proc_macro_attribute]` | ✅ |
 | 用户给一段 Rust 代码让你 review / 改 / 优化 / 重构 | ✅ |
@@ -112,18 +112,17 @@ description: 'Rust 开发规范(最高优先级,与任何 skill 冲突时以此�
 
 ## Mutual-Lock Routing(把 description 的互锁写明)
 
-description 里写了"euv UI 任务必同时加载 euv-ui-standards",但**只说"必加载"不说"加载后跳到哪"**。下表把 description 里的互锁关系展开成显式跳转目标(章节名为该 skill SKILL.md 中的 `##` 标题,不是 anchor —— 跨文件 anchor 在大多数 Markdown 渲染器里不可靠),确保 agent 拿到 task 后能 1 步命中正确的子章节。
+description 里写了"euv 任务必同时加载 euv",下表把互锁关系展开成显式跳转目标(章节名为该 skill SKILL.md 中的 `##` 标题,不是 anchor —— 跨文件 anchor 在大多数 Markdown 渲染器里不可靠),确保 agent 拿到 task 后能 1 步命中正确的子章节。
 
 | 任务类型 | 互锁 skill | 命中后跳到该 skill 的章节(按顺序) |
 | --- | --- | --- |
-| 写 / 改 euv 项目任意文件 | `euv`(入口) | `## 0. 必须先了解` → 跳转表 → 按需加载 `references/api-*.md`;UI 任务再叠加 `euv-ui-standards` |
-| 写 / 改 euv UI 页面 / 组件 / 样式 | `euv-ui-standards` | `## Index` → `## 0. Source of Truth` → `## 1. Design Tokens` → `## 2. Global Skeleton` → `## 3. Core Component HTML Templates` → `## 4. Home / Hero Page Spec` → `## 5. Class Naming Conventions` → `## 6. Responsive / Breakpoints` → `## 7. Accessibility / Touch` → `## 8. New Page Standard Template` → `## 9. Quick Notes / Anti-Patterns` |
-| 写 / 改 hyperlane 路由 / handler / middleware / hook | `hyperlane`(入口) | 跳转表 → 按需加载 `references/api-*.md`(40 篇分主题 API 文档) + `references/pitfalls.md` |
-| 写 euv-engine 2D / 3D 游戏 | `euv`(入口) | `euv` 的 `## euv-engine (optional)` 章节 |
+| 写 / 改 euv 项目任意文件、UI 组件/样式、1:1 设计还原或验证门禁 | `euv`(统一入口) | `## Index` → `## 1. Mandatory Rules` → `## 2. Project Architecture & Standards` → 按需加载 `references/` 下的 API、UI token/组件模板、1:1 还原与验证协议文档 |
+| 写 / 改 hyperlane 路由 / handler / middleware / hook | `hyperlane`(入口) | `## Index` → `## 1. Source and mandatory rules` → 按需加载 `references/api-*.md` + `references/pitfalls.md` |
+| 写 euv 2D / 3D 游戏或场景工作室 | `euv`(统一入口) | `## 2. Project Architecture & Standards` + `references/api-game3d.md` |
 | 写 hyperlane WebSocket / SSE / broadcast | `hyperlane`(入口) | `references/hyperlane-plugin-websocket.md` / `references/sse.md` / `references/hyperlane-broadcast.md` |
 | 写 Rust 通用代码(模块划分、命名、错误处理) | 本 skill 即可 | `## 检索方式` + `## 关键硬性规则` |
 
-**加载顺序**:`rust-standards`(本 skill,**总是第一**)→ 入口 skill(`euv` 或 `hyperlane`) → UI skill(仅 euv UI 任务)。**回退**:任何找不到的细节,查入口 skill 的 `references/`(euv / hyperlane 各有分主题 API 文档)。
+**加载顺序**:`rust-standards`(本 skill,**总是第一**)→ 入口 skill(`euv` 或 `hyperlane`)。**回退**:任何找不到的细节,查入口 skill 的 `references/`(euv / hyperlane 各有分主题参考文档)。
 
 ## 检索方式(优先用这个)
 

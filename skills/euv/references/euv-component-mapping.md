@@ -2,7 +2,7 @@
 
 Authoritative mapping from visual UI structures, Figma Auto-Layout frames, design tokens, and bespoke graphics to idiomatic native Rust `euv` (`view!`, keyless `style!`, `euv-macros`, `euv-core`) and `euv-ui` components.
 
-> **Important Boundary**: `euv` is a zero-WebView, zero-DOM, zero-VDOM native Rust UI engine. Follow `~/.agents/skills/euv-ui-standards` for native `euv-ui` token, component, overlay, safe-area, and routing contracts, and NEVER introduce CSS class registries, DOM tag templates, or legacy `html!` / `class!` / `var!` / `VirtualNode` patterns. Always add `euv-ui` explicitly (`use euv::*; use euv_ui::*;`) because root `euv` re-exports `euv-core` and `euv-macros` only (never `euv-ui`).
+> **Important Boundary**: `euv` is a zero-WebView, zero-DOM, zero-VDOM native Rust UI engine. Follow `~/.agents/skills/euv` for native `euv-ui` token, component, overlay, safe-area, and routing contracts, and NEVER introduce CSS class registries, DOM tag templates, or legacy `html!` / `class!` / `var!` / `VirtualNode` patterns. Always add `euv-ui` explicitly (`use euv::*; use euv_ui::*;`) because root `euv` re-exports `euv-core` and `euv-macros` only (never `euv-ui`).
 
 ---
 

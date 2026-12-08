@@ -65,17 +65,14 @@ MAX_DESCRIPTION_WORDS = 60  # a "keyword dump" reads far denser than a trigger
 # adds further prefixes on top.
 DEFAULT_PROTECTED_PREFIXES = ("skills/rust-standards/",)
 
-# Subtrees vendored verbatim from an upstream repository (see
-# scripts/sync-mcode-stack.sh and scripts/sync-minimax-skills.sh). Their
-# SKILL.md text belongs to the upstream author: we must not rewrite it, so
-# the local budgets that assume locally authored text do not apply to them.
-# Everything else (frontmatter shape, name/folder match, global name
-# uniqueness) is still enforced. Waived for a vendored subtree:
-# description length and keyword dump, the entry line budget, and the
-# relative-link and anchor checks (upstream links may be broken upstream).
-DEFAULT_VENDORED_PREFIXES = (
-    "skills/mcode-stack/", "skills/minimax-skills/",
-)
+# Subtrees vendored verbatim from an upstream repository (passed via
+# `--vendored-prefix`). Their SKILL.md text belongs to the upstream author:
+# we must not rewrite it, so the local budgets that assume locally authored
+# text do not apply to them. Everything else (frontmatter shape, name/folder
+# match, global name uniqueness) is still enforced. Waived for a vendored
+# subtree: description length and keyword dump, the entry line budget, and
+# the relative-link and anchor checks (upstream links may be broken upstream).
+DEFAULT_VENDORED_PREFIXES: tuple[str, ...] = ()
 
 # Relative links carrying any of these are documentation placeholders, not
 # claims about a real file. They are reported in `skipped` — never dropped

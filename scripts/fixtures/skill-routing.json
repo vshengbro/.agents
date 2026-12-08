@@ -1,15 +1,5 @@
 [
   {
-    "id": "sync-zh",
-    "prompt": "对照本地源码更新 skill 里过期的版本和接口说明。",
-    "expected": "agent-skills-source-sync"
-  },
-  {
-    "id": "sync-en",
-    "prompt": "Audit this skill bundle for stale source paths and broken references.",
-    "expected": "agent-skills-source-sync"
-  },
-  {
     "id": "mail-zh",
     "prompt": "搜索我邮箱里昨天收到的账单邮件。邮件命令行已经配置好了。",
     "expected": "agently-mail"
@@ -28,16 +18,6 @@
     "id": "mail-setup-en",
     "prompt": "Set up the mail CLI and verify its account authorization before using it.",
     "expected": "agently-mail-setup"
-  },
-  {
-    "id": "android-zh",
-    "prompt": "给原生安卓项目加一个 Jetpack Compose 页面并跑 Gradle 测试。",
-    "expected": "android-native-dev"
-  },
-  {
-    "id": "android-en",
-    "prompt": "Diagnose an Android native app build failure and verify the Kotlin fix.",
-    "expected": "android-native-dev"
   },
   {
     "id": "notes-zh",
@@ -111,33 +91,33 @@
   },
   {
     "id": "euv-ui-zh",
-    "prompt": "改 euv-ui 的 class! 设计令牌并核验类注册和真实渲染。",
-    "expected": "euv-ui-standards"
+    "prompt": "改 euv-ui 的设计令牌与样式并核验真实渲染与对比度。",
+    "expected": "euv"
   },
   {
     "id": "euv-ui-en",
     "prompt": "Fix euv tag wrapping and verify design-token styles in the rendered component.",
-    "expected": "euv-ui-standards"
+    "expected": "euv"
   },
   {
     "id": "euv-verify-zh",
     "prompt": "用确定性验证协议跑 UI、交互、性能和画质非劣化门禁，并校验基线和 panic 堆栈上下文。",
-    "expected": "euv-verify-protocol"
+    "expected": "euv"
   },
   {
     "id": "euv-verify-en",
     "prompt": "Run the deterministic euv verification protocol against the versioned baseline and inspect display snapshot, event trace, telemetry, and panic forensics.",
-    "expected": "euv-verify-protocol"
+    "expected": "euv"
   },
   {
     "id": "pr-zh",
     "prompt": "把当前分支推上去创建 PR，检查通过后按我的授权合并。",
-    "expected": "gh-pr-creation-workflow"
+    "expected": "git-standards"
   },
   {
     "id": "pr-en",
     "prompt": "Open a pull request for this branch and verify its exact head and CI state.",
-    "expected": "gh-pr-creation-workflow"
+    "expected": "git-standards"
   },
   {
     "id": "git-zh",
@@ -208,26 +188,6 @@
     "id": "hyperlane-en",
     "prompt": "Implement a multipart request handler with the Hyperlane HTTP server framework.",
     "expected": "hyperlane"
-  },
-  {
-    "id": "blocked-zh",
-    "prompt": "获取公开网页时遇到 429 限流，使用合规的恢复路径重试读取。",
-    "expected": "blocked-page-recovery"
-  },
-  {
-    "id": "blocked-en",
-    "prompt": "A public page fetch hit a WAF or bot challenge; diagnose the allowed recovery path.",
-    "expected": "blocked-page-recovery"
-  },
-  {
-    "id": "cdp-zh",
-    "prompt": "通过原始 CDP 连接已有 Chromium，执行 DOM 采样并截图，完成后回收自己的 tab。",
-    "expected": "chrome-devtools-protocol"
-  },
-  {
-    "id": "cdp-en",
-    "prompt": "Drive a headless Chromium page over its DevTools WebSocket and verify teardown.",
-    "expected": "chrome-devtools-protocol"
   },
   {
     "id": "negative-feishu-upload",

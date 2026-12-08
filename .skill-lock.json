@@ -1,31 +1,13 @@
 {
-  "version": 31,
+  "version": 32,
   "skills": {
-    "agent-skills-source-sync": {
-      "source": "local",
-      "sourceType": "local",
-      "skillPath": "skills/agent-skills-source-sync/SKILL.md",
-      "installedAt": "2026-08-15T01:08:07.343Z",
-      "updatedAt": "2026-10-23T03:29:33.126Z",
-      "skillFolderHash": "812166968e888a9b822cd6d93ec3698f27154ab1"
-    },
     "agents-standards": {
       "source": "local",
       "sourceType": "local",
       "skillPath": "skills/agents-standards/SKILL.md",
       "installedAt": "2026-12-04T00:45:48.590Z",
-      "updatedAt": "2026-12-04T01:13:28.561Z",
-      "skillFolderHash": "6ea2bc598293162186ee295a149090a0f77a1b9c"
-    },
-    "android-native-dev": {
-      "source": "MiniMax-AI/skills",
-      "sourceType": "github",
-      "skillPath": "skills/android-native-dev/SKILL.md",
-      "installedAt": "2026-07-16T04:07:49.142Z",
-      "updatedAt": "2026-10-23T03:29:33.126Z",
-      "skillFolderHash": "7e2504180ffe3de147bf1fc249de2958956bb4f7",
-      "sourceUrl": "https://github.com/MiniMax-AI/skills.git",
-      "ref": "main"
+      "updatedAt": "2026-12-06T14:48:05.551Z",
+      "skillFolderHash": "c5ec117792c23749c75e3dc478a1241d33e7888f"
     },
     "blender": {
       "source": "local",
@@ -35,21 +17,13 @@
       "updatedAt": "2026-10-23T03:29:33.126Z",
       "skillFolderHash": "074523a59e547a6bd17bce4b472018d8aa6d2b1b"
     },
-    "commerce-suite": {
-      "source": "local",
-      "sourceType": "local",
-      "skillPath": "skills/commerce-suite/SKILL.md",
-      "installedAt": "2026-11-27T02:25:56.210Z",
-      "updatedAt": "2026-11-27T02:25:56.210Z",
-      "skillFolderHash": "b57ea6b00a03cd6cf4eb5c533db1a3280e7c4bce"
-    },
     "computer-use": {
       "source": "local",
       "sourceType": "local",
       "skillPath": "skills/computer-use/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-10-23T03:29:33.126Z",
-      "skillFolderHash": "66c55d211e20bfc1cfdf461ab536aa0a27a0bd85"
+      "updatedAt": "2026-12-06T14:48:05.551Z",
+      "skillFolderHash": "b71f4e3483693d58e72fbc533ffa088c6d0fcd88"
     },
     "ctares": {
       "source": "local",
@@ -64,151 +38,48 @@
       "sourceType": "local",
       "skillPath": "skills/euv/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-06T13:59:09.176Z",
-      "skillFolderHash": "ec09b75f342150c494a953b7e65fa2bdb89df36c"
-    },
-    "euv-design-restoration": {
-      "source": "local",
-      "sourceType": "local",
-      "skillPath": "skills/euv-design-restoration/SKILL.md",
-      "installedAt": "2026-12-04T14:47:03.307Z",
-      "updatedAt": "2026-12-04T22:31:55.613Z",
-      "skillFolderHash": "b477d87251bd98bfcd69a3be8514eaae7a68dff0"
-    },
-    "euv-ui-standards": {
-      "source": "local",
-      "sourceType": "local",
-      "skillPath": "skills/euv-ui-standards/SKILL.md",
-      "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-06T05:54:26.910Z",
-      "skillFolderHash": "500ca0b1e88ea50b54de8ed36252e01ddb68fddb"
-    },
-    "euv-verify-protocol": {
-      "source": "local",
-      "sourceType": "local",
-      "skillPath": "skills/euv-verify-protocol/SKILL.md",
-      "installedAt": "2026-12-05T09:33:34.196Z",
-      "updatedAt": "2026-12-06T05:54:26.910Z",
-      "skillFolderHash": "ef6dbb37f4bda52b1357141a1985b1c5717ff2c1"
-    },
-    "gh-pr-creation-workflow": {
-      "source": "local",
-      "sourceType": "local",
-      "skillPath": "skills/gh-pr-creation-workflow/SKILL.md",
-      "installedAt": "2026-08-15T01:08:07.343Z",
-      "updatedAt": "2026-10-23T03:29:33.126Z",
-      "skillFolderHash": "1dc42e2c29b86b7f3614e7e9ad991db31f0abb00"
+      "updatedAt": "2026-12-06T14:48:05.551Z",
+      "skillFolderHash": "8d53fd51df91fc77278c1866afde829dcb72ebff"
     },
     "git-standards": {
       "source": "local",
       "sourceType": "local",
       "skillPath": "skills/git-standards/SKILL.md",
       "installedAt": "2026-08-15T01:08:07.343Z",
-      "updatedAt": "2026-12-06T14:06:17.407Z",
-      "skillFolderHash": "7ef9b9dedc5b85ec7323d3af0e6b1ced5e1dcf4a"
+      "updatedAt": "2026-12-08T11:02:18.358Z",
+      "skillFolderHash": "cc749dbd0004f95660da05b8c1cba6e44334a461"
     },
     "github-auth": {
       "source": "local",
       "sourceType": "local",
       "skillPath": "skills/github/github-auth/SKILL.md",
       "installedAt": "2026-09-30T14:23:40.504Z",
-      "updatedAt": "2026-11-27T12:32:07.986Z",
-      "skillFolderHash": "46ce5082a24e40cea2b5f46339dcc526bc23cc27"
+      "updatedAt": "2026-12-06T14:48:05.551Z",
+      "skillFolderHash": "21f9a390208f73f72c979cac1c1e71d022cb7ef5"
     },
     "github-repo-management": {
       "source": "local",
       "sourceType": "local",
       "skillPath": "skills/github/github-repo-management/SKILL.md",
       "installedAt": "2026-09-30T14:23:40.504Z",
-      "updatedAt": "2026-10-23T03:29:33.126Z",
-      "skillFolderHash": "433405454c897a31e419ddefd741253db280af05"
+      "updatedAt": "2026-12-06T14:48:05.551Z",
+      "skillFolderHash": "07185440f6ad349676cb67585ea259fbd9b6742a"
     },
     "hyperlane": {
       "source": "local",
       "sourceType": "local",
       "skillPath": "skills/hyperlane/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-05T19:47:10.055Z",
-      "skillFolderHash": "3495b6ea51d000997345c19e4c0779ebc863e282"
-    },
-    "engineering-code-review": {
-      "source": "MiniMax-AI/mcode-stack",
-      "sourceType": "github",
-      "skillPath": "skills/mcode-stack/engineering-code-review/SKILL.md",
-      "installedAt": "2026-10-28T14:07:35.122Z",
-      "updatedAt": "2026-10-28T14:07:35.122Z",
-      "skillFolderHash": "6e17a7a9d0c6876c0c4242a583e045d07db7ee4b",
-      "sourceUrl": "https://github.com/MiniMax-AI/mcode-stack.git",
-      "ref": "main",
-      "subpath": "stacks/ronny/skills",
-      "upstreamCommit": "253205e0eb672dababb2bc1191f593f2dd258325"
-    },
-    "harness-experiment": {
-      "source": "MiniMax-AI/mcode-stack",
-      "sourceType": "github",
-      "skillPath": "skills/mcode-stack/harness-experiment/SKILL.md",
-      "installedAt": "2026-10-28T14:07:35.122Z",
-      "updatedAt": "2026-11-27T12:10:59.092Z",
-      "skillFolderHash": "5bef769507c7eac311519910e9a8ff89cd3c45fb",
-      "sourceUrl": "https://github.com/MiniMax-AI/mcode-stack.git",
-      "ref": "main",
-      "subpath": "stacks/ronny/skills"
-    },
-    "independent-review": {
-      "source": "MiniMax-AI/mcode-stack",
-      "sourceType": "github",
-      "skillPath": "skills/mcode-stack/independent-review/SKILL.md",
-      "installedAt": "2026-10-28T14:07:35.122Z",
-      "updatedAt": "2026-10-28T14:07:35.122Z",
-      "skillFolderHash": "2f15c8d6ff0bae3407fff5177d6ba8ca33fdf096",
-      "sourceUrl": "https://github.com/MiniMax-AI/mcode-stack.git",
-      "ref": "main",
-      "subpath": "stacks/ronny/skills",
-      "upstreamCommit": "253205e0eb672dababb2bc1191f593f2dd258325"
-    },
-    "frontend-dev": {
-      "source": "MiniMax-AI/skills",
-      "sourceType": "github",
-      "skillPath": "skills/minimax-skills/frontend-dev/SKILL.md",
-      "installedAt": "2026-10-28T14:25:52.640Z",
-      "updatedAt": "2026-10-28T14:25:52.640Z",
-      "skillFolderHash": "0d57330865afc1d8b46fd12242599e482a96cd18",
-      "sourceUrl": "https://github.com/MiniMax-AI/skills.git",
-      "ref": "main",
-      "subpath": "skills",
-      "upstreamCommit": "60aaae52bb2af8162732751a4332f62a5fef518b"
-    },
-    "ios-application-dev": {
-      "source": "MiniMax-AI/skills",
-      "sourceType": "github",
-      "skillPath": "skills/minimax-skills/ios-application-dev/SKILL.md",
-      "installedAt": "2026-10-28T14:25:52.640Z",
-      "updatedAt": "2026-10-28T14:25:52.640Z",
-      "skillFolderHash": "3349f9a9ca139e6ce2eb28c9e10fdcfd6697a835",
-      "sourceUrl": "https://github.com/MiniMax-AI/skills.git",
-      "ref": "main",
-      "subpath": "skills",
-      "upstreamCommit": "60aaae52bb2af8162732751a4332f62a5fef518b"
-    },
-    "vision-analysis": {
-      "source": "MiniMax-AI/skills",
-      "sourceType": "github",
-      "skillPath": "skills/minimax-skills/vision-analysis/SKILL.md",
-      "installedAt": "2026-10-28T14:25:52.640Z",
-      "updatedAt": "2026-10-28T14:25:52.640Z",
-      "skillFolderHash": "3009f54339ecbdfc9ec7cbf0e5f640a4210a8d3e",
-      "sourceUrl": "https://github.com/MiniMax-AI/skills.git",
-      "ref": "main",
-      "subpath": "skills",
-      "upstreamCommit": "60aaae52bb2af8162732751a4332f62a5fef518b"
+      "updatedAt": "2026-12-06T14:48:05.551Z",
+      "skillFolderHash": "e281266713e95f77d5598decb192f8612bfefad7"
     },
     "rust-standards": {
       "source": "local",
       "sourceType": "local",
       "skillPath": "skills/rust-standards/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-11-27T02:25:56.210Z",
-      "skillFolderHash": "3ab2a90d27217eaba5c73bfafed4900d452c2800"
+      "updatedAt": "2026-12-06T14:48:05.551Z",
+      "skillFolderHash": "de72181dec2c54448c8e0c54613606d452cd5312"
     },
     "rust-standards-directory-move-contradiction": {
       "source": "local",
@@ -225,22 +96,6 @@
       "installedAt": "2026-12-06T13:59:09.176Z",
       "updatedAt": "2026-12-06T13:59:09.176Z",
       "skillFolderHash": "98bedc63b5486eb4a0ad6c22240e01b69ae1a03d"
-    },
-    "blocked-page-recovery": {
-      "source": "local",
-      "sourceType": "local",
-      "skillPath": "skills/web/blocked-page-recovery/SKILL.md",
-      "installedAt": "2026-10-18T14:49:19.132Z",
-      "updatedAt": "2026-10-23T03:29:33.126Z",
-      "skillFolderHash": "a0365ae413212cd68c018f0b4d7a19050a97aaa8"
-    },
-    "chrome-devtools-protocol": {
-      "source": "local",
-      "sourceType": "local",
-      "skillPath": "skills/web/chrome-devtools-protocol/SKILL.md",
-      "installedAt": "2026-10-18T14:49:19.132Z",
-      "updatedAt": "2026-10-23T03:29:33.126Z",
-      "skillFolderHash": "2ebb77e58cda4a63e81881d0963d9af4e01dec98"
     }
   },
   "dismissed": {
