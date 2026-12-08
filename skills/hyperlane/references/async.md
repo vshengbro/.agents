@@ -1,11 +1,11 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!tip]
 >
-> 由于 `hyperlane` 框架使用 `tokio` 作为异步运行时
+> `hyperlane` uses `tokio` as its asynchronous runtime
 
-#### 原生写法
+#### Native Form
 
 ```rust
 use hyperlane::*;
@@ -19,7 +19,7 @@ async fn main() -> Result<(), Box<ServerError>> {
 }
 ```
 
-#### 属性宏写法
+#### Attribute Macro Form
 
 ```rust
 use hyperlane::*;
@@ -38,4 +38,4 @@ async fn main() -> Result<(), Box<ServerError>> {
 
 > [!tip]
 >
-> `Context` 实现 `Clone`；请求结束后框架会回收并重置上下文。需要跨请求生命周期保留数据时，请克隆所需值或存入独立的 `Arc`/同步容器，不要持有指向被回收 `Context` 的引用或裸指针。
+> `Context` implements `Clone`; the framework reclaims and resets the context after a request ends. To retain data across request lifecycles, clone the required values or store them in a separate `Arc`/synchronous container; do not retain references or raw pointers to a reclaimed `Context`.

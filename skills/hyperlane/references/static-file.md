@@ -1,10 +1,10 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
-# 静态文件插件
+# Static Files Plugin
 
-优先使用 `hyperlane-plugin-static-files`，不要在路由中直接拼接请求路径和文件系统路径。插件提供规范化路径穿越防护、`FileExtension` MIME 映射、64 路分片热文件缓存、`.br`/`.gz` sidecar、`ETag`/`304`、RFC 9110 `Range`（`206`/`416`）和 SPA fallback。
+Prefer `hyperlane-plugin-static-files`; do not concatenate request paths and filesystem paths directly in routes. The plugin provides normalized path-traversal protection, `FileExtension` MIME mapping, a 64-shard hot-file cache, `.br`/`.gz` sidecars, `ETag`/`304`, RFC 9110 `Range` (`206`/`416`), and SPA fallback.
 
-## 最小可用示例
+## Minimal Working Example
 
 ```rust
 use hyperlane::*;
@@ -24,11 +24,11 @@ async fn main() -> Result<(), String> {
 }
 ```
 
-`StaticFilesPlugin::init` 返回 `Result<&'static StaticFilesPlugin, String>`，会在启动前规范化根目录并构建运行时。插件请求钩子优先级为 `-55`；`#[hyperlane(server: Server)]` 会从 inventory 收集它。手动构造 `Server` 时，必须自行收集并安装 `HookType`。
+`StaticFilesPlugin::init` returns `Result<&'static StaticFilesPlugin, String>` and normalizes the root directory and builds the runtime before startup. The plugin request hook has priority `-55`; `#[hyperlane(server: Server)]` collects it from inventory. When constructing `Server` manually, collect and install the `HookType` explicitly.
 
-## 配置
+## Configuration
 
-`StaticFilesConfig` 提供：
+`StaticFilesConfig` provides:
 
 ```text
 new(root_dir)
@@ -38,13 +38,13 @@ with_cache_control(value)
 with_serve_precompressed(enabled)
 ```
 
-以及 `root_dir`、`mount_prefix`、`index_file`、`spa_fallback`、`cache_control`、`serve_precompressed`、`allow_dotfiles`、`max_cache_bytes`、`max_file_cache_bytes` 的生成访问器。
+It also provides generated accessors for `root_dir`, `mount_prefix`, `index_file`, `spa_fallback`, `cache_control`, `serve_precompressed`, `allow_dotfiles`, `max_cache_bytes`, and `max_file_cache_bytes`.
 
-## 公共辅助函数
+## Public Helper Functions
 
 - `resolve_safe_path(root_dir, relative_url, allow_dotfiles) -> Option<PathBuf>`
 - `mime_for_path(path) -> &'static str`
 - `if_none_match_matches(header, etag) -> bool`
 - `parse_byte_range(header, total_len) -> Option<(usize, usize)>`
 
-未调用 `init` 时钩子保持 `Status::Continue`，不改变响应。完整插件清单见 [plugins](plugins.md)，全部公开导出见 [api-plugins](api-plugins.md)。
+Before `init` is called, the hook remains `Status::Continue` and does not modify the response. See [plugins](plugins.md) for the complete plugin inventory and [api-plugins](api-plugins.md) for all public exports.

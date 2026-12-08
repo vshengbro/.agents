@@ -1,12 +1,12 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!tip]
 >
-> `hyperlane` 框架运行后需要显式调用 `wait` 来等待服务退出。
+> After `hyperlane` starts running, call `wait` explicitly to wait for the service to exit.
 
 ```rust
-// 位于返回 Result<(), Box<ServerError>> 的异步函数中。
+// Inside an async function returning Result<(), Box<ServerError>>.
 let control: ServerControlHook = server.run().await?;
 control.wait().await;
 ```

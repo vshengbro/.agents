@@ -1,6 +1,6 @@
 # Media and system services
 
-Source baseline: `euv` `0.59.1` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
+Source baseline: `euv` `0.62.0` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
 
 `core/src/media/` publicly re-exports `gif`, `image`, `types`, and `video`;
 `codec` is crate-private, while `player` contributes inherent methods to public
@@ -9,8 +9,8 @@ media types. `core/src/system/` publicly re-exports `a11y`, `capabilities`,
 by `euv-core` and `euv`.
 
 Names/signatures were checked against source. Codec, sensor, and device behavior
-requires target verification. Rust snippets were compile-checked in a scratch
-crate against this source but were not executed.
+requires target verification. Rust snippets are illustrative and were not
+compiled or executed during this documentation sync.
 
 ## Image
 
@@ -25,9 +25,15 @@ Public types/functions:
 - Public compression helpers include `decode_base64`, `compute_crc32`,
   `compute_adler32`, `inflate_deflate_raw`, `inflate_zlib`, `inflate_gzip`,
   `f16_bits_to_f32`, and `f32_to_f16_bits`.
+- Gamma-correct resizing helpers are `build_srgb_to_linear_lut() -> [f64; 256]`,
+  `linear_f64_to_srgb_u8(linear: f64) -> u8`, and
+  `resize_rgba_lanczos3(src_pixels: &[u8], src_w: u32, src_h: u32, dst_w: u32, dst_h: u32) -> Vec<u8>`.
+  The resize uses separable two-pass linear-light premultiplied Lanczos-3 filtering.
 - Constants: `PNG_SIGNATURE`, `OPENEXR_SIGNATURE`,
   `IMAGE_MAX_DIMENSION = 16_384`, and
   `IMAGE_MAX_DECOMPRESSED_BYTES = 256 MiB`.
+
+Evidence: `core/src/media/image/fn.rs`.
 
 Decoders return `Result<_, String>` and enforce dimension/decompression limits.
 Encoders validate dimensions and exact RGBA buffer length; propagate errors.
@@ -169,4 +175,18 @@ UTF-8 boundary helpers are `clamp_utf8_boundary`, `prev_char_boundary`,
 `DEFAULT_TEXT_COALESCE_WINDOW_MS = 750`. Preserve UTF-8 boundaries and handle
 IME composition cancellation explicitly.
 
-Relevant source tests: `core/tests/media/`, `system/`, and `app/`.
+### `InputNodeState` editing
+
+`InputNodeState` is the scene input payload stored in `NodeKind::Input`. Its public
+editing methods include:
+
+- `undo(&mut self) -> bool` and `redo(&mut self) -> bool`;
+- `select_word_at_char(&mut self, char_idx: usize)` and
+  `select_line_at_char(&mut self, char_idx: usize)`;
+- `backspace_to_line_start(&mut self)` and `delete_to_line_end(&mut self)`.
+
+Undo/redo return `false` when disabled or when no snapshot is available. Selection
+indices are Unicode scalar indices, and deletion preserves UTF-8 boundaries.
+Evidence: `core/src/scene/kind/struct.rs`, `core/src/scene/kind/impl.rs`.
+
+Relevant source tests: `core/tests/media/`, `system/`, `scene/`, and `app/`.

@@ -1,11 +1,11 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!tip]
 >
-> `hyperlane-macros` 提供了路由参数提取属性宏，用于从动态路由 URL 中提取参数值。
+> `hyperlane-macros` provides route-parameter extraction attribute macros for retrieving parameter values from dynamic route URLs.
 
-## 不安全获取（获取不到 panic）
+## Panicking Extraction
 
 ```rust
 use hyperlane::*;
@@ -21,13 +21,13 @@ impl ServerHook for UserRoute {
 
     #[route_param("id" => id)]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        // id 类型为 String（获取不到则 panic）
+        // id has type String (panics if unavailable)
         Status::Continue
     }
 }
 ```
 
-支持多参数：
+Multiple parameters are supported:
 
 ```rust
 #[route("/user/{id}/post/{post_id}")]
@@ -45,30 +45,30 @@ impl ServerHook for UserPostRoute {
 }
 ```
 
-## 安全获取（返回 Option）
+## Fallible Extraction (Returns Option)
 
 ```rust
 #[try_get_route_param("id" => id)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // id 类型为 Option<String>
+    // id has type Option<String>
     if let Some(user_id) = id {
-        // 使用 user_id
+        // Use user_id
     }
     Status::Continue
 }
 ```
 
-## 获取所有路由参数
+## Get All Route Parameters
 
 ```rust
 #[route_params(params)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // params 类型为 &HashMapXxHash3_64<String, String>
+    // params has type &HashMapXxHash3_64<String, String>
     Status::Continue
 }
 ```
 
-支持多参数：
+Multiple parameters are supported:
 
 ```rust
 #[route_params(p1, p2)]
@@ -77,9 +77,9 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-## 动态路由注册
+## Dynamic Route Registration
 
-路由参数在路径中使用 `{param_name}` 语法：
+Route parameters use `{param_name}` syntax in the path:
 
 ```rust
 #[route("/user/{id}")]
@@ -88,16 +88,16 @@ struct UserRoute;
 #[route("/post/{post_id}")]
 struct PostRoute;
 
-// 正则表达式动态路由：/user/{id:\\d+}
+// Regex dynamic route: /user/{id:\\d+}
 #[route("/user/{id:\\d+}")]
 struct UserWithIdRoute;
 
-// 尾部正则匹配：/files/{path:^.*$}
+// Trailing regex match: /files/{path:^.*$}
 #[route("/files/{path:^.*$}")]
 struct FileRoute;
 ```
 
 > [!tip]
 >
-> - `{key}` — 朴素动态路由，匹配一个路径段
-> - `{key:regex}` — 正则动态路由，在路径末尾时匹配后续所有路径段
+> - `{key}` — simple dynamic route matching one path segment
+> - `{key:regex}` — regex dynamic route matching all remaining path segments when placed at the end of the path

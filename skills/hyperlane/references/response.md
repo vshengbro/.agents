@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!warning]
@@ -14,205 +14,205 @@
 
 > [!tip]
 >
-> `Response` 默认使用 `Http1_1` 和状态码 `200`。`ctx.get_response()` 返回当前响应状态；`ctx.get_mut_response()` 用于修改。`build()` / `build_into()` 或发送方法负责序列化为 wire bytes。
+> `Response` defaults to `Http1_1` and status code `200`. `ctx.get_response()` returns the current response state; `ctx.get_mut_response()` is used to modify it. `build()` / `build_into()` or the send methods serialize it into wire bytes.
 
 > [!tip]
 >
 > `Context` exposes `get_response()` / `get_mut_response()` and generated response-field accessors; it does not flatten child methods such as `get_status_code` onto `Context`. Use `ctx.get_response().get_status_code()` and `ctx.get_mut_response().set_status_code(...)`. `build()` / `build_into()` or the send methods serialize the response to wire bytes.
 
-### 获取响应
+### Get the Response
 
-#### 获取 `response`
+#### Get `response`
 
 ```rust
 let response: &Response = ctx.get_response();
 ```
 
-#### 获取响应版本
+#### Get the Response Version
 
 ```rust
 let version: &ResponseVersion = ctx.get_response().get_version();
 ```
 
-#### 获取响应状态码
+#### Get the Response Status Code
 
 ```rust
 let status_code: ResponseStatusCode = ctx.get_response().get_status_code();
 ```
 
-#### 获取响应原因短语
+#### Get the Response Reason Phrase
 
 ```rust
 let reason_phrase: &ResponseReasonPhrase = ctx.get_response().get_reason_phrase();
 ```
 
-#### 获取完整响应头
+#### Get All Response Headers
 
 ```rust
 let headers: &ResponseHeaders = ctx.get_response().get_headers();
 ```
 
-#### 获取某个响应头
+#### Get a Response Header
 
 ```rust
-// 尝试获取响应头
+// Try to get the response header
 let value: Option<ResponseHeadersValue> = ctx.get_response().try_get_header(CONTENT_TYPE);
-// 获取响应头（获取不到则panic）
+// Get the response header (panics if unavailable)
 let value: ResponseHeadersValue = ctx.get_response().get_header(CONTENT_TYPE);
 ```
 
-#### 获取响应头的第一个值
+#### Get the First Response-Header Value
 
 ```rust
-// 尝试获取响应头的第一个值
+// Try to get the first response-header value
 let header_value: Option<ResponseHeadersValueItem> = ctx.get_response().try_get_header_front(CONTENT_TYPE);
-// 获取响应头的第一个值（获取不到则panic）
+// Get the first response-header value (panics if unavailable)
 let header_value: ResponseHeadersValueItem = ctx.get_response().get_header_front(CONTENT_TYPE);
 ```
 
-#### 获取响应头的最后一个值
+#### Get the Last Response-Header Value
 
 ```rust
-// 尝试获取响应头的最后一个值
+// Try to get the last response-header value
 let header_value: Option<ResponseHeadersValueItem> = ctx.get_response().try_get_header_back(CONTENT_TYPE);
-// 获取响应头的最后一个值（获取不到则panic）
+// Get the last response-header value (panics if unavailable)
 let header_value: ResponseHeadersValueItem = ctx.get_response().get_header_back(CONTENT_TYPE);
 ```
 
-#### 检查是否存在特定响应头
+#### Check Whether a Specific Response Header Exists
 
 ```rust
 let has_header: bool = ctx.get_response().has_header(CONTENT_TYPE);
 ```
 
-#### 检查响应头是否包含特定值
+#### Check Whether a Response Header Contains a Specific Value
 
 ```rust
 let has_value: bool = ctx.get_response().has_header_value(CONTENT_TYPE, APPLICATION_JSON);
 ```
 
-#### 获取响应头数量
+#### Get the Number of Response Headers
 
 ```rust
 let headers_count: usize = ctx.get_response().get_headers_size();
 ```
 
-#### 获取响应头值的数量
+#### Get the Number of Response-Header Values
 
 ```rust
-// 尝试获取响应头值的数量
+// Try to get the number of response-header values
 let header_count: Option<usize> = ctx.get_response().try_get_header_size(CONTENT_TYPE);
-// 获取响应头值的数量（获取不到则panic）
+// Get the number of response-header values (panics if unavailable)
 let header_count: usize = ctx.get_response().get_header_size(CONTENT_TYPE);
 ```
 
-#### 获取所有响应头值的总数量
+#### Get the Total Number of Response-Header Values
 
 ```rust
 let total_values: usize = ctx.get_response().get_headers_values_size();
 ```
 
-#### 获取响应体
+#### Get the Response Body
 
 ```rust
 let body: &ResponseBody = ctx.get_response().get_body();
 ```
 
-#### 获取 `string` 格式的响应体
+#### Get the Response Body as a `string`
 
 ```rust
 let body: String = ctx.get_response().get_body_string();
 ```
 
-#### 获取 `json` 格式的响应体
+#### Get the Response Body as `json`
 
 ```rust
-// 反序列化响应体
+// Deserialize the response body
 let body: Result<T, serde_json::Error> = ctx.get_response().try_get_body_json::<T>();
-// 反序列化响应体（反序列化失败则panic）
+// Deserialize the response body (panics on deserialization failure)
 let body: T = ctx.get_response().get_body_json::<T>();
 ```
 
-### 设置响应
+### Set the Response
 
-#### 设置 `response`
+#### Set `response`
 
 ```rust
 ctx.set_response(Response::default());
 ```
 
-#### 设置响应版本
+#### Set the Response Version
 
 ```rust
 ctx.get_mut_response().set_version(HttpVersion::Http1_1);
 ```
 
-#### 设置响应状态码
+#### Set the Response Status Code
 
 ```rust
 ctx.get_mut_response().set_status_code(200);
 ```
 
-#### 设置响应原因短语
+#### Set the Response Reason Phrase
 
 ```rust
 ctx.get_mut_response().set_reason_phrase("OK");
 ```
 
-#### 设置响应体
+#### Set the Response Body
 
 ```rust
 ctx.get_mut_response().set_body("Hello World");
 ```
 
-#### 设置（添加）响应头
+#### Set (Add) Response Headers
 
 > [!tip]
 >
-> `hyperlane` 框架对响应头的 `key` 是不做大小写处理的，建议使用框架定义的常量。
+> `hyperlane` does not normalize the case of response-header `key` values; framework-defined constants are recommended.
 
 ```rust
 ctx.get_mut_response().add_header(SERVER, "hyperlane");
 ```
 
-#### 设置（替换）响应头
+#### Set (Replace) Response Headers
 
 ```rust
 ctx.get_mut_response().set_header(CONTENT_TYPE, APPLICATION_JSON);
 ```
 
-#### 批量设置（替换）响应头
+#### Set (Replace) Response Headers in Bulk
 
 ```rust
 ctx.get_mut_response()
     .set_headers_batch(&[(CONTENT_TYPE, APPLICATION_JSON), (SERVER, HYPERLANE)]);
 ```
 
-#### 移除响应头
+#### Remove Response Headers
 
 ```rust
 ctx.get_mut_response().remove_header(CONTENT_TYPE);
 ```
 
-#### 移除响应头的特定值
+#### Remove a Specific Response-Header Value
 
 ```rust
 ctx.get_mut_response().remove_header_value(CONTENT_TYPE, APPLICATION_JSON);
 ```
 
-#### 清空所有响应头
+#### Clear All Response Headers
 
 ```rust
 ctx.get_mut_response().clear_headers();
 ```
 
-## 属性宏写法
+## Attribute Macro Forms
 
 > [!tip]
 >
-> `hyperlane` 框架提供了属性宏来简化响应信息的设置，可以在 `handle` 方法上使用属性宏自动设置响应信息。
+> `hyperlane` provides attribute macros that simplify response configuration and can automatically set response fields on a `handle` method.
 
-### 设置响应状态码
+### Set the Response Status Code
 
 ```rust
 use hyperlane::*;
@@ -233,7 +233,7 @@ impl ServerHook for ResponseStatusCodeRoute {
 }
 ```
 
-### 设置响应版本
+### Set the Response Version
 
 ```rust
 #[response_version(HttpVersion::Http1_1)]
@@ -242,7 +242,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 设置响应原因短语
+### Set the Response Reason Phrase
 
 ```rust
 #[response_reason_phrase("OK")]
@@ -251,16 +251,16 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 设置响应头
+### Set Response Headers
 
 > [!tip]
 >
-> `#[response_header]` 属性宏支持两种语法：
+> The `#[response_header]` attribute macro supports two syntaxes:
 >
-> - `KEY => VALUE`：替换（set）操作，替换同名响应头的值。
-> - `KEY, VALUE`：添加（add）操作，保留同名响应头的现有值。
+> - `KEY => VALUE`: replace (set) operation, replacing values for same-named response headers.
+> - `KEY, VALUE`: add operation, preserving existing values for same-named response headers.
 
-#### 替换响应头（set 操作）
+#### Replace Response Headers (set Operation)
 
 ```rust
 #[response_header(SERVER => HYPERLANE)]
@@ -269,7 +269,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-#### 添加响应头（add 操作）
+#### Add Response Headers (add Operation)
 
 ```rust
 #[response_header(SET_COOKIE, "session_id=abc123")]
@@ -278,7 +278,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 设置响应体
+### Set the Response Body
 
 ```rust
 #[response_body("Hello World")]
@@ -287,7 +287,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 清空所有响应头
+### Clear All Response Headers
 
 ```rust
 #[clear_response_headers]
@@ -296,13 +296,13 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 转字符串
+### Convert to a String
 
-#### 通过 `to_string`
+#### Via `to_string`
 
 > [!tip]
 >
-> 将获得完整的原始结构体字符串结构。
+> Returns the complete raw struct string representation.
 
 ```rust
 ctx.get_response().to_string();

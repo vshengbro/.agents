@@ -1,6 +1,6 @@
 # http-type public API and internal index
 
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 Source: `type/src/`. Crate name: `http-type` (directory `type/`). Use `http_type::*` directly or the `hyperlane::*` facade; `hyperlane::http_type` is not a public module path.
 
@@ -404,6 +404,7 @@ get_read_timeout_ms / set_read_timeout_ms
 
 ### `stream::impl`
 
+- `fn` **`get_parsed_keep_alive`** — `pub fn get_parsed_keep_alive(&self) -> Option<bool>`
 - `fn` **`is_keep_alive`** — `pub fn is_keep_alive(&self, keep_alive: bool) -> bool {...}`
 - `fn` **`clear_cached_addrs`** — `pub fn clear_cached_addrs(&mut self)`
 - `fn` **`get_request_target_slice`** — `pub fn get_request_target_slice(&self) -> Option<&str>`
@@ -424,6 +425,8 @@ get_read_timeout_ms / set_read_timeout_ms
 - `fn` **`new`** — `pub fn new(stream: TcpStream, request_config: RequestConfig, closed: bool) -> Self {...}`
 - `fn` **`get_peer_addr`** — `pub fn get_peer_addr(&self) -> Result<SocketAddr, io::Error> {...}`
 - `fn` **`get_local_addr`** — `pub fn get_local_addr(&self) -> Result<SocketAddr, io::Error> {...}`
+
+`Stream::get_parsed_keep_alive() -> Option<bool>` returns the HTTP/1.x keep-alive decision computed from the last parsed request head, or `None` when parsing used a fallback path. It reports parser state; connection closure still follows the pipeline's keep-alive policy.
 
 Minimal buffer-reusing response send:
 

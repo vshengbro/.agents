@@ -1,64 +1,64 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!tip]
 >
-> `hyperlane` 框架提供了完整的 `Cookie` 处理功能，支持请求和响应中的 `Cookie` 操作。
+> `hyperlane` provides complete `Cookie` handling for `Cookie` operations in requests and responses.
 
-## 请求 Cookie 操作
+## Request Cookie Operations
 
-### 获取请求所有 Cookie
+### Get All Request Cookies
 
 ```rust
-// 尝试获取请求所有 Cookie
+// Try to get all request cookies
 let cookies: Option<HashMapXxHash3_64<String, String>> = ctx.get_request().try_get_cookies();
-// 获取请求所有 Cookie（获取不到则 panic）
+// Get all request cookies (panics if unavailable)
 let cookies: HashMapXxHash3_64<String, String> = ctx.get_request().get_cookies();
 ```
 
-### 获取请求特定 Cookie
+### Get a Specific Request Cookie
 
 ```rust
-// 尝试获取请求特定 Cookie
+// Try to get a specific request cookie
 let cookie_value: Option<String> = ctx.get_request().try_get_cookie("session_id");
-// 零分配借用 Cookie 值
+// Borrow the cookie value without allocation
 let cookie_ref: Option<&str> = ctx.get_request().try_get_cookie_ref("session_id");
-// 获取请求特定 Cookie（获取不到则 panic）
+// Get a specific request cookie (panics if unavailable)
 let cookie_value: String = ctx.get_request().get_cookie("session_id");
 ```
 
 > [!tip]
 >
-> `Cookie` 名称通常是自定义的，所以使用字符串字面量。但对于标准的请求头操作，建议使用框架常量。
+> `Cookie` names are usually custom, so use string literals. For standard header operations, framework constants are recommended.
 
-直接解析单个 `Cookie` 头并借用值：
+Parse a single `Cookie` header directly and borrow its value:
 
 ```rust
 let value: Option<&str> = Cookie::find_value("session_id=abc123; theme=dark", "session_id");
 ```
 
-一次扫描多个名称，结果顺序与 `target_names` 一致：
+Scan multiple names at once; results follow the order of `target_names`:
 
 ```rust
 let values: [Option<&str>; 2] =
     Cookie::find_values("session_id=abc123; theme=dark", ["session_id", "theme"]);
 ```
 
-`find_value` / `find_values` 不分配 map，跳过无效名称和控制字节值，并保留首个有效匹配。`Cookie::parse` 返回去重后的 `HashMapXxHash3_64<String, String>`；需要全部 cookie 或错误可恢复处理时使用它。
+`find_value` / `find_values` do not allocate a map, skip invalid names and control-byte values, and retain the first valid match. `Cookie::parse` returns a deduplicated `HashMapXxHash3_64<String, String>`; use it when all cookies are needed or errors must be handled recoverably.
 
-验证：scratch consumer probe 已编译并运行 `find_values` 示例及 `CookieBuilder::try_build` 的无效名称/值拒绝路径；未进行浏览器 cookie 策略测试。
+Verification: names and signatures were checked against this source baseline. Examples were not recompiled during this reconciliation; browser cookie policy remains untested.
 
-## 响应 Cookie 操作
+## Response Cookie Operations
 
-### 设置响应 Cookie
+### Set Response Cookies
 
-#### 使用字符串直接设置
+#### Set Directly with a String
 
 ```rust
 ctx.get_mut_response().set_header(SET_COOKIE, "session_id=abc123; Path=/; HttpOnly");
 ```
 
-#### 使用 CookieBuilder 构建
+#### Build with CookieBuilder
 
 ```rust
 let cookie_value: String = CookieBuilder::new("session_id", "abc123")
@@ -68,7 +68,7 @@ let cookie_value: String = CookieBuilder::new("session_id", "abc123")
 ctx.get_mut_response().set_header(SET_COOKIE, &cookie_value);
 ```
 
-### 设置多个 Cookie
+### Set Multiple Cookies
 
 ```rust
 let session_cookie: String = CookieBuilder::new("session_id", "abc123")
@@ -88,13 +88,13 @@ ctx.get_mut_response()
     .add_header(SET_COOKIE, &pref_cookie);
 ```
 
-## 属性宏写法
+## Attribute Macro Forms
 
 > [!tip]
 >
-> 可以使用 `#[request_cookie]` 或 `#[try_get_request_cookie]` 属性宏提取请求 Cookie。
+> Use the `#[request_cookie]` or `#[try_get_request_cookie]` attribute macro to extract request cookies.
 
-### 获取特定 Cookie（安全方式）
+### Get a Specific Cookie (Fallible Form)
 
 ```rust
 use hyperlane::*;
@@ -116,7 +116,7 @@ impl ServerHook for CookieRoute {
 }
 ```
 
-### 获取特定 Cookie（不安全方式，获取失败会 Panic）
+### Get a Specific Cookie (Panicking Form)
 
 ```rust
 use hyperlane::*;
@@ -138,11 +138,11 @@ impl ServerHook for CookieRoute {
 }
 ```
 
-### 获取所有 Cookie
+### Get All Cookies
 
 > [!tip]
 >
-> 可以使用 `#[request_cookies]` 属性宏获取所有 Cookie，返回 `HashMapXxHash3_64<String, String>`。它调用 `Request::get_cookies()`，缺少 `Cookie` 请求头时会 panic；可恢复场景请使用 `Request::try_get_cookies()`。
+> The `#[request_cookies]` attribute macro gets all cookies and returns `HashMapXxHash3_64<String, String>`. It calls `Request::get_cookies()` and panics when the `Cookie` request header is missing; use `Request::try_get_cookies()` in recoverable scenarios.
 
 ```rust
 use hyperlane::*;
@@ -164,17 +164,17 @@ impl ServerHook for CookiesRoute {
 }
 ```
 
-## CookieBuilder 方法
+## CookieBuilder Methods
 
-### 基本构建
+### Basic Construction
 
 ```rust
 let cookie: String = CookieBuilder::new("name", "value").build();
 ```
 
-`build()` 在名称、值或属性无效时返回空字符串；需要区分具体错误时调用 `try_build() -> Result<String, CookieError>`。无效名称、控制字节、值中的 `;` / `,` / 引号 / 反斜杠，以及属性中的控制字节或 `;` 都会被拒绝。
+`build()` returns an empty string when the name, value, or attributes are invalid; call `try_build() -> Result<String, CookieError>` when the specific error must be distinguished. Invalid names, control bytes, `;` / `,` / quotes / backslashes in values, and control bytes or `;` in attributes are rejected.
 
-### 设置属性
+### Set Attributes
 
 ```rust
 let cookie: String = CookieBuilder::new("session", "token123")
@@ -188,30 +188,30 @@ let cookie: String = CookieBuilder::new("session", "token123")
     .build();
 ```
 
-### 解析现有 Cookie
+### Parse an Existing Cookie
 
 ```rust
 let cookie_builder: CookieBuilder = CookieBuilder::parse("name=value; Path=/; HttpOnly");
 let rebuilt_cookie: String = cookie_builder.build();
 ```
 
-## 基本使用示例
+## Basic Usage Examples
 
-### 会话管理
+### Session Management
 
 ```rust
-// 响应设置Cookie
+// Set the cookie in the response
 let session_cookie: String = CookieBuilder::new("session", "token123")
     .set_max_age(3600)
     .http_only()
     .secure()
     .build();
 ctx.get_mut_response().set_header(SET_COOKIE, &session_cookie);
-// 请求读取Cookie
+// Read the cookie from the request
 if let Some(session) = ctx.get_request().try_get_cookie("session") {}
 ```
 
-### 清除 Cookie
+### Clear Cookies
 
 ```rust
 let clear_cookie: String = CookieBuilder::new("session", "")

@@ -1,6 +1,6 @@
 # hyperlane-plugin-graphql
 
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 Source: `plugin/graphql/src/`.
 
@@ -46,7 +46,7 @@ A client can then send:
 
 `GraphqlRequest` implements `Deserialize` / `Serialize`; its fields are private, so external code should decode it with `serde_json` rather than struct-literal construction.
 
-Verification: a scratch consumer probe compiled the builder shape, decoded a request with variables, executed the resolvers, and asserted projection plus same-response-key overwrite behavior; it did not start an HTTP listener.
+Verification: the builder and request/response examples are source-checked but were not recompiled against this baseline. No HTTP listener was exercised.
 
 ## Resolver arguments
 

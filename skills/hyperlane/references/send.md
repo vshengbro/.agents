@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!warning]
@@ -14,19 +14,19 @@
 
 > [!tip]
 >
-> `hyperlane` 框架提供了多种响应发送方法，支持完整 HTTP 响应发送、仅响应体发送，以及连接管理。
+> `hyperlane` provides several response-sending methods for complete HTTP responses, body-only responses, and connection management.
 >
-> - `stream.try_send` 和 `stream.send`: 发送调用者提供的字节（通常先调用 `Response::build()`）；是否保留连接由后续 keep-alive 判定。
-> - `stream.try_send_list` 和 `stream.send_list`: 按顺序批量发送字节片段，适用于 WebSocket 帧列表等场景。
-> - `stream.try_flush` 和 `stream.flush`: 刷新网络缓冲区。
+> - `stream.try_send` and `stream.send`: Send caller-provided bytes (usually after calling `Response::build()`); subsequent keep-alive handling determines whether the connection is retained.
+> - `stream.try_send_list` and `stream.send_list`: Send byte chunks in order, useful for lists of WebSocket frames and similar cases.
+> - `stream.try_flush` and `stream.flush`: Flush the network buffer.
 
-## 发送原始字节（通常是完整 HTTP 响应）
+## Sending Raw Bytes (Usually a Complete HTTP Response)
 
-### try_send 方法
+### try_send Method
 
 > [!tip]
 >
-> 发送调用者提供的字节；示例先调用 `Response::build()`，因此发送的是完整 HTTP 响应。返回 `Result`，可进行错误处理。是否保留连接由后续 keep-alive 判定。
+> Send caller-provided bytes; the example calls `Response::build()` first, so it sends a complete HTTP response. Returns `Result` for error handling. Subsequent keep-alive handling determines whether the connection is retained.
 
 ```rust
 let data: Vec<u8> = ctx
@@ -42,11 +42,11 @@ if stream.try_send(data).await.is_err() {
 }
 ```
 
-### send 方法
+### send Method
 
 > [!tip]
 >
-> 发送调用者提供的字节，失败时 panic。示例发送的是完整 HTTP 响应；是否保留连接由后续 keep-alive 判定。
+> Send caller-provided bytes and panic on failure. The example sends a complete HTTP response; subsequent keep-alive handling determines whether the connection is retained.
 
 ```rust
 let data: Vec<u8> = ctx
@@ -58,13 +58,13 @@ let data: Vec<u8> = ctx
 stream.send(data).await;
 ```
 
-## 批量发送响应
+## Sending Responses in Batches
 
-### try_send_list 方法
+### try_send_list Method
 
 > [!tip]
 >
-> 批量发送多个响应体数据，适用于 WebSocket 帧列表等场景，发送后 TCP 连接保留。返回 Result 类型，可以进行错误处理。
+> Send multiple response-body chunks in a batch, useful for lists of WebSocket frames and similar cases; the TCP connection is retained afterward. Returns Result for error handling.
 
 ```rust
 let body: &ResponseBody = ctx.get_response().get_body();
@@ -74,11 +74,11 @@ if stream.try_send_list(&frame_list).await.is_err() {
 }
 ```
 
-### send_list 方法
+### send_list Method
 
 > [!tip]
 >
-> 批量发送多个响应体数据，适用于 WebSocket 帧列表等场景，发送后 TCP 连接保留。失败时会 panic。
+> Send multiple response-body chunks in a batch, useful for lists of WebSocket frames and similar cases; the TCP connection is retained afterward. Panics on failure.
 
 ```rust
 let body: &ResponseBody = ctx.get_response().get_body();
@@ -86,39 +86,39 @@ let frame_list: Vec<ResponseBody> = WebSocketFrame::create_frame_list(body);
 stream.send_list(&frame_list).await;
 ```
 
-## 刷新缓冲区
+## Flushing the Buffer
 
-### try_flush 方法
+### try_flush Method
 
 > [!tip]
 >
-> 强制刷新网络缓冲区，确保数据立即发送。返回 Result 类型，可以进行错误处理。
+> Force-flush the network buffer so data is sent immediately. Returns Result for error handling.
 
 ```rust
 let flush_result: Result<(), ResponseError> = stream.try_flush().await;
 ```
 
-### flush 方法
+### flush Method
 
 > [!tip]
 >
-> 强制刷新网络缓冲区，确保数据立即发送。失败时会 panic。
+> Force-flush the network buffer so data is sent immediately. Panics on failure.
 
 ```rust
 stream.flush().await;
 ```
 
-## 属性宏写法
+## Attribute Macro Forms
 
 > [!tip]
 >
-> `hyperlane` 框架提供了属性宏来简化响应发送操作，通过 `#[try_send]` 和 `#[send]` 属性宏可以自动在函数执行后发送响应。
+> `hyperlane` provides attribute macros that simplify response sending: `#[try_send]` and `#[send]` automatically send the response after the function executes.
 
-### try_send 属性宏
+### try_send Attribute Macro
 
 > [!tip]
 >
-> 自动在函数执行后发送响应。无参形式调用 `ctx.try_send_response(stream).await` 并丢弃 `Result`；需要可靠错误处理时显式调用 `stream.try_send(...).await`。
+> Automatically send the response after the function executes. The no-argument form calls `ctx.try_send_response(stream).await` and discards the `Result`; call `stream.try_send(...).await` explicitly when reliable error handling is required.
 
 ```rust
 use hyperlane::*;
@@ -140,11 +140,11 @@ impl ServerHook for TrySendRoute {
 }
 ```
 
-#### try_send 属性宏（带数据表达式）
+#### try_send Attribute Macro (With a Data Expression)
 
 > [!tip]
 >
-> 可以传入数据表达式作为参数，发送指定的数据。
+> Accepts a data expression argument to send the specified data.
 
 ```rust
 #[try_send(ctx.get_mut_response().build())]
@@ -153,11 +153,11 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### send 属性宏
+### send Attribute Macro
 
 > [!tip]
 >
-> 自动在函数执行后发送响应。无参形式调用 `ctx.try_send_response(stream).await.unwrap()`，第一次发送失败即 panic；带参数形式直接发送表达式。
+> Automatically send the response after the function executes. The no-argument form calls `ctx.try_send_response(stream).await.unwrap()` and panics on the first send failure; the argument form sends the expression directly.
 
 ```rust
 use hyperlane::*;
@@ -179,11 +179,11 @@ impl ServerHook for SendRoute {
 }
 ```
 
-#### send 属性宏（带数据表达式）
+#### send Attribute Macro (With a Data Expression)
 
 > [!tip]
 >
-> 可以传入数据表达式作为参数，发送指定的数据。
+> Accepts a data expression argument to send the specified data.
 
 ```rust
 #[send(ctx.get_mut_response().build())]
@@ -192,12 +192,12 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 使用 prologue_macros 和 epilogue_macros 组合
+### Combining prologue_macros and epilogue_macros
 
 > [!tip]
 >
-> `prologue_macros` 在函数体之前注入代码，`epilogue_macros` 在函数体之后注入代码。
-> 宏列表中的顺序：`prologue_macros` 为头部插入顺序（第一个宏是最外层），`epilogue_macros` 为尾部插入顺序（最后一个宏是最外层）。
+> `prologue_macros` injects code before the function body; `epilogue_macros` injects code after the function body.
+> Macro-list order: `prologue_macros` uses head-insertion order (the first macro is outermost), while `epilogue_macros` uses tail-insertion order (the last macro is outermost).
 
 ```rust
 use hyperlane::*;
@@ -218,11 +218,11 @@ impl ServerHook for CombinedRoute {
 }
 ```
 
-### try_flush 属性宏
+### try_flush Attribute Macro
 
 > [!tip]
 >
-> 尝试刷新网络缓冲区。宏展开为 `let _: Result<(), ResponseError> = stream.try_flush().await;`，结果被丢弃；需要处理错误时显式调用 `stream.try_flush().await`。
+> Attempt to flush the network buffer. The macro expands to `let _: Result<(), ResponseError> = stream.try_flush().await;` and discards the result; call `stream.try_flush().await` explicitly when the error must be handled.
 
 ```rust
 use hyperlane::*;
@@ -245,11 +245,11 @@ impl ServerHook for TryFlushRoute {
 }
 ```
 
-### flush 属性宏
+### flush Attribute Macro
 
 > [!tip]
 >
-> 刷新网络缓冲区，确保数据立即发送。失败时会 panic。
+> Flush the network buffer so data is sent immediately. Panics on failure.
 
 ```rust
 use hyperlane::*;

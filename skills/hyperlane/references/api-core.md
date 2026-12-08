@@ -1,6 +1,6 @@
 # hyperlane-core public API and internal index
 
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 Source: `core/src/`. Public items are re-exported by `hyperlane-core::*` and then `hyperlane::*`. The `config`, `context`, `error`, `hook`, `openapi`, `route`, and `server` modules are private implementation modules whose public items are glob-re-exported at the crate root; they are not public module paths. `listener`, `protocol`, and `tls` are `pub(crate)`.
 
@@ -37,7 +37,7 @@ ServerConfig: address / nodelay / ttl / protocol / tls
 
 `ServerProtocol` defaults to `Http1`; `Http2` supports cleartext prior knowledge or TLS ALPN, while `Http3` always uses QUIC and requires TLS. `run().await` returns `ServerError::MissingTlsForHttp3` when HTTP/3 has no TLS configuration. `ServerConfig::from_json` (not `ServerProtocol::from_json`) accepts snake-case protocol names and nested TLS paths.
 
-Compiled configuration example (`cargo check --offline` against this source SHA):
+Configuration example (source-checked; not recompiled against this source SHA):
 
 ```rust
 let config = ServerConfig::from_json(

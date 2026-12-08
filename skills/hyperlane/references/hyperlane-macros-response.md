@@ -1,11 +1,11 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!tip]
 >
-> `hyperlane-macros` 提供了多种响应设置属性宏，用于在路由处理函数中便捷地设置 HTTP 响应的各个部分，无需手动操作 `ctx.get_mut_response()`。
+> `hyperlane-macros` provides attribute macros for setting HTTP response fields in route handlers without manually calling `ctx.get_mut_response()`.
 
-## 设置响应状态码
+## Set the Response Status Code
 
 ```rust
 use hyperlane::*;
@@ -26,7 +26,7 @@ impl ServerHook for OkRoute {
 }
 ```
 
-也支持使用全局常量：
+Global constants are also supported:
 
 ```rust
 const CUSTOM_STATUS: i32 = 201;
@@ -37,7 +37,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-## 设置响应原因短语
+## Set the Response Reason Phrase
 
 ```rust
 #[response_reason_phrase("OK")]
@@ -46,7 +46,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-支持使用全局常量：
+Global constants are supported:
 
 ```rust
 const CUSTOM_REASON: &str = "Accepted";
@@ -57,13 +57,13 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-## 设置响应头
+## Set Response Headers
 
-`#[response_header]` 支持两种语法：
+`#[response_header]` supports two syntaxes:
 
-### 替换响应头（set 操作）
+### Replace Response Headers (set Operation)
 
-使用 `=>` 语法，替换同名响应头的现有值：
+Use `=>` syntax to replace existing values for same-named response headers:
 
 ```rust
 #[response_header(SERVER => HYPERLANE)]
@@ -72,9 +72,9 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 添加响应头（add 操作）
+### Add Response Headers (add Operation)
 
-使用逗号分隔的语法，保留同名响应头的现有值：
+Use comma-separated syntax to preserve existing values for same-named response headers:
 
 ```rust
 #[response_header(SET_COOKIE, "session_id=abc123")]
@@ -85,9 +85,9 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 > [!tip]
 >
-> 参数可以是字符串字面量或全局常量：`#[response_header(CONTENT_TYPE => APPLICATION_JSON)]`
+> Arguments can be string literals or global constants: `#[response_header(CONTENT_TYPE => APPLICATION_JSON)]`
 
-## 设置响应体
+## Set the Response Body
 
 ```rust
 #[response_body("Hello World")]
@@ -96,7 +96,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-支持使用全局常量：
+Global constants are supported:
 
 ```rust
 const RESPONSE_DATA: &str = "{\"status\": \"success\"}";
@@ -107,7 +107,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-## 设置响应版本
+## Set the Response Version
 
 ```rust
 #[response_version(HttpVersion::Http1_1)]
@@ -116,7 +116,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-## 清空所有响应头
+## Clear All Response Headers
 
 ```rust
 #[clear_response_headers]
@@ -125,7 +125,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-## 组合使用
+## Combining Forms
 
 ```rust
 #[prologue_macros(

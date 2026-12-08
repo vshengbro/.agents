@@ -1,12 +1,12 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 # WebSocket
 
 > [!important]
 >
-> 核心 `Stream` API 和 [hyperlane-plugin-websocket](hyperlane-plugin-websocket.md) 都不会自动发送 `101 Switching Protocols`。应用必须先显式完成握手，再进入 WebSocket 读取或房间广播循环。
+> Neither the core `Stream` API nor [hyperlane-plugin-websocket](hyperlane-plugin-websocket.md) sends `101 Switching Protocols` automatically. The application must explicitly complete the handshake before entering a WebSocket read or room-broadcast loop.
 
-## 核心 API 最小示例
+## Minimal Core API Example
 
 ```rust
 use hyperlane::*;
@@ -53,11 +53,11 @@ impl ServerHook for WsRoute {
 }
 ```
 
-`WebSocketFrame::create_frame_list` 把 payload 编码为 RFC 6455 帧；`try_get_websocket_request` 处理分片、ping/pong 和关闭帧。握手应使用 `try_generate_accept_key` 并拒绝无效的 24 字节 base64 客户端 key；`generate_accept_key` 不做这些校验，只为任意输入计算摘要。显式 `stream.send(...)` 写入的是调用者提供的原始字节，不会自动添加 WebSocket 帧。
+`WebSocketFrame::create_frame_list` encodes the payload as RFC 6455 frames; `try_get_websocket_request` handles fragmentation, ping/pong, and close frames. The handshake should use `try_generate_accept_key` and reject invalid 24-byte base64 client keys; `generate_accept_key` performs none of these checks and only computes the digest for arbitrary input. An explicit `stream.send(...)` writes the caller-provided raw bytes and does not automatically add WebSocket framing.
 
-## 属性宏形式
+## Attribute Macro Form
 
-`#[try_get_websocket_request(body)]` 会持续读取直到失败或连接关闭，每次把 payload 写入当前请求体并执行函数体。宏自带最终的 `Status::Continue`，因此函数体语句应以分号结束。握手必须在进入读取循环前完成一次；不要把握手代码放进循环体。
+`#[try_get_websocket_request(body)]` keeps reading until a failure or connection closure, writes each payload into the current request body, and executes the function body. The macro includes the final `Status::Continue`, so function-body statements should end with semicolons. Complete the handshake once before entering the read loop; do not put handshake code inside the loop body.
 
 ```rust
 use hyperlane::*;
@@ -105,9 +105,9 @@ impl WsMacroRoute {
 }
 ```
 
-此形式先完成一次 `101` 握手，再进入属性宏读取循环；插件只负责握手后的读取、广播和生命周期。
+This form completes the `101` handshake once before entering the attribute-macro read loop; the plugin only handles reading, broadcasting, and lifecycle after the handshake.
 
-## 客户端
+## Client
 
 ```js
 const ws = new WebSocket('ws://127.0.0.1:60000/ws');

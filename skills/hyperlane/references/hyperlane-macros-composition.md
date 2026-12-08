@@ -1,13 +1,13 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!tip]
 >
-> `hyperlane-macros` 提供了四种宏组合方式：`prologue_macros` / `epilogue_macros` 用于组合属性宏，`prologue_hooks` / `epilogue_hooks` 用于组合函数调用。
+> `hyperlane-macros` provides four macro-composition forms: `prologue_macros` / `epilogue_macros` for composing attribute macros, `prologue_hooks` / `epilogue_hooks` for composing function calls.
 
 ## prologue_macros
 
-在函数体之前注入代码，宏列表按头部插入顺序应用（第一个宏是最外层）。适用于组合多个属性宏：
+Injects code before the function body; macros are applied in head-insertion order (the first macro is outermost). Useful for composing multiple attribute macros:
 
 ```rust
 use hyperlane::*;
@@ -30,7 +30,7 @@ impl ServerHook for PrologueRoute {
 
 ## epilogue_macros
 
-在函数体之后注入代码，宏按列表顺序应用，生成语句也按列表顺序执行；例如先发送再刷新应写成 `try_send, flush`：
+Injects code after the function body; macros are applied in list order, and generated statements execute in list order; for example, to send before flushing, write `try_send, flush`:
 
 ```rust
 #[response_middleware(1)]
@@ -50,7 +50,7 @@ impl ServerHook for ResponseMiddleware {
 
 ## prologue_hooks
 
-在函数体之前注入代码，但接受的是**函数名或方法表达式**（而非属性宏）。每个表达式按参数顺序以 `(stream, ctx).await` 调用，返回值被丢弃；因此返回 `Status::Reject` 不会终止 pipeline。需要拒绝时请使用普通 `ServerHook` 或过滤宏：
+Injects code before the function body, but accepts **function names or method expressions** rather than attribute macros. Each expression is called in argument order with `(stream, ctx).await`, and its return value is discarded; therefore, returning `Status::Reject` does not stop the pipeline. Use a regular `ServerHook` or filter macro when rejection is required:
 
 ```rust
 async fn check_auth(stream: &mut Stream, ctx: &mut Context) -> Status {
@@ -77,7 +77,7 @@ impl ServerHook for AuthRoute {
 }
 ```
 
-支持方法表达式：
+Supports method expressions:
 
 ```rust
 impl AuthRoute {
@@ -95,11 +95,11 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 ## epilogue_hooks
 
-在函数体之后注入代码，接受函数名或方法表达式。表达式按参数顺序以 `(stream, ctx).await` 调用，返回值同样被丢弃：
+Injects code after the function body and accepts function names or method expressions. Expressions are called in argument order with `(stream, ctx).await`, and their return values are also discarded:
 
 ```rust
 async fn cleanup(stream: &mut Stream, ctx: &mut Context) -> Status {
-    // 清理资源
+    // Clean up resources
     Status::Continue
 }
 
@@ -109,7 +109,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-## 组合使用
+## Combining Forms
 
 ```rust
 #[prologue_macros(

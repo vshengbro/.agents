@@ -1,10 +1,10 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
-# 请求超时插件
+# Request Timeout Plugin
 
-使用 `hyperlane-plugin-timeout` 实现全局和按路径前缀的请求 deadline，并由响应钩子自动生成 `504 Gateway Timeout`。不要通过裸指针把 `Context` 送入脱离请求生命周期的后台任务。
+Use `hyperlane-plugin-timeout` for global and path-prefix-based request deadlines, with a response hook that automatically generates `504 Gateway Timeout`. Do not pass `Context` through raw pointers into background tasks that outlive the request lifecycle.
 
-## 最小可用示例
+## Minimal Working Example
 
 ```rust
 use hyperlane::*;
@@ -26,11 +26,11 @@ async fn main() -> Result<(), Box<ServerError>> {
 }
 ```
 
-`TimeoutPlugin::init` 返回 `&'static TimeoutPlugin`。请求钩子优先级为 `-112`，响应钩子优先级为 `82`；它们由 `#[hyperlane(server: Server)]` 从 inventory 收集。未配置时插件透明返回 `Status::Continue`。
+`TimeoutPlugin::init` returns `&'static TimeoutPlugin`. The request hook has priority `-112`, and the response hook has priority `82`; `#[hyperlane(server: Server)]` collects them from inventory. When unconfigured, the plugin transparently returns `Status::Continue`.
 
-## 配置与辅助 API
+## Configuration and Helper API
 
-`TimeoutConfig` 支持：
+`TimeoutConfig` supports:
 
 ```text
 with_default_timeout_ms(ms)
@@ -39,10 +39,10 @@ with_honor_client_header(enabled)
 with_expose_remaining_header(enabled)
 ```
 
-并暴露 `default_timeout_ms`、`prefix_timeouts`、`honor_client_header`、`client_header_name`、`expose_remaining_header`、`timeout_status`、`timeout_content_type`、`timeout_body` 的生成访问器。
+It also exposes generated accessors for `default_timeout_ms`, `prefix_timeouts`, `honor_client_header`, `client_header_name`, `expose_remaining_header`, `timeout_status`, `timeout_content_type`, and `timeout_body`.
 
 - `RequestDeadline::from_context(ctx) -> Option<RequestDeadline>`
 - `RequestDeadline::remaining()`, `elapsed()`, `is_expired()`
 - `timeout_future(ctx, future).await -> Result<T, TimeoutError>`
 
-`X-Request-Timeout` 只在 `honor_client_header` 启用时参与预算裁剪。完整插件清单见 [plugins](plugins.md)，全部公开导出见 [api-plugins](api-plugins.md)。
+`X-Request-Timeout` participates in budget reduction only when `honor_client_header` is enabled. See [plugins](plugins.md) for the complete plugin inventory and [api-plugins](api-plugins.md) for all public exports.

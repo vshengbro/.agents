@@ -1,6 +1,6 @@
 # euv-core public API
 
-Source baseline: `euv` `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`, Rust edition 2024.
+Source baseline: `euv` `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`, Rust edition 2024.
 
 Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, module visibility, features, and target gates were checked against `Cargo.toml`, `core/src/lib.rs`, and the referenced source files. Examples are illustrative and are not compiled as standalone crates unless stated otherwise. Target/device behavior still requires verification on the intended target.
 
@@ -19,10 +19,10 @@ Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, mo
 - `AppConfig` is `Clone + Data + Debug + PartialEq`; Lombok generates public getters/setters such as `get_window`, `set_window`, and `get_clear_color`.
 - `App::{new, headless, with_platform}` all return `Result<App, PlatformError>`. `with_platform(config, Box<dyn PlatformBackend>)` is the common constructor and installs the panic-forensics hook.
 - `App::mount<F, C>(builder: F) -> NodeId` accepts `F: FnOnce() -> C`, `C: Component`. It creates a fresh ownership `Scope`, binds the ambient `Context`, mounts the component, replaces the scene root's children, activates the subtree, and disposes the previous mount scope. `NodeId` implements `Component` as a pass-through, so `app.mount(|| view! { ... })` is valid.
-- Frame-loop APIs include `step_frame`, `step_game_frame(dt_secs)`, `run_frames(max_frames)`, `wait_idle_events`, `wait_idle_events_timeout`, `wait_background_events`, `has_pending_work`, `transition_to_idle_if_settled`, `has_active_animations`, `has_active_scroll_motion`, `cancel_all_active_pointers`, and `reconcile_active_touch_ids`.
-- Render control includes `set_render_mode`, `set_adaptive_switch_mode`, `adaptive_switch_mode`, `adaptive_router_snapshot`, `adaptive_frame_metrics`, `set_fps_limit`, and `fps_limit`.
-- Inspection includes `platform_kind`, `platform_capabilities`, `raw_window_handle`, `a11y_tree`, `get_window_state`, `get_running`, `get_last_rendered_revision`, `get_scene`, `get_renderer`, `get_context`, `get_input_state`, `get_dynamic_hub`, `last_frame_telemetry`, `last_frame_damage`, and `viewport_metrics`.
-- Platform integration includes `queue_window_command`, `dispatch_window_event`, `dispatch_system_event`, `set_exact_physical_viewport`, `report_host_refresh_rate`, `notify_surface_lost`, and `notify_surface_recreated`.
+- Frame-loop APIs include `step_frame`, `step_game_frame(dt_secs)`, `run_frames(max_frames)`, `wait_idle_events`, `wait_idle_events_timeout`, `wait_background_events`, `has_pending_work`, `transition_to_idle_if_settled`, `has_active_animations`, `has_active_scroll_motion`, `dispatch_coalesced_window_events`, and `reconcile_active_touch_ids`.
+- Render control includes `set_render_mode`, `set_present_mode`, `present_mode`, `set_adaptive_switch_mode`, `adaptive_switch_mode`, `adaptive_router_snapshot`, `adaptive_frame_metrics`, `set_fps_limit`, and `fps_limit`.
+- Inspection includes `platform_kind`, `platform_capabilities`, `raw_window_handle`, `a11y_tree`, `get_window_state`, `get_running`, `get_last_rendered_revision`, `get_scene`, `get_renderer`, `get_context`, `get_input_state`, `get_dynamic_hub`, `last_frame_telemetry`, and `last_frame_damage`.
+- Platform integration includes `queue_window_command`, `dispatch_window_event`, `dispatch_system_event`, `set_exact_physical_viewport`, `report_host_refresh_rate`, `notify_surface_lost`, `notify_surface_recreated`, and `handle_live_resize_now`.
 - Core history is `Router::{at(String), path, push, back, forward, can_go_back}` with `DEFAULT_ROUTE_PATH = "/"`. This is distinct from `euv_ui::EuvRouter`.
 - `WindowConfig` uses Lombok-generated setters returning `&mut Self`, including `set_title`, `set_size`, `set_width`, `set_height`, `set_render`, and `set_fullscreen`.
 - `WindowCommand` variants are `SetTitle`, `SetSize`, `SetPosition`, `SetResizable`, `SetDecorations`, `SetAlwaysOnTop`, `SetFullscreen`, `SetVisible`, `SetCursor`, `SetIme`, `SetStatusBarStyle`, `RequestRedraw`, `SetRenderMode`, and `Close`. Each carries a `WindowId`; `App` drains the queue during frame processing.
@@ -84,12 +84,12 @@ See [Runtime and Layout](api-runtime-layout.md).
 ## Rendering
 
 - Core types: `Renderer`, `FrameRenderParams`, `FrameStats`, `DisplayList`, `DrawCommand`, `PaintPass`, `Framebuffer`, and `DamageRegion`.
-- `RenderMode::{Auto, Software, Hardware, Hybrid}` and `RenderConfig` constructors `software`, `software_reference`, `hardware`, `hardware_direct`, `hybrid`, `adaptive`, and `adaptive_auto_switch`.
+- `RenderMode::{Auto, Software, Hardware, Hybrid}` and `RenderConfig` constructors `default`, `software`, `hardware`, `hardware_direct`, `hybrid`, `adaptive`, and `adaptive_auto_switch`; use `with_present_mode(...)` and generated accessors. `PresentMode` defaults to `Immediate`.
 - `GraphicsBackend` variants are `SoftwareCpu`, `Metal`, `Vulkan`, `Direct3D12`, `Direct3D11`, `OpenGlEs`, `WebGpu`, `WebGl2`, `Canvas2d`, and `Headless`; availability is target-dependent.
 - GPU types include `GpuDriver`, `NativeGpuDriver`, `RecordingGpuDriver`, `HardwareRenderer`, `HybridRenderer`, `SoftwareRenderer`, `GpuBatch`, and `GpuPrimitiveKind`.
 - Staging/upload types: `GpuUploadBelt`, `GpuUploadTicket`, `GpuStagedMipSlice`, `GpuTextureMipUpload`, `GpuUploadBeltTelemetry`, and `GpuUploadKind`.
 - Shader precompile: `ShaderProgramId::{UiUber, BackdropBlur, Engine3dPbr, FluidOceanOptical}`, `precompile_shaders`, `precompile_shaders_async`, `ShaderCompileState`, `ShaderPrecompileReport`, and `RoutePrewarmer`.
-- Adaptive rendering public API includes `RenderBackendCandidate`, `AdaptiveSwitchMode`, `AdaptiveRenderRouter`, `AdaptiveExecutionRouter`, `FrameBudgetStabilizer`, telemetry, handoff, and equivalence-contract types.
+- Adaptive rendering public API includes `RenderBackendCandidate` (`is_direct_gpu()` is `true` only for `GpuDirect`), `AdaptiveSwitchMode`, `AdaptiveRenderRouter`, `AdaptiveExecutionRouter`, `FrameBudgetStabilizer`, telemetry, handoff, and equivalence-contract types.
 
 See [Rendering](render.md) and [GPU](api-render-gpu.md).
 

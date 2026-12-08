@@ -1,6 +1,6 @@
 # hyperlane-plugin-mq
 
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 Source: `plugin/mq/src/`.
 
@@ -46,7 +46,7 @@ async fn run() -> Result<(), MqError> {
 
 If no explicit groups are subscribed, publishing targets `DEFAULT_MQ_GROUP` (`"default"`). Once explicit groups exist, each publish fans out to every registered group. Each group has its own FIFO queue and in-flight leases.
 
-Verification: a scratch consumer probe compiled and ran this broker flow, including the `get_acked_total()` assertion; it did not exercise an external broker backend.
+Verification: the broker flow is source-checked but was not recompiled against this baseline. External broker backends remain untested.
 
 ## `InMemoryBroker` API
 

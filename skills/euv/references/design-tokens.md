@@ -1,7 +1,7 @@
-# euv-ui 0.59.1 theme and design tokens
+# `euv-ui` 0.62.0 theme and design tokens
 
-> Baseline: `euv` `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
-> This reference describes the typed token model in `ui/src/theme/` and offline brand image pipeline in `ui/src/brand/`. It does not describe a CSS variable layer.
+> Baseline: `euv` `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
+> This reference describes the typed token model in `ui/src/theme/` and offline brand image pipeline in `ui/src/brand/`. It does not describe a CSS variable layer. Examples are illustrative and were not compiled for this reference.
 
 ## 1. Token architecture
 
@@ -19,7 +19,7 @@ pub struct ThemeTokens {
 - `ThemePalette` has 23 semantic `Color` fields.
 - `ThemeGeometry` has 16 fields: four radii, border/ring widths, three control heights, three font sizes, and four shadow levels.
 - `ThemeKey` packs `(scheme, mode)` into a two-byte key. `lut_index()` maps it to `0..34`; `from_lut_index()` returns `None` for out-of-range values.
-- `THEME_TOKENS_LUT` is a public `OnceLock<[ThemeTokens; 34]>`. `ThemeTokens::resolve_static(key)` initializes it once and returns `&'static ThemeTokens`; `ThemeTokens::resolve(scheme, mode)` returns a copy.
+- `THEME_TOKENS_LUT` is a public `OnceLock<[ThemeTokens; 34]>`. `ThemeTokens::resolve(scheme, mode)` returns a copy; `tokens.key()` produces a `ThemeKey`, and `ThemeKey::resolve()` returns the matching copy. `ThemeTokens::resolve_static(key)` is `pub(crate)`.
 - `THEME_PALETTE_LUT` is a crate-private compile-time `[ThemePalette; 34]`; consumers must not depend on it.
 - `ThemeTokens::default()` resolves `DesignScheme::default()` (`Shadcn`) in `ThemeMode::Light`.
 
@@ -33,7 +33,7 @@ Evidence: `ui/src/theme/token/struct.rs`, `ui/src/theme/token/static.rs`, `ui/sr
 
 Each variant has a lowercase `as_str()` identifier in `ui/src/theme/scheme/const.rs`. There are 17 schemes × 2 modes = 34 token combinations. All schemes share canonical geometry; schemes differ in palette colors.
 
-`euv-ui` has **no Cargo features** in 0.59.1. Do not document or invoke `theme-*` feature flags for this crate. Scheme selection is runtime through `DesignScheme`; `ThemeMode::{Light, Dark}` is defined in `euv-core` and imported from `euv`.
+`euv-ui` has **no Cargo features** in 0.62.0. Do not document or invoke `theme-*` feature flags for this crate. Scheme selection is runtime through `DesignScheme`; `ThemeMode::{Light, Dark}` is defined in `euv-core` and imported from `euv`.
 
 Evidence: `ui/src/theme/scheme/enum.rs`, `ui/src/theme/scheme/impl.rs`, `ui/src/theme/scheme/const.rs`, `ui/Cargo.toml`, `core/src/style/sheet/enum.rs`.
 
@@ -226,4 +226,4 @@ cargo test -p euv-ui --lib chrome_policy::
 cargo test -p euv-ui --lib fullscreen_btn::
 ```
 
-The theme tests cover 17 distinct Light/Dark palettes, 34-theme WCAG contrast, bit-exact hover/press foreground and border invariance across all 9 `InteractionRole` variants, canonical geometry, gesture classification, and interaction behavior. Protocol-level evidence and exact thresholds are in [verification.md](verification.md).
+Source tests cover 17 distinct Light/Dark palettes, 34-theme WCAG contrast, bit-exact hover/press foreground and border invariance across all 9 `InteractionRole` variants, canonical geometry, gesture classification, and interaction behavior. They were not run for this reference. Protocol-level evidence and exact thresholds are in [verification.md](verification.md).

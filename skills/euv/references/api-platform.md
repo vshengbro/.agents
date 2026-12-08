@@ -1,6 +1,6 @@
 # Platform backends, viewport tiling and host adapters
 
-Source baseline: `euv` `0.59.1` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
+Source baseline: `euv` `0.62.0` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
 
 Public items from `core/src/platform/` are root-re-exported by `euv-core` and
 `euv`. The `viewport` source module is declared `pub mod` inside the private
@@ -41,6 +41,35 @@ Unconditional source modules: `backend`, `harmony`, `headless`, `info`,
 `present_gpu_frame` has a default implementation returning
 `GpuPresentReceipt::default()`. A receipt with `presented = false` means the
 backend used a CPU/fallback path; inspect it instead of assuming GPU success.
+
+### Native events and live resize
+
+`PlatformBackend` also exposes:
+
+- `set_present_mode(PresentMode)` and `present_mode() -> PresentMode`; the
+  default is `PresentMode::Immediate`.
+- `dequeue_native_events(NativeEventWait) -> NativeEventBatch` and
+  `finish_native_events(Vec<WindowEvent>) -> Vec<WindowEvent>`.
+- `set_live_resize_active(WindowId, bool)` and
+  `sync_live_resize_surface(WindowId, u32, u32, u32, u32, f32)`.
+
+Public types are `NativeEventWait::{Poll, Infinite, Timeout(u32)}`,
+`NativeModalToken` (deferred macOS `NSEvent*` or Win32 `MSG` payloads),
+`NativeLiveResizeAction::{Begin, Resize, End}`, `NativeEventBatch` (translated
+events, modal tokens, and post-sync state), and `LiveResizeTrampolineGuard`.
+
+Public helpers:
+
+- `install_live_resize_trampoline(fn(usize, NativeLiveResizeAction), usize) -> LiveResizeTrampolineGuard`.
+- `notify_native_live_resize(NativeLiveResizeAction) -> bool`.
+- `dispatch_native_modal_tokens(Vec<NativeModalToken>)`.
+- `coalesce_window_events(&mut Vec<WindowEvent>)`.
+- `drain_events_preserving_capacity(&mut Vec<WindowEvent>) -> Vec<WindowEvent>`.
+
+Dequeue first, dispatch modal tokens after releasing the mutable backend borrow,
+then call `finish_native_events` when post-sync is requested. Modal token
+dispatch is implemented on macOS/Windows and is a no-op elsewhere. The drain
+helper coalesces events while retaining the source queue's capacity.
 
 ## Viewport and tiling
 

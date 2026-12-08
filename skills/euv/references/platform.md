@@ -1,14 +1,14 @@
 # Platforms, window and OS integration
 
-Source baseline: `euv` `0.59.1` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
+Source baseline: `euv` `0.62.0` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
 
 Public items from `core/src/platform/`, `core/src/window/`, and the relevant
 `core/src/system/` modules are root-re-exported by `euv-core` and `euv`.
 The `viewport` source module is declared `pub mod` inside the private
 `platform` group and its items are glob-re-exported; external callers use
 crate-root paths, not `euv_core::platform::viewport`. Names/signatures were checked
-against source; the Rust snippet was compile-checked in a scratch crate against
-this source but was not executed. Runtime behavior requires target/device
+against source; the Rust snippet was not compiled for this reconciliation.
+Runtime behavior requires target/device
 verification.
 
 euv's default UI path does not require a WebView or browser shell; native
@@ -26,7 +26,7 @@ Optional host bridges can embed a WebView sheet.
 - The CLI is a different model: `TargetArg` has 38 concrete targets including
   `ios-sim`/`ipad-sim`; `TargetArg::All` expands to 36 production targets.
   Verified with `euv targets --json` (38 entries) and
-  `euv build --target all --plan --json` (36 plans) from the `0.59.1` binary.
+  `euv build --target all --plan --json` (36 plans) from the `0.62.0` binary.
 
 | `PlatformKind` | Representative CLI/Rust target | Backend / API |
 |---|---|---|

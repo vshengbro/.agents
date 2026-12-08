@@ -1,6 +1,6 @@
 # `euv-ui` public API
 
-Source: `ui/src/` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
+Source: `ui/src/` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
 Curated public API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source; examples are **not compiled** as standalone crates.
 
@@ -16,13 +16,13 @@ the root also re-exports `euv::TextSelectMode`.
 
 ## Component module map
 
-`component` has **27 child source modules**:
+`component` has **28 child source modules**:
 
 - `ai_dev`, `button`, `card`, `chart`, `data_display`, `data_kit`, `display`,
   `doc_kit`, `form`, `form_extra`, `forms_kit`, `fullscreen_btn`, `layout`,
   `layout_kit`, `markdown`, `media`, `mermaid`, `nav_extra`, `navigation`,
   `overlay`, `overlay_extra`, `scene_studio`, `shadcn_complete`,
-  `shadcn_extra`, `streaming_md`, `surface`, `viewport3d`.
+  `shadcn_extra`, `streaming_md`, `surface`, `viewport3d`, `vscode_explorer`.
 
 Component descriptors implement `Component` and mount through
 `Component::mount(self)`. Most derive `Props` for named attributes such as
@@ -61,6 +61,12 @@ view! {
   `EuvIcon`, `EuvKbd`, `EuvTypography`, `EuvEmpty`, `EuvSkeleton`,
   `EuvSpinner`, `EuvTimeline`, `EuvList`, `EuvTree`, `EuvBadge`, `EuvAlert`,
   `EuvProgress`, `EuvVirtualList`, `EuvTable`.
+- Virtual lists: `EuvVirtualList::with_item_heights(Vec<f32>)` enables
+  variable-height rows through `FenwickHeightTree`; `mount_with_handle` returns
+  `EuvVirtualListHandle`. `FenwickHeightTree::{uniform,from_heights,set_height,offset_of,total_height,lower_bound,visible_range}`
+  provides `O(log N)` height updates and range queries.
+  `EuvVirtualListHandle::{root,row_node,patch_row,update_row}` targets
+  materialized rows without rebuilding siblings.
 - Forms: `EuvInput`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented`,
   `EuvLabel`, `EuvForm`, `EuvTextarea`, `EuvNumberInput`, `EuvRadioGroup`,
   `EuvSlider`, `EuvSelect`, `EuvRating`, `EuvColorPicker`, `EuvTimePicker`,
@@ -79,6 +85,20 @@ view! {
   date picker, command, calendar, carousel, menubar, trace, attachment,
   bubble, marker, questionnaire, and context-menu descriptors. Prefer the
   module map/source for the full list.
+
+## VS Code Explorer helpers
+
+`vscode_explorer` is glob-re-exported at the crate root. Public models are
+`VscodeExplorerPalette`, `VscodeIconManifestTier`, `VscodeIconTheme`,
+`VscodeRasterIcon`, `EuvVscodeExplorerRow`, `VscodeGitStatus`,
+`VscodeRasterIconKey`, and `VscodeRasterIconMap`.
+
+Entry points include `VscodeExplorerPalette::{eva_defaults,from_vscode_theme_json,with_surface_bg,color_for_git_status}`,
+`VscodeIconTheme::{with_builtin_languages,from_manifest_json,load_language_contributions_from_dir,resolve_folder_icon_path,resolve_file_icon_path}`,
+`active_vscode_icon_theme`, `active_vscode_explorer_palette`,
+`parse_vscode_git_porcelain`, `rasterize_vscode_svg_icon`, and
+`mount_vscode_explorer_rows`. `load_language_contributions_from_dir` is
+non-`wasm32`; SVG rasterization returns `None` on `wasm32`.
 
 ## Charts, Markdown, Mermaid and documentation
 
@@ -198,8 +218,9 @@ Public types include `EuvViewport3DCameraState`,
   bind_signal}` manages the app-owned portal layer.
 - `DesignScheme::all() -> [Self; 17]`; 17 schemes × Light/Dark produce 34
   token sets in `THEME_TOKENS_LUT: OnceLock<[ThemeTokens; 34]>`.
-  `ThemeTokens::resolve(scheme, mode)`, `resolve_static`, and `card_style()`
-  are the main entry points; `ThemeKey` provides direct LUT indexing.
+  `ThemeTokens::resolve(scheme, mode)`, `ThemeTokens::key()`,
+  `ThemeKey::resolve()`, and `card_style()` are the main entry points;
+  `ThemeTokens::resolve_static` is crate-private.
 - Chrome policy: `EuvChromeLayoutPolicy::resolve`, `ResolvedChromeLayout`,
   `ChromePosture`, `NavDockOrientation`, `NavDockPlacement`,
   `ShellViewportMetrics`, `NavDockPresentation`, and `FullscreenSafeLayout`.

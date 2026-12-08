@@ -1,8 +1,8 @@
 # Scene graph, ambient context, events, and lifecycle
 
-Source baseline: `core/src/scene/` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
+Source baseline: `core/src/scene/` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
 
-Verification: names/signatures checked against this source tree. Relevant reactive, layout, parallel-layout, and macro expansion tests passed on the source baseline. Code examples are illustrative and were not compiled as standalone crates. Runtime behavior requires target/device verification.
+Verification: names/signatures checked against this source tree. Code examples are illustrative and were not compiled as standalone crates; no builds or tests were run during this documentation sync. Runtime behavior requires target/device verification.
 
 There is **no virtual DOM**. `view!` emits mount helpers around the ambient `Context` that create nodes in a flat, retained, generation-indexed scene graph. Clean-subtree caching avoids relayout and repaint of unchanged regions.
 
@@ -45,6 +45,14 @@ Ambient/runtime helpers:
 - `request_cancel_scroll_inertia` and `take_cancel_scroll_inertia_request`.
 
 `NodeRefTarget` is implemented for `NodeId`, `Option<NodeId>`, `Cell<NodeId>`, `Rc<Cell<NodeId>>`, `Cell<Option<NodeId>>`, and `Rc<Cell<Option<NodeId>>>`. `TextNodeContent` is implemented for `String`, `&str`, `&String`, `Cow<str>`, and suitable zero-argument text-producer closures.
+
+## Geometry and color helpers
+
+- `Rect::intersects_segment(&self, p0: Point, p1: Point, pad: f32) -> bool` uses Liang-Barsky slab clipping against the rectangle expanded outward by `pad`.
+- `Color::relative_luminance(&self) -> f32` computes WCAG 2.1 relative luminance from the 8-bit sRGB RGB channels.
+- `Color::wcag_contrast_ratio(&self, other: Self) -> f32` returns `(L_max + 0.05) / (L_min + 0.05)` in `1.0..=21.0`; alpha is not composited.
+
+Evidence: `core/src/style/length/impl.rs`, `core/src/style/color/impl.rs`.
 
 ## `SceneTree`
 
@@ -133,7 +141,7 @@ let remaining: Option<u64> = ctx.next_timeout_delay_ms();
 let fired: usize = ctx.drain_due_timeouts();
 ```
 
-Delays are clamped to at least 1 ms. Deadlines use both a monotonic wall clock and the context's deterministic logical clock, so stepped/headless frames can fire timers without real sleeping. `drain_due_timeouts` invokes callbacks outside the timer borrow and returns the number fired. The source test `context_schedule_timeout_fires_deterministically_and_honors_cancel` passed.
+Delays are clamped to at least 1 ms. Deadlines use both a monotonic wall clock and the context's deterministic logical clock, so stepped/headless frames can fire timers without real sleeping. `drain_due_timeouts` invokes callbacks outside the timer borrow and returns the number fired. The source test `context_schedule_timeout_fires_deterministically_and_honors_cancel` covers deterministic firing and cancellation.
 
 ## Network image cache
 

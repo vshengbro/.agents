@@ -1,13 +1,13 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!tip]
 >
-> `hyperlane-macros` 提供了多种 HTTP 方法过滤属性宏，用于限制路由处理函数仅匹配特定 HTTP 方法。不匹配时直接返回 `Status::Continue`，跳过当前处理逻辑。
+> `hyperlane-macros` provides HTTP method filter attribute macros that restrict route handlers to specific HTTP methods. A mismatch returns `Status::Continue` immediately and skips the current processing logic.
 
-## 单方法过滤
+## Single-Method Filtering
 
-使用 `is_${method}_method` 命名格式的属性宏，限制函数仅响应特定的 HTTP 方法：
+Use attribute macros named `is_${method}_method` to restrict a function to a specific HTTP method:
 
 ```rust
 use hyperlane::*;
@@ -28,9 +28,9 @@ impl ServerHook for GetOnly {
 }
 ```
 
-### 可用宏列表
+### Available Macros
 
-| 宏名称                 | 匹配的 HTTP 方法 |
+| Macro                   | Matching HTTP Method |
 | ---------------------- | ---------------- |
 | `#[is_get_method]`     | GET              |
 | `#[is_post_method]`    | POST             |
@@ -41,11 +41,11 @@ impl ServerHook for GetOnly {
 | `#[is_options_method]` | OPTIONS          |
 | `#[is_connect_method]` | CONNECT          |
 | `#[is_trace_method]`   | TRACE            |
-| `#[is_unknown_method]` | 非标准的未知方法 |
+| `#[is_unknown_method]` | Non-standard unknown method |
 
-## 多方法过滤
+## Multi-Method Filtering
 
-使用 `#[methods(method1, method2, ...)]` 同时匹配多个 HTTP 方法，方法名使用小写标识符：
+Use `#[methods(method1, method2, ...)]` to match multiple HTTP methods at once, with method names written as lowercase identifiers:
 
 ```rust
 use hyperlane::*;
@@ -68,11 +68,11 @@ impl ServerHook for GetOrPost {
 
 > [!tip]
 >
-> `#[methods]` 的参数是 Rust 标识符，**不是字符串**。正确写法：`#[methods(get, post)]`，而非 `#[methods("GET", "POST")]`。
+> `#[methods]` arguments are Rust identifiers, **not strings**. Use `#[methods(get, post)]`, not `#[methods("GET", "POST")]`.
 
-## 在 impl 块中使用
+## Usage in impl Blocks
 
-这些宏也可以用于 `impl` 块中的方法：
+These macros can also be used on methods in `impl` blocks:
 
 ```rust
 impl GetOrPost {
@@ -88,9 +88,9 @@ impl GetOrPost {
 }
 ```
 
-## 独立函数中使用
+## Usage in Standalone Functions
 
-方法过滤宏可以用于独立函数（非 `ServerHook` 实现）：
+Method-filter macros can be used on standalone functions (not `ServerHook` implementations):
 
 ```rust
 #[is_get_method]
@@ -99,7 +99,7 @@ async fn standalone_handler(stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-## 与 prologue_macros 组合
+## Combining with prologue_macros
 
 ```rust
 #[prologue_macros(is_post_method, response_body("created"), send)]

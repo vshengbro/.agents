@@ -1,167 +1,167 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!tip]
 >
 > `Context` exposes `get_request()` / `get_mut_request()` and generated request-field accessors; it does not flatten child methods such as `get_method` onto `Context`. Read or mutate through `ctx.get_request().get_method()` / `ctx.get_mut_request().set_method(...)`. The pipeline resets request state between keep-alive requests.
 
-## 获取请求信息
+## Getting Request Information
 
-#### 获取 `request`
+#### Get `request`
 
 ```rust
 let request: &Request = ctx.get_request();
 ```
 
-#### 获取 `method`
+#### Get `method`
 
 ```rust
 let method: &RequestMethod = ctx.get_request().get_method();
 ```
 
-#### 获取 `host`
+#### Get `host`
 
 ```rust
 let host: &RequestHost = ctx.get_request().get_host();
 ```
 
-#### 获取 `path`
+#### Get `path`
 
 ```rust
 let path: &RequestPath = ctx.get_request().get_path();
 ```
 
-#### 获取 `version`
+#### Get `version`
 
 ```rust
 let version: &RequestVersion = ctx.get_request().get_version();
 ```
 
-#### 获取 `querys`
+#### Get `querys`
 
 ```rust
 let querys: &RequestQuerys = ctx.get_request().get_querys();
 ```
 
-#### 获取特定查询参数
+#### Get a Specific Query Parameter
 
 ```rust
-// 尝试获取查询参数
+// Try to get the query parameter
 let query_value: Option<RequestQuerysValue> = ctx.get_request().try_get_query("key");
-// 获取查询参数（获取不到则panic）
+// Get the query parameter (panics if unavailable)
 let query_value: RequestQuerysValue = ctx.get_request().get_query("key");
 ```
 
-#### 获取 `header`
+#### Get `header`
 
 > [!tip]
 >
-> `hyperlane` 框架请求头的 `key` 是经过全小写处理，建议使用框架定义的常量。
+> `hyperlane` normalizes request-header `key` values to lowercase; framework-defined constants are recommended. Names up to 64 bytes are lowercased into a stack buffer. For longer names, the current parser detects uppercase only after byte 64, so mixed-case uppercase within the first 64 bytes can be inserted unchanged; the client response parser has the same edge case. Use lowercase constants and do not assume every long mixed-case name is normalized.
 
 ```rust
-// 尝试获取请求头
+// Try to get the request header
 let header: Option<RequestHeadersValue> = ctx.get_request().try_get_header(CONTENT_TYPE);
-// 获取请求头（获取不到则panic）
+// Get the request header (panics if unavailable)
 let header: RequestHeadersValue = ctx.get_request().get_header(CONTENT_TYPE);
 ```
 
-#### 获取 `headers`
+#### Get `headers`
 
 ```rust
 let headers: &RequestHeaders = ctx.get_request().get_headers();
 ```
 
-#### 获取请求头的第一个值
+#### Get the First Request-Header Value
 
 ```rust
-// 尝试获取请求头的第一个值
+// Try to get the first request-header value
 let header_value: Option<RequestHeadersValueItem> = ctx.get_request().try_get_header_front(CONTENT_TYPE);
-// 获取请求头的第一个值（获取不到则panic）
+// Get the first request-header value (panics if unavailable)
 let header_value: RequestHeadersValueItem = ctx.get_request().get_header_front(CONTENT_TYPE);
 ```
 
-#### 获取请求头的最后一个值
+#### Get the Last Request-Header Value
 
 ```rust
-// 尝试获取请求头的最后一个值
+// Try to get the last request-header value
 let header_value: Option<RequestHeadersValueItem> = ctx.get_request().try_get_header_back(ACCEPT);
-// 获取请求头的最后一个值（获取不到则panic）
+// Get the last request-header value (panics if unavailable)
 let header_value: RequestHeadersValueItem = ctx.get_request().get_header_back(ACCEPT);
 ```
 
-#### 获取请求头值的数量
+#### Get the Number of Request-Header Values
 
 ```rust
-// 尝试获取请求头值的数量
+// Try to get the number of request-header values
 let header_count: Option<usize> = ctx.get_request().try_get_header_size(ACCEPT_ENCODING);
-// 获取请求头值的数量（获取不到则panic）
+// Get the number of request-header values (panics if unavailable)
 let header_count: usize = ctx.get_request().get_header_size(ACCEPT_ENCODING);
 ```
 
-#### 获取所有请求头值的总数量
+#### Get the Total Number of Request-Header Values
 
 ```rust
 let total_values: usize = ctx.get_request().get_headers_values_size();
 ```
 
-#### 获取请求头的数量
+#### Get the Number of Request Headers
 
 ```rust
 let headers_count: usize = ctx.get_request().get_headers_size();
 ```
 
-#### 检查是否存在特定请求头
+#### Check Whether a Specific Request Header Exists
 
 ```rust
 let has_header: bool = ctx.get_request().has_header(CONTENT_TYPE);
 ```
 
-#### 检查请求头是否包含特定值
+#### Check Whether a Request Header Contains a Specific Value
 
 ```rust
 let has_value: bool = ctx.get_request().has_header_value(CONTENT_TYPE, APPLICATION_JSON);
 ```
 
-#### 获取请求体
+#### Get the Request Body
 
 ```rust
 let body: &RequestBody = ctx.get_request().get_body();
 ```
 
-#### 获取 `string` 格式的请求体
+#### Get the Request Body as a `string`
 
 ```rust
 let body: String = ctx.get_request().get_body_string();
 ```
 
-#### 获取 `json` 格式的请求体
+#### Get the Request Body as `json`
 
 ```rust
-// 反序列化请求体
+// Deserialize the request body
 let body: Result<T, serde_json::Error> = ctx.get_request().try_get_body_json::<T>();
-// 反序列化请求体（反序列化失败则panic）
+// Deserialize the request body (panics on deserialization failure)
 let body: T = ctx.get_request().get_body_json::<T>();
 ```
 
-#### 获取请求升级类型
+#### Get the Request Upgrade Type
 
 ```rust
 let upgrade_type: UpgradeType = ctx.get_request().get_upgrade_type();
 ```
 
-#### 检查是否为 WebSocket 升级
+#### Check for a WebSocket Upgrade
 
 ```rust
 let is_ws: bool = ctx.get_request().is_ws_upgrade_type();
 ```
 
-## 属性宏写法
+## Attribute Macro Forms
 
 > [!tip]
 >
-> `hyperlane` 框架提供了属性宏来简化请求信息的获取，可以在 `handle` 方法上使用属性宏自动提取请求信息。
+> `hyperlane` provides attribute macros that simplify request-information extraction and can automatically extract request data on a `handle` method.
 
-### 获取请求体
+### Get the Request Body
 
 ```rust
 use hyperlane::*;
@@ -183,7 +183,7 @@ impl ServerHook for RequestBodyRoute {
 }
 ```
 
-### 获取请求体 JSON
+### Get the Request Body as JSON
 
 ```rust
 #[request_body_json(body: TestData)]
@@ -193,7 +193,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 安全获取请求体 JSON（返回 Result）
+### Get the Request Body as JSON Safely (Returns Result)
 
 ```rust
 #[request_body_json_result(body: TestData)]
@@ -203,7 +203,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 获取请求头
+### Get Request Headers
 
 ```rust
 #[request_header(HOST => host_value)]
@@ -213,7 +213,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 安全获取请求头（返回 Option）
+### Get Request Headers Safely (Returns Option)
 
 ```rust
 #[try_get_request_header(HOST => host_value)]
@@ -223,7 +223,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 获取所有请求头
+### Get All Request Headers
 
 ```rust
 #[request_headers(headers)]
@@ -233,7 +233,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 获取查询参数
+### Get Query Parameters
 
 ```rust
 #[request_query("key" => query_value)]
@@ -243,7 +243,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 安全获取查询参数（返回 Option）
+### Get Query Parameters Safely (Returns Option)
 
 ```rust
 #[try_get_request_query("key" => query_value)]
@@ -253,7 +253,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 获取所有查询参数
+### Get All Query Parameters
 
 ```rust
 #[request_querys(querys)]
@@ -263,7 +263,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 获取请求路径
+### Get the Request Path
 
 ```rust
 #[request_path(path)]
@@ -273,7 +273,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 获取请求版本
+### Get the Request Version
 
 ```rust
 #[request_version(version)]
@@ -283,11 +283,11 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### 使用 try_get_http_request 属性宏
+### Using the try_get_http_request Attribute Macro
 
 > [!tip]
 >
-> 可以使用 `#[try_get_http_request]` 属性宏持续读取 HTTP 请求，直到读取失败或连接关闭。无变量形式原地填充当前请求；带变量形式为每次请求绑定一个变量。宏自带最终的 `Status::Continue`。
+> The `#[try_get_http_request]` attribute macro keeps reading HTTP requests until a read fails or the connection closes. The no-variable form fills the current request in place; the variable form binds a variable for each request. The macro includes the final `Status::Continue`.
 
 ```rust
 use hyperlane::*;
@@ -307,14 +307,14 @@ impl ServerHook for TryGetHttpRequestRoute {
 }
 ```
 
-## 请求方法过滤
+## Request Method Filtering
 
 > [!tip]
 >
-> `hyperlane` 框架提供了请求方法过滤的属性宏，只有匹配的请求方法才会执行 `handle` 方法。
-> 不匹配时直接返回 `Status::Continue`，跳过当前路由。
+> `hyperlane` provides request-method filter attribute macros; `handle` executes only for matching request methods.
+> A mismatch returns `Status::Continue` immediately and skips the current route.
 
-### 单个方法过滤
+### Single-Method Filtering
 
 ```rust
 #[is_get_method]
@@ -324,13 +324,13 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-支持的方法过滤宏：`#[is_get_method]`、`#[is_post_method]`、`#[is_put_method]`、`#[is_delete_method]`、`#[is_patch_method]`、`#[is_head_method]`、`#[is_options_method]`、`#[is_connect_method]`、`#[is_trace_method]`、`#[is_unknown_method]`
+Supported method-filter macros: `#[is_get_method]`, `#[is_post_method]`, `#[is_put_method]`, `#[is_delete_method]`, `#[is_patch_method]`, `#[is_head_method]`, `#[is_options_method]`, `#[is_connect_method]`, `#[is_trace_method]`, `#[is_unknown_method]`
 
-### 多方法过滤
+### Multi-Method Filtering
 
 > [!tip]
 >
-> 可以使用 `#[methods]` 同时匹配多个请求方法，方法名使用小写标识符。
+> Use `#[methods]` to match multiple request methods at once, with method names written as lowercase identifiers.
 
 ```rust
 #[methods(get, post)]
@@ -340,11 +340,11 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-## 请求版本过滤
+## Request Version Filtering
 
 > [!tip]
 >
-> `hyperlane` 框架提供了 HTTP 版本过滤的属性宏，只有匹配的版本才会执行 `handle` 方法。
+> `hyperlane` provides HTTP-version filter attribute macros; `handle` executes only for matching versions.
 
 ```rust
 #[is_http1_1_version]
@@ -354,13 +354,13 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-支持的版本过滤宏：`#[is_http0_9_version]`、`#[is_http1_0_version]`、`#[is_http1_1_version]`、`#[is_http2_version]`、`#[is_http3_version]`、`#[is_http1_1_or_higher_version]`、`#[is_unknown_version]`
+Supported version-filter macros: `#[is_http0_9_version]`, `#[is_http1_0_version]`, `#[is_http1_1_version]`, `#[is_http2_version]`, `#[is_http3_version]`, `#[is_http1_1_or_higher_version]`, `#[is_unknown_version]`
 
-## 标准 HTTP 过滤
+## Standard HTTP Filtering
 
 > [!tip]
 >
-> `#[is_http_version]` 只检查 `RequestVersion::is_http()`（已知 HTTP 版本），不检查 `Upgrade` 头，也不会排除 WebSocket、h2c 或 TLS 升级。需要升级类型过滤时使用下面的 `is_*_upgrade_type` 宏。
+> `#[is_http_version]` only checks `RequestVersion::is_http()` (known HTTP versions); it does not inspect the `Upgrade` header or exclude WebSocket, h2c, or TLS upgrades. Use the `is_*_upgrade_type` macros below when upgrade-type filtering is required.
 
 ```rust
 #[is_http_version]
@@ -370,11 +370,11 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-## 协议升级类型过滤
+## Protocol Upgrade Type Filtering
 
 > [!tip]
 >
-> `hyperlane` 框架提供了协议升级类型过滤的属性宏。
+> `hyperlane` provides protocol-upgrade type filter attribute macros.
 
 ```rust
 #[is_ws_upgrade_type]
@@ -384,15 +384,15 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-支持的升级类型过滤宏：`#[is_ws_upgrade_type]`、`#[is_h2c_upgrade_type]`、`#[is_tls_upgrade_type]`、`#[is_unknown_upgrade_type]`
+Supported upgrade-type filter macros: `#[is_ws_upgrade_type]`, `#[is_h2c_upgrade_type]`, `#[is_tls_upgrade_type]`, `#[is_unknown_upgrade_type]`
 
-## 转字符串
+## Converting to a String
 
-#### 通过 `to_string`
+#### Via `to_string`
 
 > [!tip]
 >
-> 将获得完整的原始结构体字符串结构。
+> Returns the complete raw struct string representation.
 
 ```rust
 ctx.get_request().to_string();

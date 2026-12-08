@@ -1,6 +1,7 @@
-# euv-ui 0.59.1 rich content and public component index
+# euv-ui 0.62.0 rich content and public component index
 
-> Baseline: euv **0.59.1** / `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
+> Baseline: euv **0.62.0** / `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
+> Examples are illustrative and were not compiled; no builds or tests were run during this documentation sync.
 > Component, type, and helper names below are publicly re-exported by `euv_ui`; module rows are source lookup paths. Verify signatures in the cited module before changing call sites.
 > See [public-api.md](public-api.md) for non-component exports and [verification.md](verification.md) for runtime gates.
 
@@ -16,9 +17,9 @@
 
 Evidence: `ui/src/lib.rs`, `ui/src/theme/token/struct.rs`, `core/src/style/layout_prop/enum.rs`, `ui/src/theme/token/const.rs`, `docs/src/viewer/impl.rs`, `docs/src/viewer/const.rs`, `docs/src/viewer/fn.rs`, `docs/src/generator/const.rs`.
 
-## 2. Twenty-seven component modules
+## 2. Twenty-eight component modules
 
-`ui/src/component/mod.rs` declares 27 modules and publicly re-exports their items. The module name is a lookup path, not necessarily a namespace visible to consumers; slash suffixes abbreviate shared prefixes (for example `EuvKanbanBoard`/`Column`/`Card`).
+`ui/src/component/mod.rs` declares 28 modules and publicly re-exports their items. The module name is a lookup path, not necessarily a namespace visible to consumers; slash suffixes abbreviate shared prefixes (for example `EuvKanbanBoard`/`Column`/`Card`).
 
 | Module | Public entry points / models |
 |---|---|
@@ -28,7 +29,7 @@ Evidence: `ui/src/lib.rs`, `ui/src/theme/token/struct.rs`, `core/src/style/layou
 | `chart` | `EuvEChart`, `EuvChartOption`, `EuvChartSeries`, `EuvChartSeriesData`, `EuvChartState`, `EuvChartRenderResult`, hit/legend/slider results, coordinate/series models and enums; rendering and formatting helpers |
 | `data_display` | `EuvTag`, `EuvAvatar`, `EuvIcon`, `EuvIconName`, `EuvKbd`, `EuvTypography`, `EuvTypographyVariant`, `EuvEmpty`, `EuvSkeleton`, `EuvSpinner`, `EuvTimelineItem`, `EuvTimeline`, `EuvList`, `EuvTreeNode`, `EuvTree` |
 | `data_kit` | `EuvDataGrid`, `EuvDataGridColumn`, `EuvDataGridSort`, `EuvDataGridSortDir`, `EuvKanbanBoard`/`Column`/`Card`, `EuvDescriptions`, `EuvDescriptionItem`, `EuvResult`, `EuvEmptyState`, `EuvTour`, `EuvNotificationCenter`, `EuvPropertyInspector`, `EuvPropertyGroup`, `EuvPropertyField` |
-| `display` | `EuvBadge`, `EuvAlert`, `EuvProgress`, `EuvTone`, `EuvVirtualList`, `EuvVirtualListHandle`, `EuvTable` |
+| `display` | `EuvBadge`, `EuvAlert`, `EuvProgress`, `EuvTone`, `EuvVirtualList`, `EuvVirtualListHandle`, `FenwickHeightTree`, `EuvTable` |
 | `doc_kit` | `EuvDocTocItem`, `EuvDocToc`, `EuvDocPagerLink`, `EuvDocPager`, `EuvDocSectionGroup`, `EuvDocSectionNav`, `EuvDocMetaBar` |
 | `form` | `EuvInput`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented` |
 | `form_extra` | `EuvLabel`, `EuvForm`, `EuvTextarea`, `EuvNumberInput`, `EuvRadioGroup`, `EuvSlider`, `EuvSelect`, `EuvRating`, `EuvColorPicker`, `EuvTimePicker`, `EuvTagInput` |
@@ -49,14 +50,15 @@ Evidence: `ui/src/lib.rs`, `ui/src/theme/token/struct.rs`, `core/src/style/layou
 | `streaming_md` | `EuvStreamingMarkdown`, `StreamingMarkdownParser`, `StreamingMdBlock`/`Inline`/`ParseDelta`, `CitationSource`, `HealedMarkdownTail`, math parser/layout/paint helpers, `EuvMathCanvas` |
 | `surface` | `EuvPageContainer`, `EuvPanel`, `EuvSpace`, `EuvGrid`, `EuvScrollArea`, `EuvSplitter`, `EuvNavbar`, `EuvFooter`, `EuvButtonGroup`, `EuvToggle` |
 | `viewport3d` | `EuvViewport3D`, camera/node/material/scene/live-link models, painter/key/node/material/live-link callbacks, projection/grid/readout helpers |
+| `vscode_explorer` | `EuvVscodeExplorerRow`, `VscodeIconTheme`, `VscodeExplorerPalette`, `VscodeGitStatus`, `mount_vscode_explorer_rows`, `rasterize_vscode_svg_icon` (returns `None` on `wasm32`) |
 
 Evidence: `ui/src/component/mod.rs` and each module's `mod.rs` / `pub use`.
 
 ## 3. Markdown, code, and Mermaid
 
-`EuvMarkdown` takes raw `source: String`, `tokens: ThemeTokens`, and optional `style`, `text_select`, `asset_base`, `code_block_size_mode`, `on_link`, `on_copy`, and `on_toggle_task`. It natively composes headings, rich inline text, GFM tables/lists/tasks, definition lists, footnotes, images, details, math, fenced code, Mermaid, and ECharts blocks.
+`EuvMarkdown` takes raw `source: String`, `tokens: ThemeTokens`, and optional `style`, `text_select`, `asset_base`, `code_block_size_mode`, `code_blocks_collapsed_by_default`, `on_link`, `on_copy`, and `on_toggle_task`. It natively composes headings, rich inline text, GFM tables/lists/tasks, definition lists, footnotes, images, details, math, fenced code, Mermaid, and ECharts blocks.
 
-`EuvCodeBlock` source lives in `ui/src/component/markdown/`, not the display or overlay module. Its sizing variants are `AutoExpand`, `AutoExpandHeight`, `AutoExpandWidth`, and `Fixed`. `CodeThemePalette::{from_name, resolve, token_style}` provides Eva Light/Dark Bold syntax colors; `parse_code_fence_info` returns `(language, filename, highlighted_lines)`.
+`EuvCodeBlock` source lives in `ui/src/component/markdown/`, not the display or overlay module. Its sizing variants are `AutoExpand`, `AutoExpandHeight`, `AutoExpandWidth`, and `Fixed`. `collapsed_by_default` mounts only the header until the user expands the block (default `false`). `CodeThemePalette::{from_name, resolve, token_style}` provides Eva Light/Dark Bold syntax colors; `parse_code_fence_info` returns `(language, filename, highlighted_lines)`. `EuvMarkdownQuote`, `EuvMarkdownList`, and `EuvMarkdownDetails` also expose `code_blocks_collapsed_by_default` for nested fenced blocks.
 
 `EuvMermaid { source, tokens, style, on_copy }` parses and draws native vector diagrams. `MermaidDiagram` has exactly 11 variants: `Flowchart`, `Sequence`, `State`, `Class`, `Er`, `Pie`, `Gantt`, `Timeline`, `Mindmap`, `XyChart`, and `GitGraph`. Public helpers are `parse_mermaid_diagram`, `measure_mermaid_diagram`, and `draw_mermaid_diagram`.
 
@@ -81,18 +83,18 @@ let page: NodeId = view! {
 };
 ```
 
-The Markdown/Mermaid example above was compiled against the pinned source during this sync. Runtime Markdown/Mermaid rendering still requires a scene or device test.
+The Markdown/Mermaid example above is illustrative and was not compiled during this sync. Runtime Markdown/Mermaid rendering still requires a scene or device test.
 
 Evidence: `ui/src/component/markdown/struct.rs`, `ui/src/component/markdown/enum.rs`, `ui/src/component/markdown/fn.rs`, `ui/src/component/mermaid/model/struct.rs`, `ui/src/component/mermaid/model/enum.rs`, `ui/src/component/mermaid/parser/fn.rs`, `ui/src/component/mermaid/widget/fn.rs`.
 
 ### Streaming Markdown and AI/dev surfaces
 
-- `EuvStreamingMarkdown` binds `content: Signal<String>`, `is_streaming: Signal<bool>`, and `tokens`; optional fields cover citations, max height, thinking elapsed time, link/citation/copy callbacks. It keeps committed blocks stable while healing and patching only the active tail.
+- `EuvStreamingMarkdown` binds `content: Signal<String>`, `is_streaming: Signal<bool>`, and `tokens`; optional fields cover citations, max height, thinking elapsed time, `code_blocks_collapsed_by_default`, and link/citation/copy callbacks. It keeps committed blocks stable while healing and patching only the active tail.
 - `StreamingMarkdownParser::push_chunk(...)` returns `StreamingParseDelta`; `heal_streaming_markdown(tail)` returns `HealedMarkdownTail`. Public math helpers include `parse_latex_math`, `measure_math_node`, `layout_math_boxes`, and `paint_math_node`.
-- `EuvChatThread` binds `messages: Signal<Vec<ChatMessageData>>`; `EuvChatComposer` binds draft/streaming signals and Send/Stop/Attach callbacks. `EuvChatMessage` embeds `EuvStreamingMarkdown` for assistant output.
+- `EuvChatThread` binds `messages: Signal<Vec<ChatMessageData>>` and `tokens`; optional fields include `max_height`, `auto_height`, `code_blocks_collapsed_by_default`, empty-state text, `style`, and callbacks. `auto_height(true)` removes the internal vertical scroll container. `ChatMessageData` and `EuvChatMessage` expose `token_usage: String`; `EuvChatMessage` also exposes `code_blocks_collapsed_by_default`. `EuvChatComposer` binds draft/streaming signals, optional `status_text: Option<Signal<String>>` telemetry, and Send/Stop/Attach callbacks. `EuvChatMessage` embeds `EuvStreamingMarkdown` for assistant output.
 - `EuvDiffViewer`, `EuvJsonTree`, `EuvLogViewer`, and `EuvRichTextToolbar` cover word/line diffs, JSON inspection, virtualized logs, and Markdown formatting actions.
 
-Evidence: `ui/src/component/streaming_md/widget/struct.rs`, `ui/src/component/streaming_md/parser/struct.rs`, `ui/src/component/streaming_md/healer/fn.rs`, `ui/src/component/streaming_md/math_layout/fn.rs`, `ui/src/component/ai_dev/*/struct.rs`.
+Evidence: `ui/src/component/streaming_md/widget/struct.rs`, `ui/src/component/streaming_md/widget/impl.rs`, `ui/src/component/streaming_md/parser/struct.rs`, `ui/src/component/streaming_md/healer/fn.rs`, `ui/src/component/streaming_md/math_layout/fn.rs`, `ui/src/component/ai_dev/chat/struct.rs`, `ui/src/component/ai_dev/chat/impl.rs`.
 
 ## 4. Charts
 
@@ -120,7 +122,7 @@ let chart: NodeId = view! {
 };
 ```
 
-The chart example above was compiled against the pinned source during this sync. Interactive ECharts behavior is covered by `ui/tests/chart` and `ui/tests/chart_layout`; do not infer hit-testing or viewport behavior from compilation alone.
+The chart example above is illustrative and was not compiled during this sync. Interactive ECharts behavior is covered by `ui/tests/chart` and `ui/tests/chart_layout`; do not infer hit-testing or viewport behavior from source inspection alone.
 
 Evidence: `ui/src/component/chart/widget/struct.rs`, `ui/src/component/chart/model/struct.rs`, `ui/src/component/chart/model/enum.rs`, `ui/src/component/chart/engine/fn.rs`, `ui/src/component/chart/scale/fn.rs`, `ui/src/component/shadcn_complete/enum.rs`.
 
@@ -173,4 +175,4 @@ Evidence: `ui/src/component/viewport3d/struct.rs`, `ui/src/component/viewport3d/
 
 ## 7. Validation status
 
-Public exports, prop names, enum variants, and helper signatures were checked against the pinned `0.59.1` source. Relevant suites include `ui/tests/{chart,chart_layout,theme,components,fullscreen_btn,forms_kit,layout_data_kit,markdown_fixes,mermaid_layout,scene_studio,streaming_md,viewport3d,webview_sheet}`. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior is proven by source inspection; run the cited tests and protocol suites for runtime evidence. Native Markdown/Mermaid/catalog copy feedback now auto-resets after 1800 ms, and `/directory` is a real native docs route.
+Public exports, prop names, enum variants, and helper signatures were checked against the pinned `0.62.0` source. Relevant suites include `ui/tests/{chart,chart_layout,theme,components,fullscreen_btn,forms_kit,layout_data_kit,markdown_fixes,mermaid_layout,scene_studio,streaming_md,viewport3d,webview_sheet}`. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior is proven by source inspection; run the cited tests and protocol suites for runtime evidence. Native Markdown/Mermaid/catalog copy feedback now auto-resets after 1800 ms, and `/directory` is a real native docs route.

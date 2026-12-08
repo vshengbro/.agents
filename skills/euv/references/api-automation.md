@@ -1,10 +1,10 @@
 # `euv-automation` public API
 
-Source: `automation/src/` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1` /
-`0.59.1`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
-checked in source; the headless verify runner and both Python validators were
-executed at this SHA. Live device and cross-platform behavior require the
-intended target/device.
+Source: `automation/src/` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` /
+`0.62.0`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
+checked in source. The headless verify runner and Python validators were not
+rerun for this reconciliation. Live device and cross-platform behavior require
+the intended target/device.
 
 The crate root glob-re-exports `anomaly`, `dev_gate`, `driver`, `e2e`,
 `fixture`, `schema`, `selector`, `verify_protocol`, and `serde_json::Value`.

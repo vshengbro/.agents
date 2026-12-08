@@ -1,6 +1,6 @@
 # hyperlane-plugin-negotiate
 
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 Source: `plugin/negotiate/src/` at the baseline above. The crate provides response coding negotiation and conditional `304` handling.
 
@@ -120,8 +120,7 @@ better than a digest of the bytes it happens to produce". Otherwise it
 computes `EntityTag::strong(body)`.
 
 `EntityTag::strong(&[u8])` is the quoted hexadecimal digest of the data:
-`XxHash3_64` over the body, `format!("{:016x}")` rendered into an 18-byte ASCII
-buffer without `format!`, wrapped in `"`. The same
+`XxHash3_64` over the body, `format!("{:016x}")` rendered into an inline ASCII buffer without `format!`, wrapped in `"`. `EntityTag` stores `[u8; 20]` plus an active `len` (`18` strong, `20` weak) and derives `Clone + Copy + Eq + PartialEq`, with a manual `Debug` implementation. The same
 body therefore always produces the same tag, across processes and across
 restarts. `EntityTag::as_str()` renders it as the `ETag` field carries it.
 The field name is `ETAG` and the tag the middleware computes is always

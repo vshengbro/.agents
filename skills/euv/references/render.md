@@ -1,12 +1,11 @@
 # Rendering: modes, backends and parity
 
-Source baseline: `euv` `0.59.1` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
+Source baseline: `euv` `0.62.0` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
 
 Public items from `core/src/render/` are root-re-exported by `euv-core` and then
-by the `euv` facade. Names/signatures were checked against source. Rust snippets
-were compile-checked in a scratch crate against this source but were not
-executed. Runtime behavior, GPU execution, and cross-device parity require
-target/device verification.
+by the `euv` facade. Names/signatures were checked against source. Examples are
+illustrative and were not compiled as standalone crates. Runtime behavior, GPU
+execution, and cross-device parity require target/device verification.
 
 ## `Renderer` and `RenderMode`
 
@@ -29,18 +28,20 @@ Switch at runtime with `App::set_render_mode(mode)` or by queueing
 
 ## `RenderConfig`
 
-Constructors: `default`, `software`, `software_reference`, `hardware`,
-`hardware_direct`, `hybrid`, `adaptive`, and `adaptive_auto_switch`.
+Constructors: `default`, `software`, `hardware`, `hardware_direct`, `hybrid`,
+`adaptive`, and `adaptive_auto_switch`.
 
-Builders/accessors: `with_direct_gpu_present`, `with_max_fps`, `max_fps_limit`,
-`with_max_frames_in_flight`, `with_adaptive_switch_mode`,
-`resolve_direct_gpu_present`, and `preferred_backend_value`.
+Builders/accessors: `with_present_mode`, `with_max_fps`, `max_fps_limit`,
+`with_max_frames_in_flight`, and `preferred_backend_value`.
 
 Configuration includes `hdr`, direct-GPU presentation, bounded in-flight frames,
-adaptive switch policy, and present/AA/color-space policies. Fields are private;
-use the generated `get_*`/`set_*` methods and the builders below:
+adaptive switch policy, and present/AA/color-space policies. Fields are
+crate-private; use generated accessors such as `get_present_mode()` /
+`set_present_mode(...)`, `get_direct_gpu_present()` /
+`set_direct_gpu_present(...)`, and `get_adaptive_switch_mode()` /
+`set_adaptive_switch_mode(...)`:
 
-- `PresentMode::{VSync, Immediate, Mailbox}`; default `VSync`.
+- `PresentMode::{VSync, Immediate, Mailbox}`; default `Immediate`.
 - `AntialiasingMode::{None, AnalyticalSdf, Msaa4x, Ssaa2x}`; default
   `AnalyticalSdf`.
 - `ColorSpace::{Srgb, DisplayP3, Linear}`; default `Srgb`.
@@ -50,6 +51,7 @@ use the generated `get_*`/`set_*` methods and the builders below:
 
 `adaptive()` starts in `AdaptiveSwitchMode::RecommendOnly` shadow mode;
 `adaptive_auto_switch()` enables frame-boundary auto-switching.
+`RenderBackendCandidate::is_direct_gpu()` returns `true` only for `GpuDirect`.
 
 ## `GraphicsBackend`
 
@@ -67,7 +69,7 @@ does not imply that the current target/device implements that backend.
   `GameEngineHost` updates.
 - `run_frames(max_frames: Option<u64>) -> Result<FrameStats, PlatformError>` —
   bounded frames or until `get_running()` is false.
-- `set_fps_limit(Option<u32>)` clamps to `1..=1000`; `fps_limit()` reads it back.
+- `set_fps_limit(Option<u32>)` stores positive caps without an upper bound; `None` and `Some(0)` both normalize to uncapped (`None`), and `fps_limit()` reads it back. `target_hz()` clamps an explicit cap to the display refresh rate only in `PresentMode::VSync`; `Immediate`/`Mailbox` retain the explicit cap. An uncapped `None` reports the native display cadence.
 - Clean scenes can skip rendering based on the last rendered revision; inspect
   `FrameStats::get_submit_outcome()` and `present_outcome()` rather than assuming
   a frame was presented.

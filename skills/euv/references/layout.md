@@ -1,8 +1,8 @@
 # Layout and style
 
-Source baseline: `core/src/layout/` and `core/src/style/` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
+Source baseline: `core/src/layout/` and `core/src/style/` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
 
-Verification: names/signatures checked against this source tree. The 21 `tests::layout::*` and 8 `tests::parallel_layout::*` unit tests passed on the source baseline, including `Length::FitContent`, responsive/flex/grid behavior, damage tracking, timeout scheduling, serial/parallel parity, SoA coherence, and SIMD/reference parity. Code examples are illustrative and were not compiled as standalone crates.
+Verification: names/signatures checked against this source tree. Tests and standalone examples were not run for this reference.
 
 Layout is a **deterministic Flexbox/Grid/Block/Positioned engine** implemented in Rust. There is no CSS cascade, selector matching, or CSS style sheet. Every style value is a typed Rust value; `Style` is a `Copy` builder struct with no heap allocation.
 
@@ -10,9 +10,12 @@ Layout is a **deterministic Flexbox/Grid/Block/Positioned engine** implemented i
 
 `Style::default()` plus chained builder setters take `self` by value and return `Self`. Current chainable methods are:
 
-`direction`, `display`, `position`, `row`, `column`, `grid(columns)`, `wrap`, `justify`, `align`, `flex_grow`, `flex_shrink`, `width`, `height`, `min_width`, `min_height`, `max_width`, `max_height`, `aspect_ratio`, `gap`, `padding`, `margin`, `overflow`, `z_index`, `inset`, `background`, `gradient`, `border`, `radius`, `shadow`, `focus_ring`, `opacity`, `cursor`, `pointer_events`, `color`, `font_size`, `font_weight`, `font_family`, `italic`, `text_align`, `text_overflow`, `text_select`, `selectable`, `selection_color`, `stop_scroll_propagation`, `stop_event_propagation`, `merge_overrides`, and `with_overrides`.
+`direction`, `display`, `position`, `row`, `column`, `grid(columns)`, `wrap`, `justify`, `align`, `flex_grow`, `flex_shrink`, `width`, `height`, `min_width`, `min_height`, `max_width`, `max_height`, `aspect_ratio`, `gap`, `padding`, `margin`, `overflow`, `z_index`, `inset`, `background`, `gradient`, `border`, `radius`, `shadow`, `focus_ring`, `opacity`, `cursor`, `pointer_events`, `color`, `font_size`, `font_weight`, `font_family`, `italic`, `text_align`, `text_overflow`, `text_select`, `selectable`, `selection_color`, `stop_scroll_propagation`, `stop_event_propagation`, and `with_overrides`.
 
-`Style::apply<StyleApply>(prop)` applies one typed rule. The in-place family takes `&mut self` and returns `&mut Self`: `mutate_layout`, `mutate_paint`, `mutate_text`, `set_direction_in_place`, `set_row_in_place`, `set_column_in_place`, `set_grid_in_place`, `set_gap_in_place`, `set_background_in_place`, `set_border_in_place`, `set_radius_in_place`, `set_opacity_in_place`, `set_color_in_place`, and `set_font_size_in_place`. `layout_ref`, `paint_ref`, and `text_ref` borrow the embedded parts without copying.
+`Style::apply` applies one typed `StyleApply` rule and returns an updated `Style`.
+`StyleApply::apply_in_place(self, style: &mut Style)` mutates an accumulator
+directly. `layout_ref`, `paint_ref`, and `text_ref` borrow the embedded parts
+without copying.
 
 Lower-level `LayoutStyle`, `PaintStyle`, and `TextStyle` expose additional generated getters/setters, including `flex_basis`, `align_self`, separate row/column gaps, line height, letter spacing, underline, and strikethrough. Use these when no direct `Style` chain method exists.
 
@@ -27,8 +30,7 @@ let card: Style = Style::default()
 
 ### Overrides
 
-- `merge_overrides(&self, overrides: &Style) -> Style` replaces only fields that differ from `Style::default()`. It cannot explicitly reset a field to its default value through an override.
-- `with_overrides(self, Option<Style>) -> Style` merges `Some` overrides or returns `self` unchanged for `None`.
+- `with_overrides(self, Option<Style>) -> Style` returns `self` for `None`; for `Some`, it replaces only fields that differ from `Style::default()`. An override cannot explicitly reset a field to its default value.
 
 ### `ResponsiveStyle`
 
@@ -80,7 +82,7 @@ See [Macros](api-macros.md) for the one-rule-per-line/no-semicolon grammar.
 
 ### `Length::FitContent`
 
-`FitContent` requests intrinsic content-hugging sizing instead of cross-axis stretching. The source test `length_fit_content_hugs_in_column_and_centers_vertically_in_row` verifies that a `FitContent` pill inside a stretched column hugs its content and that the same pill is vertically centered inside an `AlignItems::Center` row. GPU length encoding treats `FitContent` like `Auto` because it requires intrinsic CPU measurement.
+`FitContent` requests intrinsic content-hugging sizing instead of cross-axis stretching. The source test `length_fit_content_hugs_in_column_and_centers_vertically_in_row` covers a `FitContent` pill inside a stretched column and the same pill vertically centered inside an `AlignItems::Center` row. GPU length encoding treats `FitContent` like `Auto` because it requires intrinsic CPU measurement.
 
 ## Layout engine
 
@@ -115,7 +117,7 @@ Public root-exported layout API also includes:
 - `soa_kind_from_node_kind`, `encode_gpu_length`, `pack_gpu_layout_node_input`, and `pack_gpu_visual_style_input`;
 - SIMD helpers `simd_measure_ascii_advance`, `simd_translate_rect`, `simd_translate_subtree_4x`, `simd_translate_rects_contiguous_4x`, and `simd_cull_pack_primitives_4x`.
 
-The parallel-layout test suite verifies serial/parallel geometry parity across grid, flex, scroll, and overlay scenes, SoA coherence across route swaps/resizes, dirty-span coalescing, worker-pool work stealing, and SIMD/reference parity.
+Source tests cover serial/parallel geometry parity across grid, flex, scroll, and overlay scenes, SoA coherence across route swaps/resizes, dirty-span coalescing, worker-pool work stealing, and SIMD/reference parity.
 
 ## Behavioral constraints
 

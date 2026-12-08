@@ -1,6 +1,7 @@
-# euv-ui 0.59.1 public API index
+# euv-ui 0.62.0 public API index
 
-> Baseline: `euv` `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
+> Baseline: `euv` `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
+> Examples are illustrative and were not compiled; no builds or tests were run during this documentation sync.
 > Root export evidence: `ui/src/lib.rs`, `ui/src/component/mod.rs`, and each module's `mod.rs` / `pub use`. Generated getter/setter/builder methods come from `Getter`, `Data`, `New`, and `Props` derives and are additional to the top-level names below.
 
 ## 1. Crate and import boundary
@@ -13,7 +14,7 @@ use euv_ui::*;    // components, themes, hooks, router, chrome policy, overlays,
 - Root `euv` (`src/lib.rs`) exports `euv_core::*` and `euv_macros::*`; on wasm32 it also exports `console_error_panic_hook`, `js_sys`, `wasm_bindgen`, `wasm_bindgen_futures`, and `web_sys`. It never exports `euv-ui`.
 - Root `euv-ui` glob-re-exports items from its private source modules `brand`, `chrome_policy`, `component`, `hook`, `overlay_stack`, `router`, and `theme`, plus `euv::TextSelectMode`. Those source module names are not public namespace paths; consume the re-exported items from the `euv_ui` root.
 - Core types such as `ThemeMode`, `Signal`, `Style`, `NodeId`, `Context`, `SceneTree`, `SafeAreaInsets`, `Breakpoint`, and `PageRetention` are imported from `euv`, not `euv-ui`.
-- `euv-ui` has no Cargo features in 0.59.1. All 17 schemes are runtime `DesignScheme` variants.
+- `euv-ui` has no Cargo features in 0.62.0. All 17 schemes are runtime `DesignScheme` variants.
 
 Minimal theme/component shape:
 
@@ -30,9 +31,9 @@ let button: NodeId = view! {
 };
 ```
 
-## 2. Twenty-seven component modules
+## 2. Twenty-eight component modules
 
-`ui/src/component/mod.rs` declares and re-exports exactly 27 modules. Module names are source lookup paths, not public namespaces. The component tree contains 172 public `Props` structs; the router adds `EuvLink`, for 173 public `Props` derives in `ui/src/**`.
+`ui/src/component/mod.rs` declares and re-exports exactly 28 modules. Module names are source lookup paths, not public namespaces. The component tree contains 172 public `Props` structs; the router adds `EuvLink`, for 173 public `Props` derives in `ui/src/**`.
 
 | Module | Public entry points / models |
 |---|---|
@@ -42,7 +43,7 @@ let button: NodeId = view! {
 | `chart` | `EuvEChart`, `EuvChartOption`, `EuvChartSeries`, `EuvChartSeriesData`, `EuvChartState`, `EuvChartRenderResult`, Cartesian/polar/radar/single-axis/calendar/geo models, series payloads, hit/legend/slider results, rendering/formatting helpers |
 | `data_display` | `EuvTag`, `EuvAvatar`, `EuvIcon`, `EuvIconName`, `EuvKbd`, `EuvTypography`, `EuvTypographyVariant`, `EuvEmpty`, `EuvSkeleton`, `EuvSpinner`, `EuvTimelineItem`, `EuvTimeline`, `EuvList`, `EuvTreeNode`, `EuvTree` |
 | `data_kit` | `EuvDataGrid`, `EuvDataGridColumn`, `EuvDataGridSort`, `EuvDataGridSortDir`, `EuvKanbanBoard`, `EuvKanbanColumn`, `EuvKanbanCard`, `EuvKanbanPriority`, `EuvDescriptions`, `EuvDescriptionItem`, `EuvResult`, `EuvResultStatus`, `EuvEmptyState`, `EuvTour`, `EuvTourStep`, `EuvNotificationCenter`, `EuvNotificationEntry`, `EuvPropertyInspector`, `EuvPropertyGroup`, `EuvPropertyField` |
-| `display` | `EuvBadge`, `EuvAlert`, `EuvProgress`, `EuvTone`, `EuvVirtualList`, `EuvVirtualListHandle`, `EuvTable` |
+| `display` | `EuvBadge`, `EuvAlert`, `EuvProgress`, `EuvTone`, `EuvVirtualList`, `EuvVirtualListHandle`, `FenwickHeightTree`, `EuvTable` |
 | `doc_kit` | `EuvDocTocItem`, `EuvDocToc`, `EuvDocPagerLink`, `EuvDocPager`, `EuvDocSectionGroup`, `EuvDocSectionNav`, `EuvDocMetaBar` |
 | `form` | `EuvInput`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented`, public switch/checkbox size constants |
 | `form_extra` | `EuvLabel`, `EuvForm`, `EuvTextarea`, `EuvNumberInput`, `EuvRadioGroup`, `EuvSlider`, `EuvSelect`, `EuvRating`, `EuvColorPicker`, `EuvTimePicker`, `EuvTagInput` |
@@ -63,6 +64,9 @@ let button: NodeId = view! {
 | `streaming_md` | `EuvStreamingMarkdown`, `StreamingMarkdownParser`, `StreamingMdBlock`, `StreamingMdInline`, `StreamingMdListItem`, `StreamingMdBlockKind`, `StreamingParseDelta`, `CitationSource`, `StreamingFootnote`, `HealedMarkdownTail`, math parser/layout/paint types and helpers, `EuvMathCanvas` |
 | `surface` | `EuvPageContainer`, `EuvPanel`, `EuvSpace`, `EuvGrid`, `EuvScrollArea`, `EuvSplitter`, `EuvNavbar`, `EuvFooter`, `EuvButtonGroup`, `EuvToggle` |
 | `viewport3d` | `EuvViewport3D`, camera/node/material/scene/live-link/animation/frame models, painter/key/node/material/live-link callbacks, projection/grid/readout/world-render helpers |
+| `vscode_explorer` | `EuvVscodeExplorerRow`, `VscodeIconTheme`, `VscodeExplorerPalette`, `VscodeGitStatus`, `mount_vscode_explorer_rows`, `rasterize_vscode_svg_icon` (returns `None` on `wasm32`) |
+
+`EuvVirtualList::with_item_heights(Vec<f32>) -> Self` installs variable-height indexing and sets `total_items` from the supplied heights. `FenwickHeightTree` provides `uniform`, `from_heights`, `set_height`, `offset_of`, `total_height`, `lower_bound`, and `visible_range`; mount the list with `mount_with` or `mount_with_handle`.
 
 ## 3. Theme exports
 
@@ -148,7 +152,7 @@ Public constants: `CHROME_SIDE_SAFE_RAIL_MIN_WIDTH`, `CHROME_SIDE_SAFE_RAIL_ASYM
 
 ## 10. Showcase route registry
 
-`example/src/pages/mod.rs` declares 29 page modules; `example/src/pages/shell/const.rs` registers 27 routes in `SHOWCASE_ROUTES`.
+`example/src/pages/mod.rs` declares 27 page modules when `shell` is included and shared `common` is excluded (28 module declarations total); `example/src/pages/shell/const.rs` registers 26 routes in `SHOWCASE_ROUTES`.
 
 | Path | Mount function |
 |---|---|
@@ -177,11 +181,10 @@ Public constants: `CHROME_SIDE_SAFE_RAIL_MIN_WIDTH`, `CHROME_SIDE_SAFE_RAIL_ASYM
 | `/game3d` | `mount_game3d_page` |
 | `/blender` | `mount_blender_studio_page` |
 | `/water` | `mount_water_page` |
-| `/engine-sandbox` | `mount_engine_sandbox_page` |
 | `/stress` | `mount_stress_page` |
 
-`ROUTE_DYNAMIC_PANEL` and `ROUTE_PROMO_LIVE` are additional dynamic routes, not entries in the static 27-route array.
+`ROUTE_DYNAMIC_PANEL` and `ROUTE_PROMO_LIVE` are additional dynamic routes, not entries in the static 26-route array. The fullscreen parity suite covers 8 routes: `/game`, `/game3d`, `/water`, `/charts`, `/mermaid`, `/markdown`, `/data`, and `/blender`.
 
 ## 11. Validation status
 
-Names, module counts, route counts, macro entry points, and signatures above were checked against the pinned source. Representative theme, component, router, overlay, toolbar, Markdown/Mermaid, and chart snippets were compiled against that source during this sync. Run the commands in [verification.md](verification.md); compilation alone does not prove rendering, GPU, WebView, IME, or device behavior.
+Names, module counts, route counts, macro entry points, and signatures above were checked against the pinned source. Examples are illustrative and were not compiled, and no builds or tests were run during this documentation sync. Run the commands in [verification.md](verification.md); source inspection alone does not prove rendering, GPU, WebView, IME, or device behavior.

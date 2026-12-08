@@ -1,13 +1,13 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 > [!important]
 >
-> 生产环境优先评估 [hyperlane-plugin-auth](api-plugins.md#hyperlane-plugin-auth)。下面保留手写 `ServerHook` 的最小示例。
+> For production, evaluate [hyperlane-plugin-auth](api-plugins.md#hyperlane-plugin-auth) first. A minimal hand-written `ServerHook` example is retained below.
 
 
-### 身份校验中间件
+### Authentication Middleware
 
-#### 原生写法
+#### Native Form
 
 ```rs
 use hyperlane::*;
@@ -98,7 +98,7 @@ async fn main() -> Result<(), Box<ServerError>> {
 }
 ```
 
-#### 属性宏写法
+#### Attribute Macro Form
 
 ```rs
 use hyperlane::*;

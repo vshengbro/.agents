@@ -1,15 +1,15 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!tip]
 >
-> `hyperlane-macros` 提供了 `#[hyperlane]` 属性宏用于简化 Server 初始化，以及 `context!` 函数宏用于在 unsafe 上下文中转换 Context 指针引用。
+> `hyperlane-macros` provides the `#[hyperlane]` attribute macro to simplify Server initialization and the `context!` function macro to convert Context pointer references in unsafe contexts.
 
-## #[hyperlane] 属性宏
+## #[hyperlane] Attribute Macro
 
-`#[hyperlane]` 属性宏用于自动创建指定类型的实例，支持一个或多个变量类型对。当类型为 `Server` 时，自动从 inventory 注册表收集并注册所有钩子（路由、中间件等）。
+The `#[hyperlane]` attribute macro automatically creates an instance of the specified type and supports one or more variable/type pairs. For `Server`, it automatically collects and registers all hooks (routes, middleware, and so on) from the inventory registry.
 
-### 基本用法
+### Basic Usage
 
 ```rust
 use hyperlane::*;
@@ -27,7 +27,7 @@ async fn main() -> Result<(), Box<ServerError>> {
 }
 ```
 
-### 单次调用多变量
+### Multiple Variables in One Call
 
 ```rust
 #[hyperlane(server: Server, server_config: ServerConfig)]
@@ -41,7 +41,7 @@ async fn main() -> Result<(), Box<ServerError>> {
 }
 ```
 
-### 在 impl 块中使用
+### Usage in impl Blocks
 
 ```rust
 struct ServerInitializer;
@@ -62,26 +62,26 @@ impl ServerInitializer {
 
 > [!tip]
 >
-> 当类型为 `Server` 时，`#[hyperlane]` 会自动调用 `HookType::assert_unique_order` 检查钩子顺序唯一性，然后按顺序将所有已注册的钩子（`#[route]`、`#[request_middleware]` 等）注入到 server 实例中。
+> For `Server`, `#[hyperlane]` automatically calls `HookType::assert_unique_order` to check hook-order uniqueness, then injects all registered hooks (`#[route]`, `#[request_middleware]`, and so on) into the server instance in order.
 
-## context! 函数宏
+## context! Function Macro
 
-`context!` 是一个函数式宏，用于将 Context 指针转换为 Rust 引用，主要用于在 unsafe 上下文中重新获得对 `Box` 分配的 `Context` 或 `Stream` 的控制权。
+`context!` is a function-like macro that converts a Context pointer into a Rust reference, primarily to regain access to a `Box`-allocated `Context` or `Stream` in an unsafe context.
 
-### 基本用法
+### Basic Usage
 
 ```rust
 use hyperlane::*;
 use hyperlane_macros::*;
 
 async fn handle(ctx: &mut Context) {
-    // 转换为可变引用
+    // Convert to a mutable reference
     let ctx_ref: &mut Context = unsafe { context!(ctx: &mut Context) };
     let _ = ctx_ref.get_mut_response();
 }
 ```
 
-### 不可变引用
+### Immutable References
 
 ```rust
 async fn read_only(ctx: &mut Context) {
@@ -90,7 +90,7 @@ async fn read_only(ctx: &mut Context) {
 }
 ```
 
-### 省略类型标注（默认不可变）
+### Omitting Type Annotations (Immutable by Default)
 
 ```rust
 async fn default_ref(ctx: &mut Context) {
@@ -99,7 +99,7 @@ async fn default_ref(ctx: &mut Context) {
 }
 ```
 
-### 实际应用场景
+### Practical Use Cases
 
 ```rust
 #[route("/context-demo")]
@@ -120,4 +120,4 @@ impl ServerHook for ContextDemo {
 
 > [!warning]
 >
-> `context!` 宏生成 unsafe 代码，调用者必须确保指针在转换时是有效的。通常在框架内部的异步回调中使用，普通路由处理中无需使用。
+> The `context!` macro generates unsafe code; callers must ensure the pointer is valid at conversion time. It is normally used in asynchronous callbacks inside the framework and is unnecessary in ordinary route handlers.

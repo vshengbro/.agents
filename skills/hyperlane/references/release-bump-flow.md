@@ -1,6 +1,6 @@
 # Release bump flow
 
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 ## Invariant
 
@@ -11,29 +11,30 @@ cargo metadata --no-deps --format-version 1 \
   | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d["packages"]), len(d["workspace_members"])); print(sorted({p["version"] for p in d["packages"]}))'
 ```
 
-Expected at this baseline: `49 49` and `['23.5.0']`.
+Expected at this baseline: `49 49` and `['23.6.0']`.
 
 The root `hyperlane` package is a workspace member too. `hyperlane-performance` is an ordinary publishable member; there is no second workspace or second `Cargo.lock`.
 
 ## Manual bump
 
-Change only the root workspace version line; do not hand-edit member manifests or the internal path-dependency pins.
+Follow `AGENTS.md`: update `[workspace.package].version` and the internal `[workspace.dependencies]` version pins together, then run `crate sync` to verify canonical aliases/alignment. Do not hand-edit member manifests.
 
 ```bash
 cd /path/to/hyperlane
-NEW_VER="23.6.0"
-OLD_VER="23.5.0"
+NEW_VER="23.7.0"
+OLD_VER="23.6.0"
 
-# Edit only [workspace.package].version in root Cargo.toml.
+# Update [workspace.package].version and internal [workspace.dependencies] pins.
+crate sync
 git diff --stat
 git diff
-# Expected: Cargo.toml | 2 +-, exactly the workspace version line.
+# Review every changed pin; member manifests should remain untouched.
 
 git add Cargo.toml
 git commit -m "chore: bump version to $NEW_VER"
 ```
 
-The path dependencies are caret requirements. A `23.x` minor bump remains compatible until CI synchronizes the pins; a `24.0.0` bump does not. See [caret bumps](minor-bump-ci-red-by-design.md).
+The workflow's post-merge `crate sync` is an idempotent safety net, not a substitute for the aligned pre-merge diff. See [caret bumps](minor-bump-ci-red-by-design.md) for why a temporary root-only bump can fail resolution.
 
 ## What CI does on `master`
 

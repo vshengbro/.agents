@@ -1,20 +1,20 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!tip]
 >
-> `hyperlane-macros` 提供了协议升级类型过滤属性宏，用于限制路由处理函数仅匹配特定类型的协议升级请求（如 WebSocket、h2c、TLS 等）。`#[try_get_websocket_request]` 持续读取直到失败或连接关闭，宏自带最终的 `Status::Continue`；函数体语句应以分号结束。
+> `hyperlane-macros` provides protocol-upgrade type filter attribute macros that restrict route handlers to specific upgrade request types (such as WebSocket, h2c, or TLS). `#[try_get_websocket_request]` keeps reading until a failure or connection closure, and the macro includes the final `Status::Continue`; function-body statements should end with semicolons.
 
-## 可用宏列表
+## Available Macros
 
-| 宏名称                       | 匹配的升级类型                  |
+| Macro                         | Matching Upgrade Type           |
 | ---------------------------- | ------------------------------- |
-| `#[is_ws_upgrade_type]`      | WebSocket 升级请求              |
-| `#[is_h2c_upgrade_type]`     | HTTP/2 Cleartext (h2c) 升级请求 |
-| `#[is_tls_upgrade_type]`     | `Upgrade` 头以 `tls` 开头的请求 |
-| `#[is_unknown_upgrade_type]` | 未知升级类型，或缺少 `Upgrade` 头 |
+| `#[is_ws_upgrade_type]`      | WebSocket upgrade request              |
+| `#[is_h2c_upgrade_type]`     | HTTP/2 Cleartext (h2c) upgrade request |
+| `#[is_tls_upgrade_type]`     | Requests whose `Upgrade` header starts with `tls` |
+| `#[is_unknown_upgrade_type]` | Unknown upgrade type, or missing `Upgrade` header |
 
-## 示例：WebSocket 升级
+## Example: WebSocket Upgrade
 
 ```rust
 use hyperlane::*;
@@ -37,7 +37,7 @@ impl ServerHook for WsHandler {
 }
 ```
 
-## 示例：h2c 升级过滤
+## Example: h2c Upgrade Filtering
 
 ```rust
 use hyperlane::*;
@@ -58,12 +58,12 @@ impl ServerHook for H2cHandler {
 }
 ```
 
-## 示例：TLS 升级头过滤
+## Example: TLS Upgrade Header Filtering
 
 ```rust
 #[is_tls_upgrade_type]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // `Upgrade` 头以 `tls` 开头的请求会到达这里；不判断传输是否加密
+    // Requests whose `Upgrade` header starts with `tls` reach here; transport encryption is not checked
     Status::Continue
 }
 ```

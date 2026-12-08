@@ -1,15 +1,20 @@
 # Rendering, adaptive GPU, compute and render graph
 
-Source baseline: `euv` `0.59.1` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
+Source baseline: `euv` `0.62.0` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
 
 Public items from `core/src/render/` are root-re-exported by `euv-core` and the
-`euv` facade. Names/signatures were checked against source; the Rust snippet was
-compile-checked in a scratch crate against this source but was not executed.
-Physical GPU execution and cross-device parity were not verified.
+`euv` facade. Names/signatures were checked against source; examples are
+illustrative and were not compiled as standalone crates. Physical GPU execution
+and cross-device parity were not verified.
 
 ## Render configuration
 
-`RenderConfig::{default,software,software_reference,hardware,hardware_direct,hybrid,adaptive,adaptive_auto_switch,with_direct_gpu_present,with_max_fps,max_fps_limit,with_max_frames_in_flight,with_adaptive_switch_mode,resolve_direct_gpu_present,preferred_backend_value}`.
+`RenderConfig::{default,software,hardware,hardware_direct,hybrid,adaptive,adaptive_auto_switch,with_present_mode,with_max_fps,max_fps_limit,with_max_frames_in_flight,preferred_backend_value}`.
+
+`PresentMode` defaults to `Immediate`. Use generated accessors such as
+`get_present_mode()` / `set_present_mode(...)`, `get_direct_gpu_present()` /
+`set_direct_gpu_present(...)`, and `get_adaptive_switch_mode()` /
+`set_adaptive_switch_mode(...)`.
 
 `DEFAULT_MAX_FPS = 0` means uncapped. `DEFAULT_MAX_FRAMES_IN_FLIGHT = 1`,
 `PIPELINED_MAX_FRAMES_IN_FLIGHT = 2`, and `MAX_ALLOWED_FRAMES_IN_FLIGHT = 3`.
@@ -42,6 +47,7 @@ Public types include:
 `RenderConfig::adaptive()` starts in `RecommendOnly` shadow mode;
 `adaptive_auto_switch()` enables frame-boundary auto-switching. Hardware
 failover and visual equivalence require target/device verification.
+`RenderBackendCandidate::is_direct_gpu()` returns `true` only for `GpuDirect`.
 
 ## GPU compute layout (`core/src/render/compute/`)
 
@@ -58,6 +64,8 @@ failover and visual equivalence require target/device verification.
   `GPU_LAYOUT_JUSTIFY_SHIFT`, `GPU_LAYOUT_ALIGN_SHIFT`, `GPU_LAYOUT_FLAG_*`,
   `GPU_INDIRECT_QUAD_VERTEX_COUNT`, `MSL_COMPUTE_LAYOUT_SHADER`,
   `WGSL_COMPUTE_LAYOUT_SHADER`, and `GLSL_ES31_COMPUTE_LAYOUT_SHADER`.
+
+Example (not compiled):
 
 ```rust
 use euv::{

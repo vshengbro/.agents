@@ -1,6 +1,6 @@
 # http-compress public API
 
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 Crate name: `http-compress` (directory `compress/`). The crate root publicly exports only `Compress` and `XxHash3_64`; `brotli`, `gzip`, and `deflate` are private implementation modules.
 

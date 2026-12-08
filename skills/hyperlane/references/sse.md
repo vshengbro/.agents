@@ -1,10 +1,10 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
-# SSE 插件
+# SSE Plugin
 
-`hyperlane-plugin-sse` 提供 WHATWG SSE 帧编码、topic pub/sub、心跳、`Last-Event-ID` 回放和 CRLF 安全处理。优先使用插件，而不是手写 `data:` 帧和连接循环。
+`hyperlane-plugin-sse` provides WHATWG SSE frame encoding, topic pub/sub, heartbeats, `Last-Event-ID` replay, and CRLF-safe handling. Prefer the plugin over hand-written `data:` frames and connection loops.
 
-## 初始化与发布
+## Initialization and Publishing
 
 ```rust
 use hyperlane_plugin_sse::{SseConfig, SseEvent, SsePlugin};
@@ -14,9 +14,9 @@ let sequence: Result<u64, hyperlane_plugin_sse::SseError> =
     plugin.get_hub().publish("news", SseEvent::new("hello"));
 ```
 
-`SseConfig` 支持 `with_heartbeat_ms`、`with_retry_ms`、`with_replay_capacity`、`with_channel_capacity`、`with_max_topics`，并暴露对应的生成访问器。
+`SseConfig` supports `with_heartbeat_ms`, `with_retry_ms`, `with_replay_capacity`, `with_channel_capacity`, and `with_max_topics`, and exposes the corresponding generated accessors.
 
-## 路由订阅
+## Route Subscriptions
 
 ```rust
 use hyperlane::*;
@@ -45,6 +45,6 @@ impl ServerHook for EventsRoute {
 }
 ```
 
-`SseStream::serve_subscription` 会发送响应头、持续发送事件和心跳，并在客户端断开或 topic 关闭后结束。`SseEvent` 支持 `new`、`comment_only`、`with_id`、`with_event`、`with_retry`、`encode` 和 `encode_into`。
+`SseStream::serve_subscription` sends response headers, then sends events and heartbeats until the client disconnects or the topic closes. `SseEvent` supports `new`, `comment_only`, `with_id`, `with_event`, `with_retry`, `encode`, and `encode_into`.
 
-该插件不是属性注册的中间件：调用 `SsePlugin::init` 后，由路由显式使用 `SseStream` 或 `SseHub`。完整插件清单见 [plugins](plugins.md)，全部公开导出见 [api-plugins](api-plugins.md)。
+This plugin is not attribute-registered middleware: after calling `SsePlugin::init`, routes explicitly use `SseStream` or `SseHub`. See [plugins](plugins.md) for the complete plugin inventory and [api-plugins](api-plugins.md) for all public exports.

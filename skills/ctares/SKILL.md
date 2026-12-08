@@ -12,7 +12,8 @@ license: MIT
 
 ## 1. Mandatory Rules
 
-- Load `~/.agents/skills/rust-standards` before editing any `.rs` or `Cargo.toml` file in `ctares`.
+- Load `~/.agents/skills/rust-standards` before editing any `.rs` or `Cargo.toml` file in `ctares`, and `~/.agents/skills/unit-testing-standards` for test-first behavior changes.
+- Write new behavior tests under `<crate>/tests/` before implementation; cover boundaries and failure paths, and never weaken assertions or skip cases to make a failing suite pass.
 - Treat root `Cargo.toml`, `cargo metadata --no-deps --format-version 1`, and the pinned source HEAD as fact; never infer membership or version from prose.
 - Keep internal workspace dependencies acyclic and ordered so dependency-ordered publishing succeeds.
 - Keep unified text formatting, derive sorting, and Rust formatting inside `crate-cli/src/fmt/`; preserve no-op behavior for unsupported and plain-text files.
@@ -22,7 +23,7 @@ license: MIT
 
 ## 2. Workspace Baseline
 
-The audited source is version `11.3.0` at `7458a99f50605d09fe7e8f02b990807a9c5432b1`: a virtual Rust 2024 workspace with **35 members**. Preserve this exact `[workspace.members]` order:
+The audited source is version `11.4.0` at `c63dd24c527ff2394c6b982c4d5858312a6ca046`: a virtual Rust 2024 workspace with **35 members**. Preserve this exact `[workspace.members]` order:
 
 ```text
 bin-encode-decode, chinese-identification-card, clonelicious, compare-version, future-fn,
@@ -44,7 +45,7 @@ The root has no `[package]`; member crates inherit the shared workspace version.
 - Prettier-backed formats target Prettier 3.7.4 with two-space indentation, LF, width 80, single quotes, semicolons for JavaScript, bracket spacing, and preserved prose wrapping. TOML follows Taplo 0.7.0 with four-space indentation.
 - Keep the full public surface stable, including `execute_unified_fmt`, `format_workspace_text_files`, `format_text_by_path`, `execute_cli`, lifecycle functions, and `coverage`/`cov` APIs. Exact exports, signatures, types, flags, and fallback behavior are in `references/crate-cli-api.md`.
 - Use bump flags such as `crate bump --minor`; the parser does not accept a positional bump type and silently ignores unknown positional arguments.
-- Omitted coverage thresholds are ungated. The mandatory repository gate explicitly requests 100% full and incremental line/branch coverage.
+- Omitted coverage thresholds are ungated. The mandatory repository gate explicitly requests 100% full and incremental line/branch coverage. Coverage source accounting excludes `target/` and `tests/` paths. Caller-supplied `--output-path` exports are preserved only when neither `--input-json` nor `--raw-json-out` is set; those two options take precedence.
 
 ## 4. Verification
 
@@ -68,7 +69,7 @@ For formatter changes, add regression coverage under `crate-cli/tests/fmt/` and 
 
 1. Bump the shared root version with `cargo run -p crate-cli -- bump --minor` (or the required bump flag), then run `cargo run -p crate-cli -- sync` to propagate versions and canonical dependency aliases.
 2. Pass all local gates and ensure `.github/workflows/*.yml` are formatted before push.
-3. Validate commit and PR text with `python3 ~/.agents/skills/git-standards/scripts/verify_english_only.py`.
+3. Validate commit and PR text with `python3 ~/.agents/skills/git-standards/scripts/verify_english_only.py`; the repository-provided `.githooks/commit-msg` enforces the same policy when `core.hooksPath` is configured to `.githooks`. Its self-contained fallback requires a nonempty Conventional Commit subject (`feat|fix|refactor|perf|docs|test|build|ci|chore|style|revert`, optional scope/`!`), at most 72 characters, no trailing period, and ASCII-only non-comment lines. Never bypass a configured hook.
 4. Pass the local gates, open a PR, and merge it via the repository PR workflow before cascading; then wait for `.github/workflows/rust.yml` jobs `setup`, `check`, `tests`, `coverage`, `clippy`, `build`, `publish`, and `release` to finish green and verify the new version is live on `crates.io`.
 5. Cascade only after registry publication is verified. Direct consumers are `hyperlane` (`crate-cli`, `color-output`, `lombok-macros`, `tokio-broadcast`) and `euv` (`crate-cli`, `lombok-macros`). Because `euv` also pins `hyperlane`, upgrade `hyperlane` before `euv`.
 6. Resolve later-tier consumers and their order from current downstream manifests; do not hardcode unverified repository names or tier assignments.

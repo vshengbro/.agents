@@ -1,6 +1,6 @@
 # `euv-ui` design system, themes, hooks and routing
 
-Source: `ui/src/` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
+Source: `ui/src/` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
 Names/signatures checked in source; examples were not compiled as standalone
 crates.
 
@@ -21,9 +21,10 @@ are resolved at runtime.
 17 schemes × `ThemeMode::{Light, Dark}` = **34 themes**.
 `THEME_TOKENS_LUT` is a `OnceLock<[ThemeTokens; 34]>`; `ThemeTokens::default()`
 is Shadcn/Light. `ThemeTokens::resolve(scheme, mode)` returns a copy,
-`resolve_static` returns a `&'static ThemeTokens`, and `card_style()` returns a
-ready `Style`. `ThemeKey::{new,from_tokens,lut_index,from_lut_index,resolve,resolve_static}`
-provides compact LUT indexing.
+`tokens.key()` returns its `ThemeKey`, and `ThemeKey::resolve()` returns the
+matching copy. `card_style()` returns a ready `Style`.
+`ThemeKey::{new,lut_index,from_lut_index,resolve}` provides compact LUT
+indexing. `ThemeTokens::resolve_static` is `pub(crate)`, not public API.
 
 Schemes currently share `THEME_CANONICAL_GEOMETRY_METRICS`:
 `[radius_sm, radius_md, radius_lg, radius_xl, control_sm, control_md,
@@ -87,12 +88,12 @@ segmented-pill, and dropdown transition helpers are public, including
 
 ## Components and hooks
 
-27 child source modules live under `ui/src/component/`: `ai_dev`, `button`,
+28 child source modules live under `ui/src/component/`: `ai_dev`, `button`,
 `card`, `chart`, `data_display`, `data_kit`, `display`, `doc_kit`, `form`,
 `form_extra`, `forms_kit`, `fullscreen_btn`, `layout`, `layout_kit`,
 `markdown`, `media`, `mermaid`, `nav_extra`, `navigation`, `overlay`,
 `overlay_extra`, `scene_studio`, `shadcn_complete`, `shadcn_extra`,
-`streaming_md`, `surface`, and `viewport3d`.
+`streaming_md`, `surface`, `viewport3d`, and `vscode_explorer`.
 
 Notable components include `EuvEChart`, `EuvMarkdown`, `EuvMermaid`,
 `EuvDocToc`, `EuvViewport3D`, `EuvStreamingMarkdown`, `EuvDataGrid`,

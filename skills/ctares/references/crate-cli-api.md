@@ -2,13 +2,15 @@
 
 ## Source baseline
 
-- Workspace version: `11.3.0`.
-- Authoritative checkout: `7458a99f50605d09fe7e8f02b990807a9c5432b1`.
+- Workspace version: `11.4.0`.
+- Authoritative checkout: `c63dd24c527ff2394c6b982c4d5858312a6ca046`.
 - Binary name: `crate` (`crate-cli/Cargo.toml`).
 - `crate-cli/src/lib.rs` publicly re-exports all public items from `bump`, `command`, `config`, `coverage`, `fmt`, `help`, `logger`, `manifest`, `publish`, `runner`, `sync`, and `version`. `cli`, `message`, and `tool` remain crate-private.
 - `crate-cli/src/fmt/mod.rs` publicly re-exports all public items from its private `driver`, `json`, `markdown`, `text`, `toml`, `web`, and `yaml` submodules. Formatter option builders remain crate-private.
 
-Rustdoc generated from this checkout exposes **11 structs, 6 enums, 4 constants, and 43 root functions**. The inventory below includes the coverage and runner APIs omitted by older revisions of this skill.
+Public exports and signatures are unchanged in this release. The coverage evaluator now excludes root `target/` and `tests/` prefixes as well as those path segments. Raw-export destination precedence is `--input-json` (load directly without running coverage), then `--raw-json-out`, then passthrough `--output-path`; only the latter two are caller-owned files preserved after a successful run. The examples in this reference are source-checked but not compiled unless stated otherwise.
+
+The public root inventory contains **11 structs, 6 enums, 4 constants, and 43 functions**. The inventory below includes the coverage and runner APIs.
 
 ## Public types and constants
 
@@ -124,7 +126,7 @@ All direct formatters are synchronous and operate on `&str`:
 | `should_apply_dev_profile_overrides(options: &CoverageOptions) -> bool` | Detects whether unoptimized dev-profile overrides should be applied. |
 | `evaluate_llvm_cov_export(repo_root: &Path, raw_json: &str, changed_lines: &HashMap<PathBuf, HashSet<usize>>, options: &CoverageOptions) -> Result<CoverageReport, CoverageError>` | Evaluates an existing LLVM export and optional gates. |
 | `build_cargo_llvm_cov_args(manifest_path: &Path, repo_root: &Path, raw_json_path: &Path, options: &CoverageOptions) -> Vec<String>` | Builds the `cargo llvm-cov` argument vector, including toolchain/branch/target/package/passthrough handling. |
-| `execute_coverage(options: &CoverageOptions) -> Result<CoverageReport, CoverageError>` (async) | Runs `cargo llvm-cov` or loads `input_json`, then evaluates the report. |
+| `execute_coverage(options: &CoverageOptions) -> Result<CoverageReport, CoverageError>` (async) | Runs `cargo llvm-cov` or loads `input_json`, then evaluates the report. `input_json` bypasses coverage execution; `raw_json_out` overrides passthrough `--output-path`. |
 
 ## Commands and flags
 

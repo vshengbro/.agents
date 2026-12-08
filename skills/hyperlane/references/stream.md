@@ -1,18 +1,18 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!tip]
 >
-> `hyperlane` 框架中 `Stream` 是对底层 `Transport` 的封装，可以是 TCP、TLS 或测试用 duplex 传输，提供了请求数据读取、响应数据发送、连接状态管理等功能。
-> `Stream` 作为 `ServerHook` 的 `handle` 方法的参数传入，可在路由和中间件中使用。
+> In `hyperlane`, `Stream` wraps an underlying `Transport`, which can be TCP, TLS, or a duplex transport for tests, and provides request reading, response sending, and connection-state management.
+> `Stream` is passed as an argument to the `handle` method of `ServerHook` and can be used in routes and middleware.
 
-## 读取请求数据
+## Reading Request Data
 
 ### try_get_http_request
 
 > [!tip]
 >
-> 从 `TCP` 流中读取并解析下一个 `HTTP` 请求。如果连接已关闭，返回 `RequestError::ServerClosedConnection` 错误。支持超时配置。
+> Read and parse the next `HTTP` request from the `TCP` stream. Returns `RequestError::ServerClosedConnection` if the connection is closed. Supports timeout configuration.
 
 ```rust
 let request_result: Result<Request, RequestError> = stream.try_get_http_request().await;
@@ -22,19 +22,19 @@ let request_result: Result<Request, RequestError> = stream.try_get_http_request(
 
 > [!tip]
 >
-> 从 `TCP` 流中读取并解析下一个 `WebSocket` 请求。
+> Read and parse the next `WebSocket` request from the `TCP` stream.
 
 ```rust
 let body_result: Result<ResponseBody, RequestError> = stream.try_get_websocket_request().await;
 ```
 
-## 发送响应数据
+## Sending Response Data
 
 ### try_send
 
 > [!tip]
 >
-> 发送数据到客户端，保留 `TCP` 连接。返回 `Result` 类型，可进行错误处理。
+> Send data to the client while retaining the `TCP` connection. Returns `Result` for error handling.
 
 ```rust
 let data: Vec<u8> = ctx
@@ -54,7 +54,7 @@ if stream.try_send(data).await.is_err() {
 
 > [!tip]
 >
-> 发送数据到客户端，保留 `TCP` 连接。失败时会 panic。
+> Send data to the client while retaining the `TCP` connection. Panics on failure.
 
 ```rust
 let data: Vec<u8> = ctx
@@ -70,7 +70,7 @@ stream.send(data).await;
 
 > [!tip]
 >
-> 批量发送多个响应体数据，适用于 `WebSocket` 帧列表等场景，保留 `TCP` 连接。返回 `Result` 类型。
+> Send multiple response-body chunks in a batch, useful for lists of `WebSocket` frames and similar cases, while retaining the `TCP` connection. Returns `Result`.
 
 ```rust
 let body: &ResponseBody = ctx.get_response().get_body();
@@ -84,7 +84,7 @@ if stream.try_send_list(&frame_list).await.is_err() {
 
 > [!tip]
 >
-> 批量发送多个响应体数据，适用于 `WebSocket` 帧列表等场景，保留 `TCP` 连接。失败时会 panic。
+> Send multiple response-body chunks in a batch, useful for lists of `WebSocket` frames and similar cases, while retaining the `TCP` connection. Panics on failure.
 
 ```rust
 let body: &ResponseBody = ctx.get_response().get_body();
@@ -92,13 +92,13 @@ let frame_list: Vec<ResponseBody> = WebSocketFrame::create_frame_list(body);
 stream.send_list(&frame_list).await;
 ```
 
-## 刷新缓冲区
+## Flushing the Buffer
 
 ### try_flush
 
 > [!tip]
 >
-> 强制刷新网络缓冲区，确保数据立即发送。返回 `Result` 类型。
+> Force-flush the network buffer so data is sent immediately. Returns `Result`.
 
 ```rust
 let flush_result: Result<(), ResponseError> = stream.try_flush().await;
@@ -108,19 +108,19 @@ let flush_result: Result<(), ResponseError> = stream.try_flush().await;
 
 > [!tip]
 >
-> 强制刷新网络缓冲区，确保数据立即发送。失败时会 panic。
+> Force-flush the network buffer so data is sent immediately. Panics on failure.
 
 ```rust
 stream.flush().await;
 ```
 
-## 连接状态管理
+## Connection-State Management
 
-### 设置连接关闭
+### Marking the Connection as Closed
 
 > [!tip]
 >
-> 将 `Stream` 标记为已关闭；后续发送会返回 `ConnectionClosed`，pipeline 不会继续复用该连接。它不会立即 shutdown 底层 transport；需要显式关闭时调用 `stream.shutdown().await`。
+> Mark the `Stream` as closed; subsequent sends return `ConnectionClosed`, and the pipeline will not reuse the connection. This does not immediately shut down the underlying transport; call `stream.shutdown().await` for explicit closure.
 
 ```rust
 stream.set_closed(true);
@@ -130,23 +130,23 @@ stream.set_closed(true);
 
 > [!tip]
 >
-> 判断连接是否应该保持活跃，需要结合 `keep_alive` 参数和连接关闭状态综合判断。
+> Whether the connection should remain active depends on both the `keep_alive` argument and the connection-closure state.
 
 ```rust
 let keep_alive: bool = stream.is_keep_alive(ctx.get_request().is_enable_keep_alive());
 ```
 
-## 属性宏写法
+## Attribute Macro Forms
 
 > [!tip]
 >
-> `hyperlane` 框架提供了属性宏来简化 `Stream` 操作。
+> `hyperlane` provides attribute macros that simplify `Stream` operations.
 
-### try_send 属性宏
+### try_send Attribute Macro
 
 > [!tip]
 >
-> 自动在函数执行后发送响应。无参形式调用 `ctx.try_send_response(stream).await` 并丢弃 `Result`。
+> Automatically send the response after the function executes. The no-argument form calls `ctx.try_send_response(stream).await` and discards the `Result`.
 
 ```rust
 use hyperlane::*;
@@ -168,11 +168,11 @@ impl ServerHook for TrySendRoute {
 }
 ```
 
-### send 属性宏
+### send Attribute Macro
 
 > [!tip]
 >
-> 自动在函数执行后发送响应。无参形式调用 `ctx.try_send_response(stream).await.unwrap()`，第一次发送失败即 panic。
+> Automatically send the response after the function executes. The no-argument form calls `ctx.try_send_response(stream).await.unwrap()` and panics on the first send failure.
 
 ```rust
 use hyperlane::*;
@@ -194,7 +194,7 @@ impl ServerHook for SendRoute {
 }
 ```
 
-### try_flush 属性宏
+### try_flush Attribute Macro
 
 ```rust
 #[response_body("try_flush")]
@@ -205,11 +205,11 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### flush 属性宏
+### flush Attribute Macro
 
 > [!warning]
 >
-> 刷新失败会 panic。
+> Panics if flushing fails.
 
 ```rust
 #[response_body("flush")]
@@ -220,11 +220,11 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### closed 属性宏
+### closed Attribute Macro
 
 > [!tip]
 >
-> `#[closed]` 在函数体开头注入 `stream.set_closed(true)`，不会检测已关闭连接，也不是关闭事件回调。注入后的发送会失败；需要显式关闭 transport 时调用 `stream.shutdown().await`。
+> `#[closed]` injects `stream.set_closed(true)` at the start of the function body; it does not detect closed connections and is not a closure-event callback. Sends after the injection fail; call `stream.shutdown().await` when the transport must be closed explicitly.
 
 ```rust
 use hyperlane::*;
@@ -245,11 +245,11 @@ impl ServerHook for ClosedRoute {
 }
 ```
 
-### try_get_http_request 属性宏
+### try_get_http_request Attribute Macro
 
 > [!tip]
 >
-> 可以使用 `#[try_get_http_request]` 属性宏持续读取 HTTP 请求，直到读取失败或连接关闭。无变量形式原地填充当前请求；带变量形式为每次请求绑定一个变量。宏自带最终的 `Status::Continue`。
+> The `#[try_get_http_request]` attribute macro keeps reading HTTP requests until a read fails or the connection closes. The no-variable form fills the current request in place; the variable form binds a variable for each request. The macro includes the final `Status::Continue`.
 
 ```rust
 use hyperlane::*;
@@ -269,11 +269,11 @@ impl ServerHook for TryGetHttpRequestRoute {
 }
 ```
 
-### try_get_websocket_request 属性宏
+### try_get_websocket_request Attribute Macro
 
 > [!tip]
 >
-> 可以使用 `#[try_get_websocket_request]` 属性宏持续读取 WebSocket 数据，直到失败或连接关闭；传变量名时绑定本次 payload，宏自带最终的 `Status::Continue`。
+> The `#[try_get_websocket_request]` attribute macro keeps reading WebSocket data until a failure or connection closure; with a variable name it binds the current payload. The macro includes the final `Status::Continue`.
 
 ```rust
 use hyperlane::*;

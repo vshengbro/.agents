@@ -1,6 +1,6 @@
 # Hyperlane pitfall index
 
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 Use this as a pre-change checklist. Details live in the linked reference; source and compiler output remain authoritative.
 
@@ -47,10 +47,11 @@ Use this as a pre-change checklist. Details live in the linked reference; source
 | Six CLI subcommands | Four subcommands: `watch`, `new`, `template`, `fmt`; help/version are flags | [api-cli](api-cli.md) |
 | Duplicate fmt passes | Unified fmt already runs `cargo fmt`; Hyperlane reruns it only after attribute changes | [api-cli](api-cli.md) |
 | Publishing from `PACKAGES` order | `crate publish` publishes; `PACKAGES` only builds release notes | [release](release-bump-flow.md) |
-| Editing every member version manually | Bump root workspace version; CI runs `crate sync` | [release](release-bump-flow.md) |
+| Editing every member version manually | Bump the root version and internal workspace pins together; run `crate sync`, never member-file `sed` | [release](release-bump-flow.md) |
 | Treating external cascade policy as source fact | Tier/cascade and English-gate requirements are not verified by this repository | [SKILL](../SKILL.md) |
 | Calling private codec modules | Only `Compress` and `XxHash3_64` are public exports | [api-compress](api-compress.md) |
 | Treating `#[openapi]` as route registration | It only submits static metadata; add `#[route]` and initialize `OpenApiPlugin` separately | [openapi](openapi.md) |
+| Treating `OpenApiSchema` as recursive or runtime registration | The derive emits two static string constants; unknown nested types remain generic objects | [openapi](openapi.md#compile-time-json-schema-derive) |
 | Wrong constant import path | Use `hyperlane::{CONTENT_TYPE, HOST, GET, POST, ...}`; `hyperlane::http_constant` is not a public module path | [api-constant](api-constant.md) |
 
 ## Quick diagnosis

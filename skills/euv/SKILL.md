@@ -6,7 +6,7 @@ license: MIT
 
 # Euv Architecture, UI, Design Restoration, and Verification Standards
 
-Source baseline: `euv` `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
+Source baseline: `euv` `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
 Re-check the checkout before relying on versions, counts, cfg gates, or APIs.
 
 ## Index
@@ -32,7 +32,7 @@ Re-check the checkout before relying on versions, counts, cfg gates, or APIs.
 | `euv`             | `src/`         | Umbrella facade crate re-exporting `euv-core` and `euv-macros` (never re-exports `euv-ui`)                                       |
 | `euv-core`        | `core/`        | Reactivity, retained scene, deterministic layout, fonts, renderers, game/media, runtime services, panic forensics, OTA           |
 | `euv-macros`      | `macros/`      | Zero-cost declarative UI, style, reactive, lifecycle, event, and `Props` procedural macros                                       |
-| `euv-ui`          | `ui/`          | Standalone adaptive component crate, 17 schemes × 2 modes = 34 themes, 27 component modules, pure-component kits, chrome policy, router, 3D/studio viewports    |
+| `euv-ui`          | `ui/`          | Standalone adaptive component crate, 17 schemes × 2 modes = 34 themes, 28 component modules, pure-component kits, chrome policy, router, 3D/studio viewports    |
 | `euv-cli`         | `cli/`         | Multi-target build/dev CLI (15 top-level commands), `euv verify`, docs, Hyperlane OTA, Blender bake/cook/pack/Live-Link, `euv fmt`     |
 | `euv-docs`        | `docs/`        | Native viewer, static HTML/SVG generator, compressed bundles, multi-locale WASM site builder                                     |
 | `euv-automation`  | `automation/`  | AI Schema introspection, layout anomaly auditor, `euv-verify-protocol/v1` engine, E2E record/replay; pure-Rust protocol APIs plus `devtools`/debug-gated native HTTP, native C-ABI, and WASM JS bridges (`default = []`) |
@@ -47,7 +47,7 @@ Re-check the checkout before relying on versions, counts, cfg gates, or APIs.
 - **Rendering, 3D/Fluid & Lifecycle**: Thread physical `scale_factor` across text, vector, and canvas rendering; keep hot rendering, layout, and game loops steady-state allocation-free (`0` steady-state allocs) and flicker-free; wrap every heavy page-embedded `GameScene` in `DeferredGameScene<S, B>` (`DeferredSceneConfig`, optional `with_fast_ready_check` / `with_bg_enabled_flag` / `with_on_state_change` / `with_loading_renderer`) paired with `GameEngineHost::with_resume_defer_frames(DEFAULT_DEFERRED_RESUME_FRAMES)` and `freeze()` / `resume_clean()` so Frame 0 route transitions and cached re-entries never hitch or drop frames; guarantee solid 3D collision, interactive street props/flora, amphibious vehicle water response, seamless river-ocean confluence, continuous boost, and deadlock-free NPCs; settle idle scenes cleanly to `0.0` FPS / `~0%` CPU and freeze background work losslessly.
 - **Test-First New Feature Discipline**: Before implementing any new feature or behavioral addition, first write and complete the corresponding unit tests in the target crate's `tests/` tree covering expected behavior, boundary conditions, and error/fallback branches.
 - **Debug-Auto `devtools`, Pure-Rust Protocol APIs & Transport Gates**: `default = []` across `core/`, root `euv`, `automation/`, and `example/`; `euv-cli` depends on `euv-automation` with `devtools` enabled. Pure-Rust `dispatch_ai_protocol_json`, `dispatch_headless_ai_protocol_json`, `run_live_verify_protocol`, `run_headless_verify_protocol`, and the display/event/telemetry/panic capture APIs are **not** `devtools`-gated. The native HTTP `DevAutomationBridge`, native C-ABI `euv_ai_protocol_dispatch_json` / `euv_ai_protocol_free_string`, and WASM `install_wasm_ai_protocol_bridge` / `window.__euvAiProtocol` are gated by `#[cfg(any(debug_assertions, feature = "devtools"))]` plus their native/WASM target gates. Debug native/WASM builds therefore compile those transports automatically; default release builds without `devtools` use the no-bridge/stub paths. The release `DevAutomationBridge` stub is a zero-sized type, but call sites and no-op function bodies remain; do not claim zero-byte binaries or zero runtime overhead without measurements. Keep cold-path `install_panic_forensics_hook()` and truthful `Measured` vs `Unobservable` reporting.
-- **Release Packaging Policy, Stage 4 Marker Checks & Coverage Ratchets**: Distribution build commands should use `--release` without explicitly enabling `devtools`; verify this in each platform packaging workflow/artifact rather than assuming one script covers every package. `./scripts/test/e2e-all.sh` Stage 4 builds only `euv-example` as a native binary and WASM library in debug and default release, then scans marker strings: debug matches `>= 1`, default-release matches `0`, and `EUV_PANIC_FORENSICS_JSON` remains `>= 1`. It does not build `--release --features devtools`, compare binary size, measure call overhead, or inspect desktop/mobile/Pages/release archives. Pure-Rust protocol APIs remain available and may retain protocol strings when linked, so the marker result is specific to the scanned `euv-example` artifacts. `./scripts/test/coverage-gate.sh` enforces the checked-in baseline: full line `78%`, full branch `58%`, incremental line `90%`, incremental branch `70%`; the baseline's 100% values are targets, not the current minima.
+- **Release Packaging Policy, Stage 4 Marker Checks & Coverage Ratchets**: Distribution build commands should use `--release` without explicitly enabling `devtools`; verify this in each platform packaging workflow/artifact rather than assuming one script covers every package. `./scripts/test/e2e-all.sh` Stage 4 builds only `euv-example` as a native binary and WASM library in debug and default release, then scans marker strings: debug matches `>= 1`, default-release matches `0`, and `EUV_PANIC_FORENSICS_JSON` remains `>= 1`. It does not build `--release --features devtools`, compare binary size, measure call overhead, or inspect desktop/mobile/Pages/release archives. Pure-Rust protocol APIs remain available and may retain protocol strings when linked, so the marker result is specific to the scanned `euv-example` artifacts. `crate coverage --profile coverage --line-threshold 78 --branch-threshold 58 --inc-line-threshold 90 --inc-branch-threshold 70 --base-ref origin/master --json-out dist/coverage/coverage-report.json --show-missed` enforces the checked-in baseline: full line `78%`, full branch `58%`, incremental line `90%`, incremental branch `70%`; the baseline's 100% values are targets, not the current minima.
 - **OTA & Layered Tooling**: Maintain dual-track dynamic OTA parity across supported targets and keep `euv fmt` layered on `crate-cli` with double-run idempotency.
 
 ### References
@@ -69,7 +69,11 @@ Re-check the checkout before relying on versions, counts, cfg gates, or APIs.
 ## 3. Verification & Delivery
 
 ```sh
-cargo run -p euv-cli --bin euv -- fmt && cargo run -p euv-cli --bin euv -- fmt && cargo run -p euv-cli --bin euv -- fmt --check
+cargo run -p euv-cli --bin euv -- fmt
+cargo run -p euv-cli --bin euv -- fmt
+crate fmt
+crate fmt
+cargo run -p euv-cli --bin euv -- fmt --check
 crate fmt --check && cargo fmt --all -- --check
 cargo clippy -p euv-ui --no-default-features --all-targets -- -D warnings
 cargo clippy --all-features --workspace --all-targets -- -D warnings
@@ -80,10 +84,10 @@ cargo test --workspace --exclude euv-cli --no-default-features
 cargo run --release -p euv-cli --bin euv -- verify --suite all --baseline performance/observability/baselines/v1.json --json-out /tmp/euv-verify.json
 python3 performance/observability/scripts/validate_verify_protocol.py --baseline performance/observability/baselines/v1.json /tmp/euv-verify.json
 python3 performance/observability/scripts/validate_report.py --self-test
-./scripts/test/coverage-gate.sh
+crate coverage --profile coverage --line-threshold 78 --branch-threshold 58 --inc-line-threshold 90 --inc-branch-threshold 70 --base-ref origin/master --json-out dist/coverage/coverage-report.json --show-missed
 ./scripts/test/e2e-all.sh
 ```
 
-- Pass all Rust, dependency-order, pure-English, protocol, and `euv-example` native/WASM marker checks described by `~/.agents/skills/rust-standards`, `~/.agents/skills/git-standards`, and this skill. Separately inspect each distribution packaging workflow/artifact for its release/features; Stage 4 is not proof of zero overhead or of every packaged artifact.
+- Pass all Rust, dependency-order, pure-English, protocol, and `euv-example` native/WASM marker checks described by `~/.agents/skills/rust-standards`, `~/.agents/skills/unit-testing-standards`, `~/.agents/skills/git-standards`, and this skill. Unit-testing gates are mandatory: write `<crate>/tests/` behavior tests first and do not weaken expectations to obtain green. Separately inspect each distribution packaging workflow/artifact for its release/features; Stage 4 is not proof of zero overhead or of every packaged artifact.
 - Bump `[workspace.package].version`, run `crate sync`, and verify internal `[workspace.dependencies]` pins plus client build scripts in `scripts/build/`.
 - Deliver via the repository's authorized route with hooks-verified English commits, verified CI, and a clean merge; never bypass hooks, fabricate passing data, or claim unexercised runtime behavior.

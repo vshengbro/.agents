@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!warning]
@@ -14,13 +14,13 @@
 
 > [!tip]
 >
-> `hyperlane-macros` 提供了发送和刷新网络数据的属性宏，用于在路由处理函数执行完毕后自动发送响应或刷新缓冲区。
+> `hyperlane-macros` provides attribute macros for sending and flushing network data, automatically sending a response or flushing the buffer after a route handler finishes.
 
-## 发送宏
+## Send Macros
 
-### try_send（安全方式）
+### try_send (Fallible Form)
 
-自动在函数执行后发送响应。无参形式调用 `ctx.try_send_response(stream).await` 并丢弃 `Result`；需要处理错误时请显式调用该方法或 `stream.try_send(...).await`。不传参数时默认从 `ctx` 构建响应并发送：
+Automatically send the response after the function executes. The no-argument form calls `ctx.try_send_response(stream).await` and discards the `Result`; call that method or `stream.try_send(...).await` explicitly when the error must be handled. With no argument, the response is built from `ctx` and sent by default:
 
 ```rust
 use hyperlane::*;
@@ -42,7 +42,7 @@ impl ServerHook for TrySendRoute {
 }
 ```
 
-带数据表达式参数：
+With a data expression argument:
 
 ```rust
 #[try_send(ctx.get_mut_response().build())]
@@ -51,9 +51,9 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### send（失败时 panic）
+### send (Panics on Failure)
 
-无参 `#[send]` 与 `#[try_send]` 一样调用 `ctx.try_send_response(stream).await`，但会 `unwrap()`，第一次发送失败即 panic。带参数形式直接调用 `stream.send(expr).await`：
+No-argument `#[send]` calls `ctx.try_send_response(stream).await` like `#[try_send]`, but calls `unwrap()` and panics on the first send failure. The argument form calls `stream.send(expr).await` directly:
 
 ```rust
 #[response_body("Hello")]
@@ -63,7 +63,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-带数据表达式参数：
+With a data expression argument:
 
 ```rust
 #[send(ctx.get_mut_response().build())]
@@ -72,11 +72,11 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-## 刷新宏
+## Flush Macros
 
-### try_flush（安全方式）
+### try_flush (Fallible Form)
 
-尝试刷新网络缓冲区。宏展开为 `let _: Result<(), ResponseError> = stream.try_flush().await;`，结果被丢弃；需要处理错误时显式调用 `stream.try_flush().await`：
+Attempt to flush the network buffer. The macro expands to `let _: Result<(), ResponseError> = stream.try_flush().await;` and discards the result; call `stream.try_flush().await` explicitly when the error must be handled:
 
 ```rust
 use hyperlane::*;
@@ -99,9 +99,9 @@ impl ServerHook for TryFlushRoute {
 }
 ```
 
-### flush（失败时 panic）
+### flush (Panics on Failure)
 
-强制刷新网络缓冲区，失败时 panic：
+Force-flush the network buffer and panic on failure:
 
 ```rust
 #[response_body("flush")]
@@ -112,7 +112,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-## 连接关闭相关宏
+## Connection-Closure Macros
 
 ### `closed`
 
@@ -132,7 +132,7 @@ impl ServerHook for ClosedRoute {
 
     #[closed]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        // 连接已关闭，执行清理逻辑
+        // The connection is closed; run cleanup logic
         Status::Continue
     }
 }
@@ -140,7 +140,7 @@ impl ServerHook for ClosedRoute {
 
 ### try_get_http_request
 
-从 TCP 流中持续读取并解析 HTTP 请求，直到读取失败或连接关闭。每次成功读取后执行函数体；无变量形式原地填充当前请求，带变量形式绑定本次请求。宏自带最终的 `Status::Continue`，函数体语句应以分号结束：
+Continuously read and parse HTTP requests from the TCP stream until a read fails or the connection closes. Execute the function body after each successful read; the no-variable form fills the current request in place, while the variable form binds the current request. The macro includes the final `Status::Continue`, so function-body statements should end with semicolons:
 
 ```rust
 use hyperlane::*;
@@ -160,18 +160,18 @@ impl ServerHook for NextRequestRoute {
 }
 ```
 
-可选地传入变量名存储读取的请求数据：
+Optionally pass a variable name to store the request data read:
 
 ```rust
 #[try_get_http_request(request)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // request 变量包含读取到的 HTTP 请求数据
+    // The request variable contains the HTTP request data read
 }
 ```
 
 ### try_get_websocket_request
 
-从 TCP 流中持续读取 WebSocket 请求数据，直到读取失败或连接关闭。每次成功读取后执行函数体，并把本次 payload 写入请求体。宏自带最终的 `Status::Continue`：
+Continuously read WebSocket request data from the TCP stream until a read fails or the connection closes. After each successful read, execute the function body and write the current payload into the request body. The macro includes the final `Status::Continue`:
 
 ```rust
 use hyperlane::*;
@@ -196,4 +196,4 @@ impl ServerHook for WsRoute {
 
 > [!tip]
 >
-> `#[try_get_websocket_request]` 会持续读取直到失败或连接关闭；传变量名时绑定本次 payload，不传变量名时只把 payload 写入当前请求体。
+> `#[try_get_websocket_request]` keeps reading until a failure or connection closure; with a variable name it binds the current payload, and without one it only writes the payload into the current request body.

@@ -1,13 +1,13 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!tip]
 >
-> `hyperlane-macros` 提供了请求过滤和拒绝的属性宏，可根据条件控制请求是否继续处理。
+> `hyperlane-macros` provides request-filtering and rejection attribute macros that conditionally control whether request processing continues.
 
-## filter（条件过滤）
+## filter (Conditional Filtering)
 
-当条件为 `true` 时继续执行，条件不满足时返回 `Status::Continue` 跳过当前处理：
+Continue when the condition is `true`; otherwise return `Status::Continue` and skip the current processing:
 
 ```rust
 use hyperlane::*;
@@ -23,31 +23,31 @@ impl ServerHook for FilterRoute {
 
     #[filter(ctx.get_request().get_method().is_get())]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        // 只有 GET 请求到达这里
+        // Only GET requests reach here
         Status::Continue
     }
 }
 ```
 
-## reject（条件跳过）
+## reject (Conditional Skipping)
 
-当条件为 `true` 时跳过当前函数并返回 `Status::Continue`；条件为 `false` 时继续执行。它不会强制关闭连接：
+Skip the current function and return `Status::Continue` when the condition is `true`; continue when it is `false`. This does not force the connection closed:
 
 ```rust
 #[reject(ctx.get_request().get_method().is_post())]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // POST 请求会跳过当前函数，不会到达这里
+    // POST requests skip the current function and do not reach here
     Status::Continue
 }
 ```
 
-## Host 过滤
+## Host Filtering
 
-Host 匹配使用完整 `Request::get_host()` 值并忽略 ASCII 大小写；端口属于该值，`example.com` 不会匹配 `example.com:8080`。`host` / `reject_host` 都支持逗号分隔的多个表达式。
+Host matching uses the complete `Request::get_host()` value and ignores ASCII case; the port is part of that value, so `example.com` does not match `example.com:8080`. Both `host` and `reject_host` support multiple comma-separated expressions.
 
-### host — 仅匹配指定 Host
+### host — Match Only the Specified Host
 
-只有请求的 Host 头匹配指定值时才会执行：
+Execute only when the request Host header matches the specified value:
 
 ```rust
 #[route("/host-filter")]
@@ -60,31 +60,31 @@ impl ServerHook for HostFilterRoute {
 
     #[host("example.com")]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        // 只有 Host: example.com 的请求到达这里
+        // Only requests with Host: example.com reach here
         Status::Continue
     }
 }
 ```
 
-### reject_host — 跳过匹配指定 Host 的当前函数
+### reject_host — Skip the Current Function for a Matching Host
 
-当请求的 Host 头匹配指定值时跳过当前函数并返回 `Status::Continue`：
+Skip the current function and return `Status::Continue` when the request Host header matches the specified value:
 
 ```rust
 #[reject_host("blocked.com")]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // Host: blocked.com 的请求会跳过当前函数
+    // Requests with Host: blocked.com skip the current function
     Status::Continue
 }
 ```
 
-## Referer 过滤
+## Referer Filtering
 
-匹配读取最后一个 `Referer` 字段值，按完整字符串区分大小写精确比较；它不是 origin、前缀或 URL 解析匹配。缺少 `Referer` 时 `referer` 跳过当前函数，`reject_referer` 继续执行。两者均支持多个表达式。
+Matching reads the last `Referer` field value and compares the complete string exactly, with case sensitivity; it is not origin, prefix, or URL-parsing matching. When `Referer` is missing, `referer` skips the current function and `reject_referer` continues. Both support multiple expressions.
 
-### referer — 仅匹配指定 Referer
+### referer — Match Only the Specified Referer
 
-只有请求的 Referer 头匹配指定值时才会执行：
+Execute only when the request Referer header matches the specified value:
 
 ```rust
 #[route("/referer-filter")]
@@ -97,25 +97,25 @@ impl ServerHook for RefererFilterRoute {
 
     #[referer("https://trusted-site.com")]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        // 只有从 trusted-site.com 来的请求到达这里
+        // Only requests from trusted-site.com reach here
         Status::Continue
     }
 }
 ```
 
-### reject_referer — 跳过匹配指定 Referer 的当前函数
+### reject_referer — Skip the Current Function for a Matching Referer
 
-当请求的 Referer 头匹配指定值时跳过当前函数并返回 `Status::Continue`：
+Skip the current function and return `Status::Continue` when the request Referer header matches the specified value:
 
 ```rust
 #[reject_referer("https://malicious.com")]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // 来自 malicious.com 的请求会跳过当前函数
+    // Requests from malicious.com skip the current function
     Status::Continue
 }
 ```
 
-## 与 prologue_macros 组合
+## Combining with prologue_macros
 
 ```rust
 #[prologue_macros(

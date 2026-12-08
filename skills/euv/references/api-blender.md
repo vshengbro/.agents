@@ -1,18 +1,14 @@
 # Blender asset pipeline API
 
-Source baseline: `euv` `0.59.1` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
+Source baseline: `euv` `0.62.0` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
 
 Sources: `cli/src/blender/`, `cli/src/args/enum.rs`, and
 `core/src/game/engine3d/{asset,blend,gltf}/`. `euv-cli` root-re-exports the
 public Blender library items; `euv-core` root-re-exports the core asset items.
-The CLI binary reports `euv 0.59.1`; `blender --help`, the `cook`, `pack`, and
-`watch` help screens, `doctor --json`, a real GLB `inspect --json`,
-`live-sync --once --json`, and the unsupported-format error path were exercised
-from that binary. The doctor probe detected Blender with a ready glTF exporter;
-the GLB probe returned scene/mesh/material/skin/animation counts; `bake` and
-`cook` plan probes reported zero output bytes with meshlets/BVH4 enabled; and
-the Live-Link startup probe returned its HTTP/SSE endpoints. Add-on installation,
-MCP connectivity, and Blender/device synchronization were not verified.
+The CLI version comes from `CARGO_PKG_VERSION` (`0.62.0` at this baseline).
+Help screens, asset probes, and Live-Link startup were not rerun for this
+reconciliation. Add-on installation, MCP connectivity, and Blender/device
+synchronization remain unverified.
 
 ## CLI
 
@@ -23,8 +19,8 @@ MCP connectivity, and Blender/device synchronization were not verified.
 - `inspect <file>` — native pure-Rust `.blend`/`.glb`/`.gltf`/`.euv3d`/`.obj`
   inspection; no Blender installation required.
 - `import <input> --out <dir>` — import and optionally `--bake` `.euv3d`.
-- `bake <input> --out <file>` — QEM LOD, meshlet, and BVH4 package build.
-- `cook <input> --output <file>` — quantized `.euv3d` v2 with 24-byte vertices,
+- `bake <input> --out <file>` — emits `.euv3d` **v1** with QEM LOD, meshlet, and BVH4 package data.
+- `cook <input> --output <file>` — emits quantized `.euv3d` **v2** with 24-byte vertices,
   64-triangle meshlets, normal cones, QEM LODs, BVH4, and mip-tail textures.
   `--out` is an alias; `.euv3d` input is accepted.
 - `pack <inputs>... --output <file>` — 64-byte-aligned `.euvpak` bundle;
@@ -155,8 +151,7 @@ fn example() {
 }
 ```
 
-The snippet was compile-checked in a scratch crate against this source but was
-not executed. See [Game and 3D API](api-game3d.md) for glTF and scene integration.
+The snippet is source-checked but was not compiled for this reconciliation. See [Game and 3D API](api-game3d.md) for glTF and scene integration.
 
 Relevant source tests: `cli/tests/blender/`, `cli/tests/blender_pipeline/`,
 `core/tests/blender_assets/`, `core/tests/blender_native/`, and

@@ -1,8 +1,8 @@
 # euv-macros syntax reference
 
-Source baseline: `macros/src/` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
+Source baseline: `macros/src/` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
 
-Scope: names, grammar, generated contracts, and target gates checked against the macro implementations and `macros/tests/expansion/`. Code examples are illustrative and were not compiled as standalone crates. The repository's 12-test macro expansion suite passed against this source baseline.
+Scope: names, grammar, generated contracts, and target gates checked against the macro implementations and `macros/tests/expansion/`. Code examples are illustrative and were not compiled as standalone crates. The macro expansion suite was not run for this reconciliation.
 
 **Thirteen exported procedural-macro definitions, including the `Props` derive.** The root `euv` crate's `src/lib.rs` re-exports `euv_core::*` and `euv_macros::*`, so `use euv::*;` is sufficient. Runtime-facing expansions emit fully qualified `::euv::...` paths; the consuming crate must depend on the `euv` facade, not only on `euv-core`.
 

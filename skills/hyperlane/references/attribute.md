@@ -1,45 +1,45 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!tip]
 >
-> `hyperlane` 框架支持临时上下文属性以 `key-value` 形式存储，生命周期贯穿一个完整的请求和响应。
-> 存储的 `value` 支持实现了`Any + Send + Sync + Clone` 的 `trait` 的类型。
+> `hyperlane` supports temporary context attributes stored as `key-value` pairs for the lifetime of a complete request and response.
+> Stored `value` types must implement the `Any + Send + Sync + Clone` `trait` bounds.
 
-### 设置某个临时上下文属性
+### Set a Temporary Context Attribute
 
 ```rust
 ctx.set_attribute("key", "value");
 ```
 
-### 获取某个临时上下文属性
+### Get a Temporary Context Attribute
 
 ```rust
-// 克隆值
+// Clone the value
 let value: Option<String> = ctx.try_get_attribute("key");
-// 不克隆，借用存储值
+// Borrow the stored value without cloning
 let value_ref: Option<&String> = ctx.try_get_attribute_ref("key");
 ```
 
-### 移除某个临时上下文属性
+### Remove a Temporary Context Attribute
 
 ```rust
 ctx.remove_attribute("key");
 ```
 
-### 清空临时上下文属性
+### Clear Temporary Context Attributes
 
 ```rust
 ctx.clear_attribute();
 ```
 
-### 属性宏写法
+### Attribute Macro Forms
 
 > [!tip]
 >
-> 可以使用 `#[attribute]`、`#[try_get_attribute]` 或 `#[attributes]` 属性宏提取上下文属性。
+> Use `#[attribute]`, `#[try_get_attribute]`, or `#[attributes]` to extract context attributes.
 
-#### 安全获取属性（返回 Option）
+#### Get Attributes Safely (Returns Option)
 
 ```rust
 use hyperlane::*;
@@ -63,7 +63,7 @@ impl ServerHook for AttributeRoute {
 }
 ```
 
-#### 不安全获取属性（获取属性失败会 Panic）
+#### Get Attributes with Panic on Failure
 
 ```rust
 use hyperlane::*;
@@ -85,22 +85,22 @@ impl ServerHook for AttributeRoute {
 }
 ```
 
-### 额外示例
+### Additional Examples
 
-#### 设置闭包
+#### Set a Closure
 
 > [!tip]
 >
-> 闭包需要实现 `Send + Sync` 的 `trait`，否则无法跨线程调用。
-> 不推荐 `value` 存储函数，这里只是提供一个示例
+> Closures must implement `Send + Sync` to satisfy the `trait` bounds for cross-thread calls.
+> Storing functions in `value` is not recommended; this is only an example
 
 > [!warning]
 >
-> 存储的 `value` 必须实现 `AnySendSyncClone` trait（即 `Any + Send + Sync + Clone`）。
-> 基本类型如 `String`、`i32`、`Vec<u8>` 等已自动实现此 trait。
-> 闭包类型需要手动实现 `Clone`，不推荐存储函数。
+> A stored `value` must implement the `AnySendSyncClone` trait (`Any + Send + Sync + Clone`).
+> Primitive types such as `String`, `i32`, and `Vec<u8>` already implement this trait.
+> Closure types must implement `Clone` manually; storing functions is not recommended.
 
-**此示例为安全获取属性**
+**This example gets attributes safely**
 
 ```rust
 ctx.set_attribute("key", "value");
@@ -109,7 +109,7 @@ if let Some(value) = ctx.try_get_attribute::<String>("key") {
 }
 ```
 
-**此示例为不安全获取属性（获取属性失败会Panic）**
+**This example gets attributes with panic on failure**
 
 ```rust
 ctx.set_attribute("key", "value");

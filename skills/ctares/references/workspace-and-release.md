@@ -3,10 +3,10 @@
 ## Source baseline
 
 - Repository: `crates-dev/ctares`.
-- Audited HEAD: `7458a99f50605d09fe7e8f02b990807a9c5432b1`.
-- Workspace version: `11.3.0`; edition `2024`; resolver `2` (`Cargo.toml`).
+- Audited HEAD: `c63dd24c527ff2394c6b982c4d5858312a6ca046`.
+- Workspace version: `11.4.0`; edition `2024`; resolver `2` (`Cargo.toml`).
 - The root is virtual: `[workspace.package]` and `[workspace]` exist, but no root `[package]`.
-- `cargo metadata --no-deps --format-version 1` reports **35 workspace members**, all at version `11.3.0`.
+- `cargo metadata --no-deps --format-version 1` reports **35 workspace members**, all at version `11.4.0`.
 
 ## Workspace members and order
 
@@ -84,11 +84,20 @@ stripe-pay-client -> stripe-pay-core
 
 1. Run `cargo run -p crate-cli -- fmt` twice.
 2. Require `cargo run -p crate-cli -- fmt --check` and `cargo fmt --all -- --check` to pass.
-3. Pass `cargo clippy --workspace --all-features --all-targets -- -D warnings`, `cargo test --workspace --all-features`, `cargo check --release --workspace --all-features`, and `python3 ~/.agents/skills/rust-standards/scripts/rust_pre_commit.py .`.
+3. Pass `cargo clippy --workspace --all-features --all-targets -- -D warnings`, `cargo test --workspace --all-features`, `cargo check --release --workspace --all-features`, `python3 ~/.agents/skills/rust-standards/scripts/rust_pre_commit.py .`, and the mandatory `~/.agents/skills/unit-testing-standards` gates. Add `<crate>/tests/` behavior tests first for new behavior and never weaken expectations to obtain green.
 4. Pass `cargo run --release -p crate-cli -- coverage --line-threshold 100 --branch-threshold 100 --inc-line-threshold 100 --inc-branch-threshold 100 --base-ref origin/master --show-missed`.
 5. Bump `[workspace.package].version`, run `cargo run -p crate-cli -- sync`, verify docs, and merge via PR before cascading downstream upgrades.
 
-The repository hook `.githooks/pre-commit` runs double `crate fmt`, both formatting checks, Clippy with `-D warnings`, workspace tests, the same 100% full/incremental line/branch coverage gate, and the release workspace check. It may auto-stage newly formatter-created changes; never bypass it.
+The repository hook `.githooks/pre-commit` runs double `crate fmt`, both formatting checks, Clippy with `-D warnings`, workspace tests, the same 100% full/incremental line/branch coverage gate, and the release workspace check. It builds release `crate-cli`, may auto-stage newly formatter-created changes, and invokes staged Rust/TOML gates unless the global pre-commit wrapper is already active. Never bypass it.
+
+### Commit-message hook
+
+`.githooks/commit-msg` requires a message file and prefers the global `verify_english_only.py` verifier. Its self-contained fallback:
+
+- strips comment lines and trailing blank lines, then rejects an empty message;
+- requires a Conventional Commit subject using `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci`, `chore`, `style`, or `revert`, with optional lowercase scope and optional `!`;
+- requires `: ` followed by a lowercase letter or digit, a maximum subject length of 72 characters, and no trailing period;
+- rejects any non-ASCII character on every non-comment line, not only the subject.
 
 CI `.github/workflows/rust.yml` has jobs `setup`, `check`, `tests`, `coverage`, `clippy`, `build`, `publish`, and `release`:
 
@@ -114,14 +123,14 @@ The available authoritative downstream sources are:
 
 | Consumer | Source HEAD | Version | Direct ctares dependencies |
 | --- | --- | --- | --- |
-| `hyperlane` | `7d8939e4dbab079f97e99c7c1957ccedc1180a12` | `23.5.0` | `crate-cli`, `color-output`, `lombok-macros`, `tokio-broadcast` |
-| `euv` | `2e40c5e0e8c6eda202747ced6f68f339177fcee1` | `0.59.1` | `crate-cli`, `lombok-macros` |
+| `hyperlane` | `2748202b1b32b42730b1be121cf45ae4b7aa44d3` | `23.6.0` | `crate-cli`, `color-output`, `lombok-macros`, `tokio-broadcast` |
+| `euv` | `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` | `0.62.0` | `crate-cli`, `lombok-macros` |
 
-Evidence: `hyperlane/Cargo.toml` and `euv/Cargo.toml` in the synchronized source set.
+Evidence: `hyperlane/Cargo.toml`, its member manifests and `[workspace.dependencies]`, and the corresponding `euv` manifests in the synchronized source set. All four direct ctares pins and the euv `crate-cli` pin are `11.4.0`.
 
-`euv` also depends on `hyperlane = 23.5.0` and `hyperlane-plugin-sse = 23.5.0`. Therefore the verified Tier 1 cascade order is:
+`euv` also depends on optional `hyperlane = 23.6.0` and `hyperlane-plugin-sse = 23.6.0` through `update-server = ["dep:hyperlane", "dep:hyperlane-plugin-sse"]` in `euv-cli`. Therefore the verified Tier 1 cascade order is:
 
-1. Publish and verify ctares `11.3.0` (or the intended next shared version).
+1. Publish and verify ctares `11.4.0` (or the intended next shared version).
 2. Upgrade and publish `hyperlane` against the new ctares crates.
 3. Upgrade and publish `euv` against both the new ctares crates and the upgraded `hyperlane` crates.
 

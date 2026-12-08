@@ -1,14 +1,14 @@
 # A bump that leaves the old caret range is red by design
 
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
-The internal path dependencies in root `Cargo.toml` use caret requirements such as `version = "23.5.0"`. Cargo semver treats that as `>=23.5.0, <24.0.0`.
+The internal path dependencies in root `Cargo.toml` use caret requirements such as `version = "23.6.0"`. Cargo semver treats that as `>=23.6.0, <24.0.0`.
 
 | root version bump | before `crate sync` | reason |
 |---|---|---|
-| `23.5.0` → `23.5.1` | resolves | inside `^23.5.0` |
-| `23.5.0` → `23.6.0` | resolves | still inside `^23.5.0` |
-| `23.5.0` → `24.0.0` | fails version resolution | outside `^23.5.0` until pins are synchronized |
+| `23.6.0` → `23.6.1` | resolves | inside `^23.6.0` |
+| `23.6.0` → `23.7.0` | resolves | still inside `^23.6.0` |
+| `23.6.0` → `24.0.0` | fails version resolution | outside `^23.6.0` until pins are synchronized |
 
 The table follows Cargo semver for the current root requirement.
 
@@ -17,10 +17,10 @@ The table follows Cargo semver for the current root requirement.
 After only the root workspace version changes, member path requirements still name the old range. Cargo then reports a version-selection error before compilation, for example:
 
 ```text
-failed to select a version for the requirement `http-compress = "^23.5.0"`
+failed to select a version for the requirement `http-compress = "^23.6.0"`
 ```
 
-The PR diff is one line in root `Cargo.toml`. Do not "fix" application code or hand-edit every member manifest; the `master` publish job runs `crate sync` after merge.
+The table diagnoses a **temporary root-only** bump; it is not the prescribed release preparation. `AGENTS.md` requires the root version and internal pins to move together before merge. Do not "fix" application code or hand-edit every member manifest; update the root dependency pins and run `crate sync`. The `master` publish job runs `crate sync` again as an idempotent safety net.
 
 ## Designed-in red versus a real failure
 

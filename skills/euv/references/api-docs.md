@@ -1,10 +1,10 @@
 # `euv-docs` public API
 
-Source: `docs/src/` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
-Curated public-API inventory, not an exhaustive rustdoc dump. The standalone
-binary was built at this SHA; `--help`, static generation (75 pages), and the
-headless viewer were exercised. Multi-locale WASM compilation and browser/device
-behavior were not executed and require `wasm-pack` plus the `wasm32` target.
+Source: `docs/src/` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
+Curated public-API inventory, not an exhaustive rustdoc dump. Names and
+signatures were checked in source; examples are not compiled as standalone
+crates. No builds, docs generation, headless viewer, WASM compilation, or
+browser/device behavior were executed during this documentation sync.
 
 The crate combines a native viewer, static HTML/SVG generator, compressed
 documentation bundle codec, and multi-locale WASM site builder. Generated sites
@@ -107,11 +107,18 @@ Core types are `DocSite`, `DocPage`, `DocBlock`, `DocTocItem`,
 
 Useful `DocSite` methods include `search`, `find_by_route`, `search_entries`,
 `find_by_route_or_key`, `catalog_tree`, `resolve_readable_route`,
-`catalog_ordered_routes`, and `resolved_lang`. `DocTocTreeNode::from_flat`
+`catalog_ordered_routes`, `section_ordered_routes_from_tree`,
+`section_ordered_routes`, and `resolved_lang`. `DocTocTreeNode::from_flat`
 builds the nested TOC. Public constants include `DEFAULT_DOC_TITLE`,
 `DOCS_SITE_TITLE`, `DOCS_SITE_TAGLINE`, `DOCS_OFFICIAL_LOGO_URL`,
 `EUV_DOCS_RELEASE_MARKER`, `DOCS_CATALOG_CARD_CLASS`, and
 `DOCS_CATALOG_API_PATH = "/api/page-artifacts"`.
+
+`DocSite::section_ordered_routes_from_tree(&self, catalog: &[DocCatalogNode], route: &str) -> Vec<String>`
+and `DocSite::section_ordered_routes(&self, route: &str) -> Vec<String>` return
+readable routes strictly scoped to the top-level directory owning `route`. Home,
+`/directory`, and single-page sections return no cross-directory neighbors.
+Evidence: `docs/src/model/impl.rs`.
 
 ## `parser`
 
@@ -141,11 +148,21 @@ Native entry points:
 - `docs_default_render_config(headless: bool) -> RenderConfig`.
 - `DocsViewerState::new(...)`, `mount_docs_viewer_with_state`,
   `mount_doc_page_with_context`, `mount_docs_catalog`, and `mount_docs_footer`.
+- `DocsViewerState::find_page_fast(&self, route: &str) -> Option<&DocPage>`
+  uses the route index with normalized site lookup as fallback.
+- `DocsViewerState::has_scoped_sidebar(&self, route: &str) -> bool` reports
+  whether the active route has a non-empty scoped sidebar.
+- `DocsViewerState::section_ordered_routes(&self, route: &str) -> Vec<String>`
+  reuses the cached catalog tree for section-scoped navigation.
+- `DocsViewerState::swipe_routes_with_section_barriers(&self) -> Vec<String>`
+  inserts empty-string barriers between top-level projects.
 - Locale/history helpers: `build_locale_switch_url`,
   `resolve_locale_switch_href`, `normalize_docs_history_target`, and
   `apply_docs_history_navigation`.
 - Catalog helpers: `parse_catalog_artifacts_json`, `format_catalog_bytes`, and
   `format_catalog_utc`.
+
+Evidence: `docs/src/viewer/impl.rs`.
 
 WASM exports include `boot_wasm_docs_bundle`,
 `boot_wasm_docs_compressed_bundle`, `wasm_docs_render_route`, pointer, scroll,

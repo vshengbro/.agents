@@ -1,33 +1,33 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!tip]
 >
-> `hyperlane` 框架提供了完整的连接状态管理功能，通过 `Stream` 对象管理连接的关闭状态，以及 `Keep-Alive` 连接支持。
+> `hyperlane` provides complete connection-state management through `Stream`, including connection-closure state and `Keep-Alive` support.
 
-## 连接状态管理
+## Connection-State Management
 
-### 设置连接关闭
+### Marking the Connection as Closed
 
 ```rust
 stream.set_closed(true);
 ```
 
-## 读取请求
+## Reading Requests
 
 ### try_get_http_request
 
 > [!tip]
 >
-> 从 TCP 流中读取并解析下一个 HTTP 请求。如果连接已关闭，返回 `RequestError::ServerClosedConnection` 错误。支持超时配置。
+> Read and parse the next HTTP request from the TCP stream. Returns `RequestError::ServerClosedConnection` if the connection is closed. Supports timeout configuration.
 
 ```rust
 let request_result: Result<Request, RequestError> = stream.try_get_http_request().await;
 ```
 
-## Keep-Alive 连接
+## Keep-Alive Connections
 
-### 检查是否启用 Keep-Alive
+### Check Whether Keep-Alive Is Enabled
 
 ```rust
 let keep_alive: bool = ctx.get_request().is_enable_keep_alive();
@@ -37,19 +37,19 @@ let keep_alive: bool = ctx.get_request().is_enable_keep_alive();
 
 > [!tip]
 >
-> 判断连接是否应该保持活跃，需要结合 `keep_alive` 参数和连接关闭状态综合判断。
+> Whether the connection should remain active depends on both the `keep_alive` argument and the connection-closure state.
 
 ```rust
 let keep_alive: bool = stream.is_keep_alive(ctx.get_request().is_enable_keep_alive());
 ```
 
-## 基本使用示例
+## Basic Usage Examples
 
-#### 原生写法
+#### Native Form
 
-##### 手动管理长连接
+##### Manual Keep-Alive Management
 
-> 框架默认会处理长连接，对开发者也提供了手动管理长连接的方式。
+> The framework handles keep-alive connections by default and also provides a way for developers to manage them manually.
 
 ```rust
 while stream.try_fill_http_request(ctx.get_mut_request()).await.is_ok() {
@@ -60,23 +60,23 @@ while stream.try_fill_http_request(ctx.get_mut_request()).await.is_ok() {
 }
 ```
 
-##### 关闭连接
+##### Close the Connection
 
 > [!tip]
 >
-> 将 `Stream` 标记为已关闭；后续发送会返回 `ConnectionClosed`，pipeline 不会继续复用该连接。它不会立即 shutdown 底层 transport；需要显式关闭时调用 `stream.shutdown().await`。
+> Mark the `Stream` as closed; subsequent sends return `ConnectionClosed`, and the pipeline will not reuse the connection. This does not immediately shut down the underlying transport; call `stream.shutdown().await` for explicit closure.
 
 ```rust
 stream.set_closed(true);
 ```
 
-#### 属性宏写法
+#### Attribute Macro Form
 
-##### 使用 closed 属性宏
+##### Using the closed Attribute Macro
 
 > [!tip]
 >
-> 可以使用 `#[closed]` 在函数体开头注入 `stream.set_closed(true)`。它不是“连接已关闭”事件检测器；注入后，同一函数体内的后续发送会失败。需要显式 transport shutdown 时调用 `stream.shutdown().await`。
+> `#[closed]` injects `stream.set_closed(true)` at the start of the function body. It is not a "connection closed" event detector; after injection, subsequent sends in the same function body fail. Call `stream.shutdown().await` for explicit transport shutdown.
 
 ```rust
 use hyperlane::*;

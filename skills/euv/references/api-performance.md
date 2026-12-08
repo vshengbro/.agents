@@ -1,10 +1,7 @@
 # `euv-performance` public API and gates
 
 Source: `performance/src/` and `performance/observability/` at
-`2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`. Curated public API,
-not an exhaustive rustdoc dump. Validator self-tests and the headless verify
-baseline path were executed at this SHA; benchmark numbers remain host/GPU
-specific.
+`3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`. Curated public API, not an exhaustive rustdoc dump. Examples are source-checked; benchmark numbers remain host/GPU specific and were not regenerated at this HEAD.
 
 `performance` is a workspace member with its own manifest
 (`--manifest-path performance/Cargo.toml`). The root `euv` package excludes the
@@ -16,7 +13,7 @@ high-refresh stress, TTFF, allocations, and observability.
 ## CLI
 
 The binary supports `--filter=<name>` (or `--filter <name>`), `--json`,
-`--ttff`, `--stress-matrix`, `--parallel-ab`, and
+`--ttff`, `--stress-matrix`, `--hotspot-stress`, `--parallel-ab`, and
 `--observability-json[=<path>]` (`performance/src/main.rs`). It has no
 `--help`/`--version` handler; unknown arguments are ignored, so invoking it with
 `--help` runs the ordinary full benchmark suite.
@@ -26,6 +23,7 @@ cargo run --manifest-path performance/Cargo.toml -- --json
 cargo run --manifest-path performance/Cargo.toml -- --filter reactive --json
 cargo run --manifest-path performance/Cargo.toml -- --ttff --json
 cargo run --manifest-path performance/Cargo.toml -- --stress-matrix --json
+cargo run --manifest-path performance/Cargo.toml -- --hotspot-stress --json
 cargo run --manifest-path performance/Cargo.toml -- --parallel-ab --json
 cargo run --manifest-path performance/Cargo.toml -- --observability-json=observability.json
 ```
@@ -47,6 +45,7 @@ Use `allocation_tracking_active()` to check.
   partial-damage A/B, virtual-list tail, resize, TUI diff, 240/360/480Hz
   scenarios, 2D/3D pacing, and cold-start TTFF. The vector capacity hint of 13
   is not the executed count.
+- Hotspot stress suite: **17 cases** covering dirty layout, hit testing, pointer routing, display-list construction, rasterization, glyph shaping, reactive fan-out/diamonds, HiDPI quality, backend overhead, and 3D water-horizon quality. `run_filtered_hotspot_stress_suite(filter: Option<&str>) -> HotspotStressReport`, `format_hotspot_stress_report`, and `hotspot_stress_to_json` are public. Reports contain `HotspotStressEntry`; quality helpers expose `VisualQualityMetrics` and `Water3dHorizonMetrics`.
 - Parallel A/B suite: **six cases**, AB-1 through AB-6: sparse reactivity,
   heavy text reflow, 20k grid, 50k spring indirect, mixed dashboard, and
   pipelined dirty spans.
@@ -54,7 +53,8 @@ Use `allocation_tracking_active()` to check.
 Public reports include `BenchReport` / `BenchMetric`, `StressMatrixReport` /
 `StressMatrixEntry` / `LatencyDistribution` / `PartialDamageAbSummary`,
   `ColdStartTtffReport` / `ColdStartTtffStages`, `ParallelAbReport` /
-  `ParallelAbCaseResult`, and `ObservabilityReportV1`.
+  `ParallelAbCaseResult`, `HotspotStressReport` / `HotspotStressEntry` /
+  `VisualQualityMetrics` / `Water3dHorizonMetrics`, and `ObservabilityReportV1`.
 
 ## Public API by module
 
@@ -87,6 +87,10 @@ Suite entry points are `run_stress_matrix`, `run_filtered_stress_matrix`,
 `format_stress_matrix_report`, and `stress_matrix_to_json`. Public budget
 constants are `BUDGET_480HZ_US`, `BUDGET_360HZ_US`, `BUDGET_240HZ_US`, and
 `BUDGET_144HZ_MS`.
+
+### `hotspot_stress`
+
+`run_filtered_hotspot_stress_suite(filter: Option<&str>) -> HotspotStressReport` runs the 17 named hotspot cases. `format_hotspot_stress_report` renders the terminal table and `hotspot_stress_to_json` serializes it. `HotspotStressEntry` records percentiles, throughput, allocations, peak live bytes, and detail; `HotspotStressReport` adds `allocation_tracking`. `VisualQualityMetrics` and `Water3dHorizonMetrics` are returned by the visual-quality helper functions and can be inspected separately from the summary entry.
 
 ### `ttff`
 
@@ -158,8 +162,4 @@ inspect every distribution archive. Pure-Rust protocol APIs are not
 `devtools`-gated and may retain protocol strings when linked, so the scan result
 is specific to the produced `euv-example` artifacts.
 
-`scripts/test/coverage-gate.sh` runs `cargo +nightly llvm-cov` and
-`coverage-gate.py`. The baseline targets 100% line/branch coverage, but the
-current enforced minima are full line `78%`, full branch `58%`, incremental
-line `90%`, and incremental branch `70%`; do not describe the gate as currently
-requiring 100%.
+The current CI coverage job installs `crate-cli` and runs `crate coverage --profile coverage --line-threshold 78 --branch-threshold 58 --inc-line-threshold 90 --inc-branch-threshold 70 --base-ref <ref> --json-out dist/coverage/coverage-report.json --show-missed`. The old `scripts/test/coverage-gate.sh` and `.py` files no longer exist. The 100% line/branch values are targets, not the enforced minima.

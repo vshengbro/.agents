@@ -1,13 +1,13 @@
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 
 > [!tip]
 >
-> `hyperlane-macros` 提供了多种请求数据提取属性宏，用于在路由处理函数中便捷地获取请求的各个部分，无需手动调用 `ctx.get_request()`。
+> `hyperlane-macros` provides attribute macros for extracting request data in route handlers without manually calling `ctx.get_request()`.
 
-## 请求体提取
+## Request Body Extraction
 
-### 原始请求体
+### Raw Request Body
 
 ```rust
 use hyperlane::*;
@@ -23,13 +23,13 @@ impl ServerHook for BodyRoute {
 
     #[request_body(body)]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        // body 可用作 &RequestBody (&Vec<u8>)
+        // body can be used as &RequestBody (&Vec<u8>)
         Status::Continue
     }
 }
 ```
 
-支持多参数提取：
+Multiple-parameter extraction is supported:
 
 ```rust
 #[request_body(body1, body2)]
@@ -38,7 +38,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### JSON 请求体（解析失败 panic）
+### JSON Request Body (Panics on Parse Failure)
 
 ```rust
 use serde::{Deserialize, Serialize};
@@ -59,13 +59,13 @@ impl ServerHook for JsonRoute {
 
     #[request_body_json(user: User)]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        // user 可直接使用，类型为 User
+        // user can be used directly and has type User
         Status::Continue
     }
 }
 ```
 
-支持多参数：
+Multiple parameters are supported:
 
 ```rust
 #[request_body_json(user: User, config: Config)]
@@ -74,14 +74,14 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-### JSON 请求体（安全方式，返回 Result）
+### JSON Request Body (Fallible Form, Returns Result)
 
 ```rust
 #[request_body_json_result(user: User)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // user 类型为 Result<User, serde_json::Error>
+    // user has type Result<User, serde_json::Error>
     if let Ok(user_data) = user {
-        // 使用 user_data
+        // Use user_data
     }
     Status::Continue
 }
@@ -89,11 +89,11 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 > [!warning]
 >
-> `#[request_body_json]` 解析失败会 panic；`#[request_body_json_result]` 返回 `Result` 类型，可由开发者自行处理错误。
+> `#[request_body_json]` panics on parse failure; `#[request_body_json_result]` returns a `Result` so the developer can handle the error.
 
-## 请求头提取
+## Request Header Extraction
 
-### 不安全获取（获取不到 panic）
+### Panicking Extraction
 
 ```rust
 #[route("/header")]
@@ -106,20 +106,20 @@ impl ServerHook for HeaderRoute {
 
     #[request_header(HOST => host_value)]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        // host_value 类型为 RequestHeadersValueItem
+        // host_value has type RequestHeadersValueItem
         Status::Continue
     }
 }
 ```
 
-### 安全获取（返回 Option）
+### Fallible Extraction (Returns Option)
 
 ```rust
 #[try_get_request_header(HOST => host_value)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // host_value 类型为 Option<RequestHeadersValueItem>
+    // host_value has type Option<RequestHeadersValueItem>
     if let Some(host) = host_value {
-        // 使用 host
+        // Use host
     }
     Status::Continue
 }
@@ -127,19 +127,19 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 > [!tip]
 >
-> 请求头 key 使用框架常量（如 `HOST`、`CONTENT_TYPE`）或字符串字面量（如 `"X-Custom-Header"`）。
+> Request-header keys use framework constants (such as `HOST` and `CONTENT_TYPE`) or string literals (such as `"X-Custom-Header"`).
 
-### 获取所有请求头
+### Get All Request Headers
 
 ```rust
 #[request_headers(headers)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // headers 类型为 &RequestHeaders
+    // headers has type &RequestHeaders
     Status::Continue
 }
 ```
 
-支持多参数：
+Multiple parameters are supported:
 
 ```rust
 #[request_headers(h1, h2)]
@@ -148,39 +148,39 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-## 查询参数提取
+## Query Parameter Extraction
 
-### 不安全获取（获取不到 panic）
+### Panicking Extraction
 
 ```rust
 #[request_query("key" => query_value)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // query_value 类型为 RequestQuerysValue
+    // query_value has type RequestQuerysValue
     Status::Continue
 }
 ```
 
-### 安全获取（返回 Option）
+### Fallible Extraction (Returns Option)
 
 ```rust
 #[try_get_request_query("key" => query_value)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // query_value 类型为 Option<RequestQuerysValue>
+    // query_value has type Option<RequestQuerysValue>
     Status::Continue
 }
 ```
 
-### 获取所有查询参数
+### Get All Query Parameters
 
 ```rust
 #[request_querys(querys)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // querys 类型为 &RequestQuerys
+    // querys has type &RequestQuerys
     Status::Continue
 }
 ```
 
-支持多参数：
+Multiple parameters are supported:
 
 ```rust
 #[request_querys(q1, q2)]
@@ -189,61 +189,61 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 }
 ```
 
-## 请求路径提取
+## Request Path Extraction
 
 ```rust
 #[request_path(path)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // path 类型为 &RequestPath (&String)
+    // path has type &RequestPath (&String)
     Status::Continue
 }
 ```
 
-## 请求版本提取
+## Request Version Extraction
 
 ```rust
 #[request_version(version)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // version 类型为 &RequestVersion (&HttpVersion)
+    // version has type &RequestVersion (&HttpVersion)
     Status::Continue
 }
 ```
 
-## Cookie 提取
+## Cookie Extraction
 
-### 不安全获取（获取不到 panic）
+### Panicking Extraction
 
 ```rust
 #[request_cookie("session_id" => session)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // session 类型为 String
+    // session has type String
     Status::Continue
 }
 ```
 
-### 安全获取（返回 Option）
+### Fallible Extraction (Returns Option)
 
 ```rust
 #[try_get_request_cookie("session_id" => session)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // session 类型为 Option<String>
+    // session has type Option<String>
     Status::Continue
 }
 ```
 
-### 获取所有 Cookie
+### Get All Cookies
 
-`#[request_cookies]` 调用 `Request::get_cookies()`，返回 `HashMapXxHash3_64<String, String>`；缺少 `Cookie` 请求头时会 panic。可恢复场景请使用 `Request::try_get_cookies()`。
+`#[request_cookies]` calls `Request::get_cookies()` and returns `HashMapXxHash3_64<String, String>`; it panics when the `Cookie` request header is missing. Use `Request::try_get_cookies()` in recoverable scenarios.
 
 ```rust
 #[request_cookies(cookie_value)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // cookie_value 类型为 HashMapXxHash3_64<String, String>
+    // cookie_value has type HashMapXxHash3_64<String, String>
     Status::Continue
 }
 ```
 
-支持多参数：
+Multiple parameters are supported:
 
 ```rust
 #[request_cookies(c1, c2)]

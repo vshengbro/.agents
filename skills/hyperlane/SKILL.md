@@ -12,8 +12,8 @@ license: MIT
 
 ## 1. Source and mandatory rules
 
-- Baseline: Hyperlane `23.5.0` at `7d8939e4dbab079f97e99c7c1957ccedc1180a12`. Use the checked-out source, not crates.io or an older local checkout, as truth.
-- Apply `~/.agents/skills/rust-standards` before editing `.rs` or `Cargo.toml`, `~/.agents/skills/agents-standards` for `AGENTS.md`/`README.md` governance, and `~/.agents/skills/git-standards` for commits and PRs.
+- Baseline: Hyperlane `23.6.0` at `2748202b1b32b42730b1be121cf45ae4b7aa44d3`. Use the checked-out source, not crates.io or an older local checkout, as truth.
+- Apply `~/.agents/skills/rust-standards` before editing `.rs` or `Cargo.toml`, `~/.agents/skills/unit-testing-standards` for test-first behavior coverage, `~/.agents/skills/agents-standards` for `AGENTS.md`/`README.md` governance, and `~/.agents/skills/git-standards` for commits and PRs.
 - Keep root and crate READMEs free of `AGENTS.md`, `.agents/`, and AI-skill references.
 - Fix protocol, wire, and transport defects in `type/`, `core/src/protocol/`, or the relevant codec—not in routes or plugins.
 - Resolve workspace membership and versions from root `Cargo.toml` plus `cargo metadata --no-deps --format-version 1`.
@@ -56,7 +56,7 @@ Preserve one-way dependencies from constants/codecs through wire types to core, 
 - HTTP wire types and generated accessors: [api-type](references/api-type.md)
 - HTTP client: [api-request](references/api-request.md)
 - Compression and constants: [api-compress](references/api-compress.md), [api-constant](references/api-constant.md)
-- All 79 proc macros: [api-macros](references/api-macros.md)
+- All 80 proc macros (79 attributes/functions plus the `OpenApiSchema` derive): [api-macros](references/api-macros.md)
 - Compile-time OpenAPI metadata and serving: [openapi](references/openapi.md)
 - CLI library and commands: [api-cli](references/api-cli.md)
 - Plugin inventory, attachment and initialization: [plugins](references/plugins.md), [api-plugins](references/api-plugins.md)
@@ -76,7 +76,7 @@ Preserve one-way dependencies from constants/codecs through wire types to core, 
 - Prefer `ctx.build_response()` or `ctx.try_send_response(stream)` for HEAD-aware serialization. Explicit `stream.send(...)` writes bytes verbatim.
 - Neither core WebSocket helpers nor `hyperlane-plugin-websocket` sends the `101` handshake automatically; applications must send it before entering the WebSocket read/broadcast loop.
 - `#[closed]` is not a closed-connection detector: it injects `stream.set_closed(true)` at function entry, before the body.
-- `#[openapi]` only registers static metadata; it does not register a route or install a plugin. Apply `#[route]` separately, and initialize `OpenApiPlugin` before `#[hyperlane(server: Server)]` installs `OpenapiHook`.
+- `#[openapi]` only registers static metadata; it does not register a route or install a plugin. Apply `#[route]` separately, and initialize `OpenApiPlugin` before `#[hyperlane(server: Server)]` installs `OpenapiHook`. `#[derive(OpenApiSchema)]` emits `OPENAPI_SCHEMA_NAME` and `OPENAPI_SCHEMA_JSON`; attach them with `request_schema = Type` or `response(status = 200, schema = Type)`.
 - Unconfigured attribute hooks remain transparent; explicit helpers and special plugins follow their own contracts (for example, negotiate can still perform default compression negotiation before initialization). Read each `init` signature and plugin contract; fallible initializers may validate before returning an existing singleton.
 
 ## 6. Error handling
@@ -90,14 +90,21 @@ Preserve one-way dependencies from constants/codecs through wire types to core, 
 ## 7. Verification and release
 
 ```sh
-cargo run -p hyperlane-cli -- fmt && cargo run -p hyperlane-cli -- fmt && cargo run -p hyperlane-cli -- fmt --check
-crate fmt --check && cargo fmt --all -- --check
+crate fmt
+crate fmt
+cargo run -p hyperlane-cli -- fmt
+cargo run -p hyperlane-cli -- fmt
+crate fmt --check
+cargo run -p hyperlane-cli -- fmt --check
+cargo fmt --all -- --check
 cargo clippy --workspace --all-features --all-targets -- -D warnings
 cargo test --workspace --all-features
 cargo check --release --workspace --all-features
+crate coverage --line-threshold 100 --branch-threshold 100 --inc-line-threshold 100 --inc-branch-threshold 100 --base-ref origin/master --show-missed
 ```
 
 - `hyperlane fmt` runs unified `crate-cli` formatting, workspace `cargo fmt` for workspace/`Cargo.toml` targets, Hyperlane attribute normalization, then a second `cargo fmt` only when attributes changed and not checking. A single non-manifest file skips the workspace `cargo fmt` passes.
-- Release from source truth: bump only `[workspace.package].version`; the `master` publish job requires the `coverage` gate, runs `crate sync`, `crate fmt`, `hyperlane fmt`, repeats formatting when it created the sync commit, then publishes and releases.
+- Release preparation must satisfy both source mandates: bump `[workspace.package].version` **and internal `[workspace.dependencies]` pins together**, then run `crate sync` and verify alignment/diffs. The `master` publish workflow also runs `crate sync`; that automation does not replace the aligned pre-merge release diff required by `AGENTS.md`. The workflow then runs formatting, publishing, and release jobs, with `coverage` as a required gate.
+- `crate coverage` with 100% full and incremental line/branch thresholds is mandatory. Apply `~/.agents/skills/rust-standards` and `~/.agents/skills/unit-testing-standards` gates: test new behavior first under real wire bytes and never weaken assertions to pass.
 - `PACKAGES` in the release workflow is release-note input, not publish order. Downstream repository cascades are external policy and are not established by this source tree.
 - Pass structural, dependency-ordering, and pure-English gates without bypassing hooks. Verify remote SHA/content after any push performed by the integrating agent.

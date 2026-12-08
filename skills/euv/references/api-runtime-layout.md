@@ -1,6 +1,6 @@
 # Runtime services and parallel/SoA layout
 
-Source baseline: `euv` `0.59.1` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
+Source baseline: `euv` `0.62.0` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
 
 `euv-core` declares the source groups as private modules and root-re-exports their
 public items; the `euv` facade then does `pub use { euv_core::*, euv_macros::* }`.
@@ -9,9 +9,8 @@ Use `euv::LayoutEngine` or `euv_core::LayoutEngine`, not a public
 `core/src/platform/` is `viewport`; the runtime/layout groups below are re-exported through
 `pub use` globs.
 
-Names and signatures below were checked against source. Rust snippets were
-compile-checked in a scratch crate against this source but were not executed.
-Runtime performance and target-specific behavior require compiler/device
+Names and signatures below were checked against source. Rust snippets were not
+compiled for this reconciliation. Runtime performance and target-specific behavior require compiler/device
 verification.
 
 ## Worker pool (`core/src/parallel/`)

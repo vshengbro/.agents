@@ -1,6 +1,6 @@
 # Request path ownership
 
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 The request path performs hashing, response serialization, and buffer recycling
 in place. The bytes on the wire are defined by the serializer and parser; memory

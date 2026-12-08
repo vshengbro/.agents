@@ -1,6 +1,8 @@
-# euv-ui 0.59.1 cross-platform runtime patterns
+# euv-ui 0.62.0 cross-platform runtime patterns
 
-> Baseline: euv-ui **0.59.1** / `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
+> Baseline: euv-ui **0.62.0** / `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
+
+Examples are illustrative and were not compiled; no builds or tests were run during this documentation sync.
 
 This reference replaces browser/tag styling recipes with the current native scene, layout, soft-keyboard, gesture, overlay, transition, blur-isolation, and idle-power contracts. Import core types/macros from `euv` and UI APIs from `euv-ui`; see [public-api.md](public-api.md).
 
@@ -216,10 +218,10 @@ Evidence: `ui/src/component/button/impl.rs`, `ui/src/component/form/impl.rs`, `u
 
 `EuvRouter::route_component(path, title, factory)` registers a typed component page; `route_with_retention(path, title, retention, builder)` is the direct `NodeId` alternative (`PageRetention::{Freeze, Destroy, Alive}`).
 
-`router.outlet(fallback)` creates the reactive outlet with modifiers `with_theme(theme)`, `with_page_padding(signal)`, `with_route_order(paths)`, and `with_double_back_exit(true)`. Do not build a second route match table in the example app; use `SHOWCASE_ROUTES` (27 routes) as the single registry.
+`router.outlet(fallback)` creates the reactive outlet with modifiers `with_theme(theme)`, `with_page_padding(signal)`, `with_route_order(paths)`, and `with_double_back_exit(true)`. Do not build a second route match table in the example app; use `SHOWCASE_ROUTES` (26 routes) as the single registry.
 
 - **Complete Frame-1 rendering**: When the glyph atlas grows during Frame 1, rescale pending glyph UV coordinates incrementally so all text renders cleanly on the very first presented frame with zero missing glyphs.
-- **Static `Idle` pill & zero-CPU sleep**: When a static route stops animating, `AppRunner` schedules one low-power settle paint after `IDLE_SETTLE_SECS` (`0.35` s / `350 ms`) updating the topbar FPS pill to `SHELL_FPS_IDLE_LABEL` (`"Idle"`) before parking without a continuous frame loop (`0.0` FPS; measure near-zero CPU). Non-game pages MUST NOT run idle `rAF` loops; animated routes (`/game`, `/game3d`, `/water`, `/blender`, `/engine-sandbox`, `/stress`) MUST suspend cleanly on `SystemEvent::Background`.
+- **Static `Idle` pill & zero-CPU sleep**: When a static route stops animating, `AppRunner` schedules one low-power settle paint after `IDLE_SETTLE_SECS` (`0.35` s / `350 ms`) updating the topbar FPS pill to `SHELL_FPS_IDLE_LABEL` (`"Idle"`) before parking without a continuous frame loop (`0.0` FPS; measure near-zero CPU). Non-game pages MUST NOT run idle `rAF` loops; animated routes (`/game`, `/game3d`, `/water`, `/blender`, `/stress`) MUST suspend cleanly on `SystemEvent::Background`.
 
 Evidence: `ui/src/router/impl.rs`, `core/src/app/runner/const.rs`, `core/src/app/runner/impl.rs`, `ui/src/component/layout/const.rs`, `example/src/pages/shell/fn.rs`.
 

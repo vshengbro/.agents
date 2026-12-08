@@ -1,6 +1,6 @@
-# euv-ui 0.59.1 verification and protocol gates
+# euv-ui 0.62.0 verification and protocol gates
 
-> Baseline: `euv` `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
+> Baseline: `euv` `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
 > Source of truth: `cli/src/args/enum.rs`, `cli/src/verify/`, `automation/src/verify_protocol/`, `performance/observability/scripts/validate_verify_protocol.py`, and `performance/observability/baselines/v1.json`.
 
 ## 1. CLI surface
@@ -19,7 +19,7 @@ Usage: euv verify [OPTIONS]
   -h, --help                 print help
 ```
 
-`euv --version` reports `euv 0.59.1`. The binary is named `euv` in package `euv-cli`; use `cargo run -p euv-cli --bin euv -- ...` when invoking through Cargo.
+`euv --version` reports `euv 0.62.0`. The binary is named `euv` in package `euv-cli`; use `cargo run -p euv-cli --bin euv -- ...` when invoking through Cargo.
 
 Suite selection:
 
@@ -166,12 +166,12 @@ The CLI does not load this baseline implicitly. Pass `--baseline` explicitly to 
 |---|---|
 | `ui/tests/theme` | 17 schemes, 34 Light/Dark token pairs, 9 surface roles, 9 interaction roles, WCAG and hover invariance |
 | `automation` headless protocol | deterministic synthetic scenes under `/verify/*`, `/feed`, and `/docs`; it does not traverse `SHOWCASE_ROUTES` |
-| `example/tests/showcase/redesign` | `redesign_all_routes_mount_cleanly_with_zero_overflow_across_viewports`: 27 static routes plus injected `/promo-live` at 390×844, 1280×800, 1920×1080. `all_27_pages_four_viewports_light_dark_ui_consistency_and_anomaly_audit`: 27 routes × 4 viewports × Light/Dark with zero anomaly errors and no static-route idle leaks, plus a 6-scheme × 2-mode overview audit. `redesign_wcag_contrast_across_all_routes_light_and_dark`: 27 routes × 6 theme pairs at 1280×800 with a 3.0 contrast threshold |
-| `example/tests/showcase/fullscreen_parity` | 9 fullscreen routes × Light/Dark × compact/desktop with Shadcn; game exit-button checks |
+| `example/tests/showcase/redesign` | `redesign_all_routes_mount_cleanly_with_zero_overflow_across_viewports`: 26 static routes plus injected `/promo-live` at 390×844, 1280×800, 1920×1080. `all_27_pages_four_viewports_light_dark_ui_consistency_and_anomaly_audit` retains its source test name but executes the current 26-route registry at four viewports × Light/Dark with zero anomaly errors and no static-route idle leaks, plus a 6-scheme × 2-mode overview audit. `redesign_wcag_contrast_across_all_routes_light_and_dark`: 26 routes × 6 theme pairs at 1280×800 with a 3.0 contrast threshold |
+| `example/tests/showcase/fullscreen_parity` | 8 fullscreen routes × Light/Dark × compact/desktop with Shadcn; game exit-button checks |
 | `example/tests/showcase/platform` | 6 platform routes at 390×844 and 1920×1080 |
 | `docs/tests/viewer_fixes` | real `/directory` navigation, project-scoped sidebar behavior, catalog SHA copy auto-reset, static HTML copy reset |
 
-Do not describe these as a 34-theme × 27-route runtime sweep. Theme-wide token/protocol checks and all-route scene tests are separate gates.
+Do not describe these as a 34-theme × 26-route runtime sweep. Theme-wide token/protocol checks and all-route scene tests are separate gates.
 
 ## 7. Failure handling
 

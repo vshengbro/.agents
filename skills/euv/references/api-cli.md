@@ -1,10 +1,9 @@
 # `euv-cli` public API
 
-Source: `cli/src/` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
-Curated API, not an exhaustive rustdoc dump. The CLI was built at this SHA and
-its `--help`, `targets --json`, `build --all --plan`, docs generation, local OTA
-sequence, and headless `verify` path were exercised. Device builds, Blender/GPU
-execution, and live update delivery still require the target/device.
+Source: `cli/src/` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
+Curated API, not an exhaustive rustdoc dump. Names and signatures were checked
+against this source baseline. CLI commands, device builds, Blender/GPU execution,
+and live update delivery were not rerun for this reconciliation.
 
 `cli/src/lib.rs` glob-re-exports `args`, `blender`, `builder`, `command`,
 `config`, `dx`, `fmt`, `hot`, `platform`, `update_server`, and `verify`.

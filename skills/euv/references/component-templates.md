@@ -1,8 +1,8 @@
-# euv-ui 0.59.1 component and route templates
+# euv-ui 0.62.0 component and route templates
 
-> Baseline: euv-ui **0.59.1** / `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
+> Baseline: euv-ui **0.62.0** / `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
 
-All examples use the current Rust component API. Flat modules keep props in `ui/src/component/<module>/struct.rs`; newer kits use nested paths such as `ui/src/component/layout_kit/scaffold/struct.rs` and `ui/src/component/forms_kit/selectors/struct.rs`. Behavior lives in sibling `impl.rs` or `fn.rs`. Component roots mount into the ambient `Context` and return `NodeId`. Import core types/macros from `euv` and components/tokens/hooks from `euv-ui`; see [public-api.md](public-api.md). Representative button/card/page/form/forms-kit/Markdown/Mermaid/chart/fullscreen/modal snippets were compiled against the pinned source; the showcase registration recipe is source-checked.
+All examples use the current Rust component API. Flat modules keep props in `ui/src/component/<module>/struct.rs`; newer kits use nested paths such as `ui/src/component/layout_kit/scaffold/struct.rs` and `ui/src/component/forms_kit/selectors/struct.rs`. Behavior lives in sibling `impl.rs` or `fn.rs`. Component roots mount into the ambient `Context` and return `NodeId`. Import core types/macros from `euv` and components/tokens/hooks from `euv-ui`; see [public-api.md](public-api.md). Examples are illustrative and were not compiled; no builds or tests were run during this documentation sync. The showcase registration recipe is source-checked.
 
 ## 1. Macro and composition rules
 
@@ -130,9 +130,11 @@ Evidence: `ui/src/component/card/struct.rs`, `ui/src/component/card/impl.rs`, `u
 - `EuvSection::new(title, tokens)` adds subtitle, trailing actions, optional collapse state, and children; `EuvSettingRow::new(title, control, tokens)` pairs setting metadata with a mounted control.
 - `EuvDataGrid::new(columns, rows, tokens)` supports typed `EuvDataGridColumn` / `EuvDataGridSort`, search, multi-sort, selection, pagination, and column visibility. Use it instead of `EuvTable` when those interactions are required.
 - `EuvSceneStudio::new(title, viewport, tokens)` composes `EuvPageScaffold`, `EuvToolbar`, optional `EuvGameViewportFrame`, `EuvPropertyInspector`, and `EuvDescriptions`; it is a composition shell, not itself the PBR renderer.
-- `EuvStreamingMarkdown` takes `content: Signal<String>`, `is_streaming: Signal<bool>`, and `tokens`, with optional `citations`, `thinking_elapsed_ms`, `max_height`, `style`, and link/citation/copy callbacks.
+- `EuvStreamingMarkdown` takes `content: Signal<String>`, `is_streaming: Signal<bool>`, and `tokens`, with optional `citations`, `thinking_elapsed_ms`, `max_height`, `code_blocks_collapsed_by_default`, `style`, and link/citation/copy callbacks.
+- `EuvMarkdown` forwards optional `code_blocks_collapsed_by_default` to fenced blocks; `EuvCodeBlock` exposes `collapsed_by_default`. `EuvMarkdownQuote`, `EuvMarkdownList`, and `EuvMarkdownDetails` expose the same `code_blocks_collapsed_by_default` field for nested blocks. All default to `false`.
+- `EuvChatThread` takes `messages: Signal<Vec<ChatMessageData>>` and `tokens`, with optional `max_height`, `auto_height`, `code_blocks_collapsed_by_default`, empty-state text, `style`, and callbacks. `auto_height(true)` removes the internal vertical scroll container. `ChatMessageData` and `EuvChatMessage` expose `token_usage: String`; `EuvChatMessage` also exposes `code_blocks_collapsed_by_default`. `EuvChatComposer` exposes optional `status_text: Option<Signal<String>>` telemetry.
 
-Evidence: `ui/src/component/layout_kit/scaffold/struct.rs`, `ui/src/component/data_kit/datagrid/struct.rs`, `ui/src/component/scene_studio/sandbox/struct.rs`, `ui/src/component/streaming_md/widget/struct.rs`.
+Evidence: `ui/src/component/layout_kit/scaffold/struct.rs`, `ui/src/component/data_kit/datagrid/struct.rs`, `ui/src/component/scene_studio/sandbox/struct.rs`, `ui/src/component/streaming_md/widget/struct.rs`, `ui/src/component/streaming_md/widget/impl.rs`, `ui/src/component/markdown/struct.rs`, `ui/src/component/markdown/impl.rs`, `ui/src/component/ai_dev/chat/struct.rs`, `ui/src/component/ai_dev/chat/impl.rs`.
 
 ## 4. Forms
 
@@ -246,7 +248,7 @@ let _: bool = validator.validate_all();
 | `EuvList` | `items: Vec<String>`, `tokens` |
 | `EuvTree` | `roots: Vec<EuvTreeNode>`, `tokens`, optional `selected` |
 | `EuvTable` | `headers`, `rows`, `tokens`, optional `style` |
-| `EuvVirtualList` | `total_items`, `item_height`, `scroll_y: Signal<f32>`, `tokens` |
+| `EuvVirtualList` | `EuvVirtualList::new(total_items, item_height, scroll_y, tokens)`; optional `viewport_height`, `overscan`; `.with_item_heights(Vec<f32>)`; `.mount_with(row_builder)` / `.mount_with_handle(row_builder)` |
 | `EuvViewport3D` | Required: `title`, `camera: Signal<EuvViewport3DCameraState>`, `fullscreen: Signal<bool>`, `tokens`; notable optional: `mode`, `debug_view`, `world`, `quality`, `painter`, Studio inspector signals/callbacks |
 
 - `EuvTone` variants are `Neutral`, `Primary`, `Success`, `Warning`, and `Destructive`.
@@ -325,7 +327,7 @@ Evidence: `ui/src/component/overlay/struct.rs`, `ui/src/component/overlay/impl.r
 
 ## 8. New showcase page and route
 
-At this baseline, `example/src/pages/mod.rs` declares 29 modules (including `common` and `shell`) while `SHOWCASE_ROUTES` has **27** registered routes (including `/blender`, `/ai-studio`, `/kit-gallery`, and `/engine-sandbox`). A page directory is not automatically a route. The complete path/mount table is in [public-api.md](public-api.md#10-showcase-route-registry).
+At this baseline, `example/src/pages/mod.rs` declares 27 page modules (including `shell`, excluding shared `common`; 28 module declarations total) while `SHOWCASE_ROUTES` has **26** registered routes (including `/blender`, `/ai-studio`, and `/kit-gallery`). A page directory is not automatically a route. The complete path/mount table is in [public-api.md](public-api.md#10-showcase-route-registry).
 
 ### 8.1 Page module
 
@@ -404,4 +406,4 @@ Evidence: `example/src/state/const.rs`, `example/src/pages/overview/fn.rs`.
 
 ## 10. Validation status
 
-Component names, props, and invariants above were checked against the pinned `0.59.1` source (`2e40c5e0e8c6eda202747ced6f68f339177fcee1`). Source counts are 27 component modules, 29 example page modules, and 27 `SHOWCASE_ROUTES` entries. Relevant suites include `ui/tests/{theme,components,chrome_policy,fullscreen_btn,forms_kit,layout_data_kit,streaming_md,scene_studio,webview_sheet,viewport3d}` and `example/tests/showcase/{components,e2e,fullscreen_parity,redesign,platform}`. Platform-specific WebView/IME/GPU behavior still requires device or live-bridge verification; source inspection alone is not a runtime pass. Native Markdown, Mermaid, chat/log, and docs catalog copy feedback now use the public 1800 ms reset helper; static HTML uses the same 1800 ms delay.
+Component names, props, and invariants above were checked against the pinned `0.62.0` source (`3a4ce8630a88648cb06bd5a8182d53f6bdc74554`). Source counts are 28 component modules, 27 example page modules (including `shell`, excluding shared `common`; 28 module declarations total), and 26 `SHOWCASE_ROUTES` entries; the fullscreen parity suite covers 8 routes. No builds or tests were run during this documentation sync. Relevant suites include `ui/tests/{theme,components,chrome_policy,fullscreen_btn,forms_kit,layout_data_kit,streaming_md,scene_studio,webview_sheet,viewport3d}` and `example/tests/showcase/{components,e2e,fullscreen_parity,redesign,platform}`. Platform-specific WebView/IME/GPU behavior still requires device or live-bridge verification; source inspection alone is not a runtime pass. Native Markdown, Mermaid, chat/log, and docs catalog copy feedback now use the public 1800 ms reset helper; static HTML uses the same 1800 ms delay.

@@ -1,6 +1,6 @@
 # OpenAPI 3.1.0 metadata and serving
 
-> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
+> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
 
 Source: `core/src/openapi/`, `macros/src/openapi/`, and `plugin/openapi/src/`.
 
@@ -62,7 +62,7 @@ async fn main() -> Result<(), Box<ServerError>> {
 
 The macro reads the route path from `UserRoute::__HYPERLANE_ROUTE_PATH`, which `#[route]` generates as a hidden public associated constant. It infers the `get` method and required `id` path parameter from the handler attributes. The explicit `404` response is merged with the inferred `200` response.
 
-Verification: the server example above passed `cargo check --offline --bins` in a scratch consumer crate against the pinned source, but was deliberately not run. A separate runtime probe exercised metadata rendering, ETag, and prebuilt spec/docs bytes; it did not start an HTTP listener.
+Verification: the server example above is source-checked but was not recompiled against this baseline. Runtime metadata rendering, ETag, and prebuilt response bytes require separate probes; no HTTP listener was exercised.
 
 ## `#[openapi(...)]` syntax
 
@@ -79,8 +79,10 @@ The attribute accepts an `impl ServerHook`, a route struct, or a standalone func
 | `tag` / `tags` | `tag = "users"`, `tags("users", "admin")` | grouping tags |
 | `deprecated` | `deprecated`, `deprecated = false` | deprecation marker |
 | `param` | `param(name = "id", location = "path", required = true, description = "...")` | parameter descriptor; `in` is an alias for `location` |
-| `response` | `response(status = 404, description = "Not found", content_type = "application/json")` | response descriptor |
+| `response` | `response(status = 404, description = "Not found", content_type = "application/json")` | response descriptor; optional `schema = Type` or `schema_json = "..."` adds a schema and implies JSON when `content_type` is omitted |
 | `request_body` | `request_body = "application/json"` | request body media type |
+| `request_schema` | `request_schema = CreateUser` | request schema from `Type::OPENAPI_SCHEMA_JSON`; implies JSON when no body media type is set |
+| `request_schema_json` | `request_schema_json = "{\"type\":\"string\"}"` | raw request JSON Schema; implies JSON when no body media type is set |
 
 Parameter locations are `path`, `query`, `header`, and `cookie`. Path parameters default to required; other locations default to optional. Response status is required; description defaults for common statuses and otherwise becomes `Response`.
 
@@ -101,8 +103,49 @@ The macro inspects handler attributes directly and inside `prologue_macros` / `e
 | `try_get_request_cookie` | optional cookie parameter |
 | `request_body_json`, `try_get_request_body_json`, `request_body_json_result` | `application/json` request body |
 | `response_status_code(201)` | response status `201` |
+| `request_body(raw)` | `application/octet-stream` request body |
+| `response_header(CONTENT_TYPE => APPLICATION_JSON)` | response content type `application/json`; also recognizes string literals and `TEXT_PLAIN`, `TEXT_HTML`, `APPLICATION_XML`, `TEXT_EVENT_STREAM` |
+| `is_connect_method`, `is_trace_method` | corresponding method |
 
 Arrow-key identifiers are lowercased and underscores become hyphens, matching header naming (`X_TRACE_ID` becomes `x-trace-id`). With no method, metadata defaults to `get`; with no response, it emits `200 OK`. Explicit options override or merge with inferred values; parameters deduplicate by `(name, location)` and responses by status.
+
+## Compile-time JSON Schema derive
+
+`#[derive(hyperlane::OpenApiSchema)]` supports structs and enums (not unions) and emits public associated constants `OPENAPI_SCHEMA_NAME: &'static str` and `OPENAPI_SCHEMA_JSON: &'static str`. It does not generate Serde implementations, register components, or alter runtime routing. The facade re-exports the derive, so `use hyperlane::*;` is sufficient.
+
+```rust
+// Source-checked shape; not compiled during this reconciliation.
+#[derive(OpenApiSchema, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CreateUser {
+    #[openapi_schema(description = "Display name", example = "Ada")]
+    display_name: String,
+    #[openapi_schema(format = "email")]
+    email: Option<String>,
+    #[serde(skip)]
+    internal_id: u64,
+}
+```
+
+Container `#[serde(rename_all = "...")]` and `#[openapi_schema(rename_all = "...")]` accept `lowercase`, `UPPERCASE`, `snake_case`, `SCREAMING_SNAKE_CASE`, `kebab-case`, `camelCase`, and `PascalCase`. Fields and variants accept `rename`, `skip`, `skip_serializing`, or `skip_deserializing`; `description`, `format`, `example`, and `nullable` are `openapi_schema` options. Doc comments supply descriptions, and `#[openapi_schema(description = "...")]` overrides them. `example` is a string, not an arbitrary JSON expression.
+
+Supported type mappings include booleans, integers with integer formats, floats, strings/chars, `Option<T>` (optional field), references, slices/arrays/Vec/sets, tuples (`prefixItems`), maps (`additionalProperties` from the value type), and smart-pointer wrappers. Unknown named types become generic objects; the derive does not recursively inline other derived types or emit `$ref`/`components`. `format` and `example` are descriptive metadata, not validation constraints. `Option<T>` removes a struct field from `required` but does not automatically add null to its schema. Unit structs become objects, one-field tuple structs unwrap their field type, all-unit enums become string enums, and mixed enums use `oneOf` tagged by variant name. Named variant fields currently use their raw field names; do not assume container `rename_all` is applied inside them.
+
+Attach a derived schema with:
+
+```rust
+// Source-checked shape; not compiled during this reconciliation.
+#[openapi(
+    path = "/users",
+    request_schema = CreateUser,
+    response(status = 201, schema = UserResponse)
+)]
+async fn create_user(_stream: &mut Stream, _ctx: &mut Context) -> Status {
+    Status::Continue
+}
+```
+
+Raw alternatives are `request_schema_json = "..."` and `response(status = 200, schema_json = "...")`. The renderer inserts the supplied schema under `content.<media_type>.schema`; it does not validate that the string is JSON Schema or populate `components`.
 
 ## Core metadata API
 
@@ -111,6 +154,7 @@ These types and functions are re-exported by `hyperlane-core` and the `hyperlane
 ```text
 OpenApiParamMeta::new(name: &'static str, location: &'static str, required: bool, description: Option<&'static str>) -> Self
 OpenApiResponseMeta::new(status: u16, description: &'static str, content_type: Option<&'static str>) -> Self
+OpenApiResponseMeta::with_schema(self, Option<&'static str>) -> Self
 OpenApiEndpointMeta::new(path: &'static str, methods: &'static [&'static str], summary: &'static str) -> Self
 OpenApiEndpointMeta::with_description(self, Option<&'static str>) -> Self
 OpenApiEndpointMeta::with_operation_id(self, Option<&'static str>) -> Self
@@ -118,6 +162,7 @@ OpenApiEndpointMeta::with_tags(self, &'static [&'static str]) -> Self
 OpenApiEndpointMeta::with_parameters(self, &'static [OpenApiParamMeta]) -> Self
 OpenApiEndpointMeta::with_responses(self, &'static [OpenApiResponseMeta]) -> Self
 OpenApiEndpointMeta::with_request_body_content_type(self, Option<&'static str>) -> Self
+OpenApiEndpointMeta::with_request_body_schema(self, Option<&'static str>) -> Self
 OpenApiEndpointMeta::with_deprecated(self, bool) -> Self
 
 collect_openapi_endpoints() -> Vec<&'static OpenApiEndpointMeta>
@@ -126,7 +171,7 @@ extract_openapi_path_params(raw_path: &str) -> Vec<String>
 render_openapi_json(title: &str, version: &str) -> String
 ```
 
-The metadata structs are `Clone + Copy`; their fields stay crate-private and generated getters are public. `OpenApiParamMeta` exposes `get_name`, `get_location`, `get_required`, and `try_get_description`. `OpenApiResponseMeta` exposes `get_status`, `get_description`, and `try_get_content_type`. `OpenApiEndpointMeta` exposes `get_path`, `get_methods`, `get_summary`, `try_get_description`, `try_get_operation_id`, `get_tags`, `get_parameters`, `get_responses`, `try_get_request_body_content_type`, and `get_deprecated`.
+The metadata structs are `Clone + Copy`; their fields stay crate-private and generated getters are public. `OpenApiParamMeta` exposes `get_name`, `get_location`, `get_required`, and `try_get_description`. `OpenApiResponseMeta` exposes `get_status`, `get_description`, `try_get_content_type`, and `try_get_schema`. `OpenApiEndpointMeta` exposes `get_path`, `get_methods`, `get_summary`, `try_get_description`, `try_get_operation_id`, `get_tags`, `get_parameters`, `get_responses`, `try_get_request_body_content_type`, `try_get_request_body_schema`, and `get_deprecated`.
 
 `collect_openapi_endpoints` sorts by path, method slice, then optional operation id. `normalize_openapi_path` removes inline regexes (`/users/{id:[0-9]+}` becomes `/users/{id}`). `extract_openapi_path_params` returns ordered unique names. `render_openapi_json` emits OpenAPI `3.1.0`, merges operations by normalized path and lowercase method, infers required path parameters, and uses `200 OK` when responses are absent.
 
