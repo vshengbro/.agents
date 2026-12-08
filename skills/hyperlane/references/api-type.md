@@ -1,6 +1,6 @@
 # http-type public API and internal index
 
-> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
 
 Source: `type/src/`. Crate name: `http-type` (directory `type/`). Use `http_type::*` directly or the `hyperlane::*` facade; `hyperlane::http_type` is not a public module path.
 
@@ -91,6 +91,7 @@ The crate root glob-re-exports public items from private implementation modules,
 - `fn` **`build`** — `pub fn build(&self) -> String {...}`
 - `fn` **`parse`** — `pub fn parse<C>(cookie: C) -> HashMapXxHash3_64<String, String> where C: AsRef<str>, {...}`
 - `fn` **`find_value`** — `pub fn find_value<'a>(cookie: &'a str, target_name: &str) -> Option<&'a str>`
+- `fn` **`find_values`** — `pub fn find_values<'a, const N: usize>(cookie: &'a str, target_names: [&str; N]) -> [Option<&'a str>; N]`
 - `fn` **`try_build`** — `pub fn try_build(&self) -> Result<String, CookieError> {...}`
 
 ### `cookie::struct`
@@ -515,13 +516,13 @@ let result: Result<(), ResponseError> = ctx.try_send_response(stream).await;
 
 ## Generated accessor inventory
 
-`lombok-macros` generates the following public accessors in addition to the hand-written methods above. Fields remain crate-private.
+`lombok-macros` generates the accessor surface below in addition to the hand-written methods above. Fields remain non-public; generated visibility follows the field attributes (`pub`, `pub(crate)`, or `pub(super)`), and `skip` suppresses the corresponding accessor.
 
 | type | generated public surface |
 |---|---|
 | `BodyPart` | `new`; generated field accessors are `pub(super)`, not public. Public reads are hand-written `try_get_name`, `try_get_file_name`, `try_get_content_type`, `try_get_header`, `try_get_data`, and `try_get_text` |
 | `CookieBuilder` | generated getters for all fields; generated public setters only for `name` and `value`. Attribute mutators such as `expires`, `max_age`, `domain`, `path`, `secure`, `http_only`, and `same_site` use `#[set(skip)]`; use the hand-written builder methods |
-| `HttpUrlComponents` | generated public getters for `protocol`, `host`, `port`, `path`, `query`, and `fragment`; generated mutators stay `pub(super)` |
+| `HttpUrlComponents` | generated public getters and setters for `protocol`, `host`, `port`, `path`, `query`, and `fragment` |
 | `PanicData` | `new`; getters for `message`, `location`, `payload` |
 | `Protocol` | `new` |
 | `Request` | getters/setters for `method`, `host`, `version`, `path`, `querys`, `headers`, `body` |
@@ -556,4 +557,3 @@ let result: Result<(), ResponseError> = ctx.try_send_response(stream).await;
 - `fn` **`is_cookie_attribute_valid`** — `pub fn is_cookie_attribute_valid(attribute: &str) -> bool {...}`
 - `fn` **`is_control_byte`** — `pub fn is_control_byte(byte: u8) -> bool {...}`
 - `fn` **`is_token_byte`** — `pub fn is_token_byte(byte: u8) -> bool {...}`
-- `fn` **`is_value_terminator`** — `pub fn is_value_terminator(byte: u8) -> bool {...}`

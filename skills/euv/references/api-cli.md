@@ -1,14 +1,17 @@
-# euv-cli public API
+# `euv-cli` public API
 
-Source: `cli/src/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
-Curated API, not an exhaustive rustdoc dump. CLI help and `build --all --plan`
-were exercised from a binary built at this SHA; library/runtime behavior still
-requires target/device verification.
+Source: `cli/src/` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
+Curated API, not an exhaustive rustdoc dump. The CLI was built at this SHA and
+its `--help`, `targets --json`, `build --all --plan`, docs generation, local OTA
+sequence, and headless `verify` path were exercised. Device builds, Blender/GPU
+execution, and live update delivery still require the target/device.
 
 `cli/src/lib.rs` glob-re-exports `args`, `blender`, `builder`, `command`,
 `config`, `dx`, `fmt`, `hot`, `platform`, `update_server`, and `verify`.
-`update_server` is enabled by the default `update-server` feature;
-`euv-cli` also enables `euv-automation/devtools` for `euv verify`.
+`euv-cli` has `default = ["update-server"]`; it also enables
+`euv-automation/devtools` for `euv verify`. That feature selection enables the
+CLI's native automation transport; it does not gate the pure-Rust dispatcher,
+live/headless protocol runners, or capture APIs.
 
 ## Commands and target model
 
@@ -16,27 +19,46 @@ Top-level `Commands` has **15 variants**: `run`, `dev`, `update`, `docs`,
 `build`, `check`, `fmt`, `doctor`, `new`, `targets`, `clean`, `completions`,
 `inspect`, `blender`, and `verify`. Clap adds the built-in `help` command.
 
-`TargetArg` has **48 variants/selectors**: 38 concrete target selectors,
-nine expanding groups (`desktop`, `mobile`, `apple`, `terminal`,
-`harmony-all`, `wearables`, `miniapps`, `quickapps`, `all`), and the host alias
-`native`. `euv targets --json` returns the 38 concrete targets, including
-`ios-sim` and `ipad-sim`.
+`TargetArg` has **48 variants/selectors**: 38 concrete targets, nine expanding
+groups (`desktop`, `mobile`, `apple`, `terminal`, `harmony-all`, `wearables`,
+`miniapps`, `quickapps`, `all`), and the host alias `native`.
+`euv targets --json` returns the 38 concrete targets, including `ios-sim` and
+`ipad-sim`.
 
-`euv build --all --plan` (also `--target all --plan`) prints **36 production
-plans**, excluding the two simulators while retaining `wearable` and
+`euv build --all --plan` and `euv build --target all --plan` each print **36
+production plans**, excluding the two simulators while retaining `wearable` and
 `harmony-pc`. Use repeatable/comma-separated `--target`; `--plan` does not
 execute. These counts differ from the 13 `PlatformKind` production values.
 
-Additional build controls include `--parallel`, `--jobs`, `--manifest`,
-`--verify`, `--raw-wasm`, `--theme-variants`, `--smoke`, `--archive`,
+Build controls include `--parallel`, `--jobs`, `--manifest`, `--verify`,
+`--raw-wasm`, `--skip-wasm-opt`, `--theme-variants`, `--smoke`, `--archive`,
 `--features`, `--form-factor`, `--render`, and `--release`. `--verify` checks
 bundle integrity, the SHA-256 manifest, zero-JS rules, and release AI-schema
-stripping.
+stripping. `--theme-variants` discovers `theme-*` features on the selected
+package; `euv-ui` itself currently declares no such features.
 
 `euv dev --help` exposes nine `DevTargetArg` values (`docs`, `web`, `native`,
 `tui`, `cli`, `harmony`, `wearable`, `miniapp`, `quickapp`). OTA is enabled by
 default; `--hot-ota` enables sub-second swapping and `--watch-ota <path>`
 watches a widget crate or declarative JSON spec. `--ota=false` disables it.
+
+## `euv docs`
+
+`DocsAction` has `build` and `dev`; `euv docs [SRC]` also builds directly.
+Shared flags are `--out` (default `dist/docs`), `--title`, `--base`, `--wasm`,
+`--static-html`, `--locale`, and `--release` (default `false`). `--watch`
+adds the live server; `docs dev` accepts `--host`, `--port`, `--poll-ms`, and
+`--once`.
+
+```sh
+euv docs docs/docs/en --out dist/docs --static-html
+euv docs docs --out dist/docs --wasm --release --locale en
+euv docs docs --watch --host 127.0.0.1 --port 8080
+```
+
+The standalone `euv-docs` binary has different defaults: source
+`docs/docs/en`, output `dist/docs`, and multi-locale WASM release mode `true`.
+See [Docs API](api-docs.md).
 
 ## `euv verify`
 
@@ -48,12 +70,16 @@ watches a widget crate or declarative JSON spec. `--ota=false` disables it.
 ```sh
 euv verify --suite all --baseline performance/observability/baselines/v1.json \
   --json-out /tmp/euv-verify.json
+python3 performance/observability/scripts/validate_verify_protocol.py \
+  --baseline performance/observability/baselines/v1.json /tmp/euv-verify.json
 ```
 
-The library entry points are `execute_verify_command`, `load_verify_baseline`,
-`fetch_live_verify_report`, and `format_verify_report_table`. The headless
-runner is `euv_automation::run_headless_verify_protocol(&VerifyRunConfig)`;
-live capture uses `run_live_verify_protocol`. See [Automation](api-automation.md).
+Library entry points are
+`execute_verify_command(&VerifyCliOptions) -> io::Result<String>`,
+`load_verify_baseline`, `fetch_live_verify_report`, and
+`format_verify_report_table`. The headless runner is
+`euv_automation::run_headless_verify_protocol(&VerifyRunConfig)`; live capture
+uses `run_live_verify_protocol`. See [Automation](api-automation.md).
 
 ## Hyperlane v1 update API
 
@@ -63,25 +89,25 @@ and `gc`. Shared `ReleaseManifest`, pin and rollback contracts cover
 `DeliveryChannelMode::{WasmComponent,DeclarativeData}` with default tracks
 `abi-v1-wasm` / `abi-v1-data`.
 
-Minimal local sequence (paths are placeholders; run the `export` command printed
-by `init`, or inject the key through your shell's secret store):
+Minimal local sequence (run the `export` line printed by `init`, or inject the
+key through your shell's secret store):
 
 ```sh
 euv update init --store .euv-updates --project demo --channel dev
 euv update push --store .euv-updates --project demo --channel dev \
-  --file ui.json --signing-key-env EUV_UPDATE_SIGNING_KEY
+  --title "Hello" --signing-key-env EUV_UPDATE_SIGNING_KEY
 euv update verify --store .euv-updates --project demo --channel dev \
-  --signing-key-env EUV_UPDATE_SIGNING_KEY
+  --signing-key-env EUV_UPDATE_SIGNING_KEY --json
 euv update serve --store .euv-updates --host 127.0.0.1 --port 8787 --plan
 ```
 
 Omit `--plan` to bind the HTTP+SSE server. `update init` generates a fresh
-signing key on each invocation unless `--signing-key` or the configured
-environment variable supplies one; its default text output prints an
-`export ...` line, while `--json` returns the key report. `keygen` prints only
-the key by default; use `--json` for the environment/export hint. Prefer
-`--signing-key-env` over literal secrets. Device delivery, proxy auth, and
-rollback require platform-level verification.
+signing key unless `--signing-key` is supplied; it does **not** read
+`EUV_UPDATE_SIGNING_KEY`. Its text output prints an `export ...` line, while
+`--json` returns the key report. `keygen` prints only the key by default and
+clamps `--bytes` to `16..=128`; use `--json` for the export hint. Prefer
+`--signing-key-env` over literal secrets for later commands. Device delivery,
+proxy auth, and rollback require platform-level verification.
 
 ## Blender asset pipeline
 
@@ -102,26 +128,32 @@ euv blender live-sync --host 127.0.0.1 --port 9877
 euv blender addon-install --print
 ```
 
-`--plan` on `import`/`bake` prints the intended work without executing. Real
-Blender execution, GPU upload, and device Live-Link require target/device
-verification. See [Blender API](api-blender.md).
+`--plan` is available on `import`, `bake`, and `cook`, not `pack`. `cook` and
+`pack` use `--output` (alias `--out`). Bake/cook default to four LODs and enable
+meshlets/BVH4 unless `--no-meshlets`/`--no-bvh4` is set. Real Blender execution,
+GPU upload, and device Live-Link require target/device verification. See
+[Blender API](api-blender.md).
 
 ## Representative public library API
 
-- `Cli`, `Commands`, `TargetArg`, `TargetSpec`, `BuildStep`, `BuildPlan`,
-  `RenderArg`, `DevTargetArg`, `ProjectTemplateArg`, `DocsAction`,
-  `UpdateAction`, `BlenderAction`, `VerifySuiteArg`.
-- `execute_cli(&Cli) -> io::Result<String>`, `collect_doctor_report`,
-  `format_doctor_report`, `resolve_check_steps`, `resolve_run_step`,
-  `scaffold_project`, `package_zero_js_web_bundle`.
+- Parser/types: `Cli`, `Commands`, `TargetArg`, `TargetSpec`, `BuildStep`,
+  `BuildPlan`, `RenderArg`, `DevTargetArg`, `ProjectTemplateArg`, `DocsAction`,
+  `UpdateAction`, `BlenderAction`, `VerifySuiteArg`, `VerifyCliOptions`.
+- Execution/reporting: `execute_cli(&Cli) -> io::Result<String>`,
+  `collect_doctor_report`, `format_doctor_report`, `resolve_check_steps`,
+  `resolve_check_steps_many`, `resolve_run_step`,
+  `resolve_run_step_with_form_factor`, `scaffold_project`,
+  `package_zero_js_web_bundle`.
 - Target resolution: `resolve_target_specs`, `resolve_build_plans`,
+  `resolve_build_plans_with_form_factor`, `resolve_build_plans_for_targets`,
   `resolve_production_targets`, `resolve_all_concrete_targets`,
   `expand_target_arg`, `resolve_target_specs_many`, `host_native_target`,
   `target_triple_for_host`, and `spec_for_platform`.
 - Dev server: `DevServerConfig`, `DevServerHandle`, `DevServerReport`,
   `HmrHub`, `WatchSnapshot`, `FileChangeSet`, `BuildBeforeSwapController`,
   `start_dev_server`, `start_dev_server_with_hook`, `run_dev_blocking`,
-  `inject_dev_hmr_into_html`, `build_dev_ota_state`.
+  `run_dev_blocking_with_hook`, `inject_dev_hmr_into_html`,
+  `build_dev_ota_state`.
 - Constants: `HMR_ENDPOINT = "/__euv_hmr"`,
   `OTA_MANIFEST_ENDPOINT = "/__euv_ota/manifest.json"`,
   `OTA_MODULE_ENDPOINT = "/__euv_ota/module.wasm"`,

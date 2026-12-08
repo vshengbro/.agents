@@ -1,63 +1,172 @@
 # Media and system services
 
-Source: `core/src/media/`, `core/src/system/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
-Module headings are source paths; their public items are glob-re-exported at
-the crate root. Names/signatures checked in source; codec/device behavior requires target verification.
+Source baseline: `euv` `0.59.1` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
 
-## Public media API
+`core/src/media/` publicly re-exports `gif`, `image`, `types`, and `video`;
+`codec` is crate-private, while `player` contributes inherent methods to public
+media types. `core/src/system/` publicly re-exports `a11y`, `capabilities`,
+`event`, `permissions`, `protocol`, and `text_edit`. All are then root-re-exported
+by `euv-core` and `euv`.
 
-The `media` source group glob-re-exports `gif`, `image`, `types`, and `video`.
+Names/signatures were checked against source. Codec, sensor, and device behavior
+requires target verification. Rust snippets were compile-checked in a scratch
+crate against this source but were not executed.
 
-### Image
+## Image
 
-`DecodedRgbaImage`, `DecodedHdrImage`, `DecodedImageFormat`,
-`decode_png_rgba`, `encode_png_rgba`, `decode_jpeg_rgba`, `encode_jpeg_rgba`,
-`decode_radiance_hdr`, `decode_openexr_hdr`, and
-`decode_raster_image_rgba`. `DecodedRgbaImage::into_image_buffer` converts to
-the scene image type; `DecodedHdrImage::to_tonemapped_rgba8` applies exposure.
-`IMAGE_MAX_DIMENSION` is 16384 and `IMAGE_MAX_DECOMPRESSED_BYTES` is 256 MiB.
+Public types/functions:
 
-### GIF
+- `DecodedRgbaImage`, `DecodedHdrImage`, and `DecodedImageFormat`.
+- `decode_png_rgba`, `encode_png_rgba`, `decode_jpeg_rgba`,
+  `encode_jpeg_rgba`, `decode_radiance_hdr`, `decode_openexr_hdr`, and
+  `decode_raster_image_rgba`.
+- `DecodedRgbaImage::into_image_buffer` converts to the scene image type;
+  `DecodedHdrImage::to_tonemapped_rgba8` applies exposure.
+- Public compression helpers include `decode_base64`, `compute_crc32`,
+  `compute_adler32`, `inflate_deflate_raw`, `inflate_zlib`, `inflate_gzip`,
+  `f16_bits_to_f32`, and `f32_to_f16_bits`.
+- Constants: `PNG_SIGNATURE`, `OPENEXR_SIGNATURE`,
+  `IMAGE_MAX_DIMENSION = 16_384`, and
+  `IMAGE_MAX_DECOMPRESSED_BYTES = 256 MiB`.
 
-`GifDecoder`, `GifStreamPlayer`, `GifEncoder`, `GifDecodeConfig`,
-`GifDecodedFrame`, `GifDisposalMethod`, `GifVisibilityPolicy`, and
-`GifPlaybackStatus`. Use `GifDecoder::parse` / `parse_with_config`,
-`decode_all_animation`, `GifStreamPlayer::{step_ms,decode_frame}`, or
-`GifEncoder::encode`.
+Decoders return `Result<_, String>` and enforce dimension/decompression limits.
+Encoders validate dimensions and exact RGBA buffer length; propagate errors.
 
-### Video
+```rust
+use euv::decode_raster_image_rgba;
 
-`VideoPlaybackPipeline`, `Mp4Demuxer`, `Mp4ContainerBuilder`,
-`SoftwareVideoDecoder`, `HardwareZeroCopyDecoder`, `VideoDecoderBackend`,
-`VideoFramePool`, `PtsFrameQueue`, `AvSyncScheduler`, `VideoColorInfo`, and
-`HardwareDecoderKind`. Use `VideoPlaybackPipeline::{from_mp4_bytes,from_mp4_with_backend,play,pause,seek_us,pump_decode_once,present_vsync}`.
-Hardware decoder and zero-copy surface behavior are platform-dependent.
+fn decode(bytes: &[u8]) {
+    match decode_raster_image_rgba(bytes) {
+        Ok(image) => { let _buffer = image.into_image_buffer(); }
+        Err(message) => { eprintln!("image decode failed: {message}"); }
+    }
+}
+```
 
-### Shared types
+## GIF
 
-`MediaSource`, `MediaMetadata`, `MediaFrame`, `ImageAsset`, `GifAnimation`,
-`LivePhotoAsset`, `VideoTrack`, `AudioTrack`, `PdfPage`, `PdfDocument`,
-`HtmlBlock`, `HtmlDocument`, `SvgDocument`, and `MediaCodecRegistry` are public.
+Types: `GifDecoder`, `GifStreamPlayer`, `GifEncoder`, `GifDecodeConfig`,
+`GifDecodedFrame`, `GifFrameDescriptor`, `GifDirtyRect`,
+`GifEncodeFrameInput`, `GifDisposalMethod`, `GifVisibilityPolicy`, and
+`GifPlaybackStatus`.
+
+- `GifDecoder::{parse,parse_with_config,decode_all_animation}`.
+- `GifStreamPlayer::{from_bytes_with_config,from_decoder,set_visible,predecode_upcoming,step_ms,decode_frame}`.
+- `GifEncoder::encode(logical_width, logical_height, global_palette,
+  netscape_loop, frames)` returns GIF89a bytes; `Some(0)` means infinite
+  looping.
+- Defaults: `GIF_DEFAULT_MAX_CANVAS_BYTES = 64 MiB`,
+  `GIF_DEFAULT_MAX_CACHE_BYTES = 16 MiB`,
+  `GIF_DEFAULT_MAX_PREDECODE_FRAMES = 16`,
+  `GIF_DEFAULT_MIN_DELAY_MS = 20`, and
+  `GIF_DEFAULT_ZERO_DELAY_FALLBACK_MS = 100`.
+
+`step_ms` returns `Result<Option<GifDecodedFrame>, String>`; `None` means no new
+frame because playback is paused, invisible, or unchanged. `decode_frame`
+returns an error for an out-of-range index.
+
+## Video
+
+Public types include:
+
+- Pipeline/demux/build: `VideoPlaybackPipeline`, `Mp4Demuxer`,
+  `Mp4ContainerBuilder`, `Mp4Sample`, `Mp4TrackInfo`, and
+  `Mp4BuilderSample`.
+- Decoding: `SoftwareVideoDecoder`, `HardwareZeroCopyDecoder`,
+  `VideoDecoderBackend`, `VideoDecoderConfig`, `EncodedVideoPacket`,
+  `DecodedVideoFrame`, `VideoGpuSurfaceHandle`, `HardwareDecoderKind`,
+  `HardwareDecoderCapabilities`, and `HardwareDecoderProbe`.
+- Queue/pool/sync: `VideoFramePool`, `PooledVideoFrame`,
+  `VideoFramePoolStats`, `PtsFrameQueue`, `AvSyncScheduler`,
+  `AvSyncClockSource`, `VideoPresentDecision`, and `VideoPresentOutcome`.
+- Color/pixel metadata: `VideoColorInfo`, `ColorPrimaries`,
+  `TransferCharacteristics`, `MatrixCoefficients`, `ColorRange`,
+  `VideoPixelFormat`, and `VideoFrameBacking`.
+
+`VideoPlaybackPipeline::{from_mp4_bytes,from_mp4_with_backend,demuxer,frame_pool,scheduler,scheduler_mut,current_frame,active_frame_ref,active_frame,active_caption,play,pause,seek_us,wait_until_queued,pump_decode_once,present_vsync,queued_frame_count,reached_eos,packets_decoded,seek_preroll_frames_discarded,last_error}`.
+
+- `from_mp4_bytes` and `from_mp4_with_backend` return `Result<Self, String>`.
+- `seek_us` returns a new generation identifier; stale queued generations are
+  discarded.
+- `pump_decode_once` returns whether a packet was decoded; inspect `last_error()`
+  for asynchronous failures.
+- `present_vsync(audio_master_pts_us, vsync_dt_us)` returns
+  `VideoPresentOutcome`; do not assume every call presents a new frame.
+- Queue/pool defaults are public as `VIDEO_DEFAULT_QUEUE_CAPACITY`,
+  `VIDEO_DEFAULT_POOL_CAPACITY`, `VIDEO_DEFAULT_MAX_LATE_US`,
+  `VIDEO_PRESENT_TOLERANCE_US`, and `VIDEO_MICROS_PER_SEC`.
+
+`VideoDecoderBackend` is `Send` on native targets and single-threaded on
+`wasm32`; its methods are `backend_kind`, `capabilities`, `configure`,
+`decode_packet`, and `flush`. Hardware decoder and zero-copy surface behavior
+are platform-dependent and must be probed, not inferred from the enum.
+
+## Shared media types
+
+- Enums: `MediaKind`, `MediaFit`, `PlaybackState`, `ImageFormat`,
+  `AudioCodec`, `VideoCodec`, and `HtmlNodeKind`.
+- Structs: `MediaSource`, `MediaMetadata`, `MediaFrame`, `ImageAsset`,
+  `GifAnimation`, `LivePhotoAsset`, `VideoTrack`, `AudioTrack`, `PdfPage`,
+  `PdfDocument`, `HtmlBlock`, `HtmlDocument`, `SvgDocument`, and
+  `MediaCodecRegistry`.
 
 ## System events
 
-`SystemEvent`, `AppState`, `ScreenOrientation`, `MemoryPressure`,
+Public types: `SystemEvent`, `AppState`, `ScreenOrientation`, `MemoryPressure`,
 `NetworkStatus`, `SystemEventSubscription`, `SystemEventNormalizer`, and
-`DeviceMotionSample` are public. Subscribe with `on_system_event` or focused
-helpers such as `on_appear`, `on_disappear`, `on_foreground`, `on_background`,
+`DeviceMotionSample`.
+
+Subscribe with `on_system_event` or focused helpers: `on_appear`,
+`on_disappear`, `on_foreground`, `on_background`, `on_inactive`, `on_terminate`,
 `on_focus_change`, `on_resize`, `on_safe_area_change`, `on_orientation_change`,
 `on_theme_change`, `on_locale_change`, `on_keyboard_change`,
 `on_memory_warning`, `on_low_power_change`, `on_network_change`,
-`on_system_back`, `on_deep_link`, and `on_clipboard_change`.
+`on_system_back`, `on_deep_link`, `on_clipboard_change`, and
+`on_device_motion`.
 
-Signal-style helpers include `use_app_state`, `use_system_theme`,
+Signal-style helpers: `use_app_state`, `use_system_theme`,
 `use_network_status`, `use_keyboard_height`, `use_safe_area`, and
-`use_device_motion`.
+`use_device_motion`. `latest_device_motion` reads the latest sample;
+`request_web_motion_permission` performs the browser permission request on
+`wasm32` and reports whether permission was requested/granted or sensors are
+natively managed.
+
+`SystemEventSubscription::unsubscribe` allows early disposal; otherwise the
+subscription is scope-cleaned. `DeviceMotionSample` provides
+`from_vectors`, `from_gravity`, `from_device_axes`, `sanitized`, and
+`gravity_magnitude`; `STANDARD_GRAVITY_MPS2` is public.
+
+## Accessibility, capabilities, permissions and protocol
+
+- A11y: `A11yTree`, `A11yNode`, `A11yProps`, `A11yAnnouncement`, `A11yRole`,
+  `A11yLiveRegion`, and `A11yAction`. `App::a11y_tree()` snapshots the semantic
+  tree; `A11yTree::{from_scene,find,focused_node,format_summary}` supports
+  inspection.
+- Capabilities/services: `PlatformServiceHub`, `LiveActivityContent`,
+  `LiveActivityHandle`, `SystemNotification`, `SystemTrayConfig`,
+  `SharePayload`, `IslandPresentationMode`, `HapticStyle`, and
+  `BiometricKind`. Helpers cover native actions, clipboard bridges, external
+  URLs, WebView sheets, Live Activities, haptics, biometrics, tray,
+  notifications, announcements, and sharing.
+- Permissions: `PermissionManager`, `PermissionDescriptor`,
+  `SystemPermission`, and `PermissionStatus`; use `check`, `set_status`, and
+  `request`, and handle denied/restricted states.
+- Protocol/deep links: `ProtocolRegistry`, `ProtocolRegistration`,
+  `ProtocolManifestEntry`, and `DeepLinkEvent`; helpers include
+  `is_valid_scheme`, `platform_descriptor`, `parse`, `register`,
+  `is_registered`, `push_raw_url`, and `drain_links`.
 
 ## Text editing and IME
 
-`TextSelection`, `TextEditSnapshot`, `ImePreeditState`, `ImeUnderlineSpan`,
-`TextEditHistory`, `TextEditKind`, and `ImeUnderlineStyle` are public.
-`TextEditHistory::{from_text,insert_text,replace_selection,delete_backward,delete_forward,delete_word_backward,delete_word_forward,select_all,set_cursor,move_left,move_right,move_word_left,move_word_right,undo,redo,can_undo,can_redo,update_ime_preedit,commit_ime_preedit,cancel_ime_preedit,composed_display_text}`.
+Public types: `TextSelection`, `TextEditSnapshot`, `ImePreeditState`,
+`ImeUnderlineSpan`, `TextEditHistory`, `TextEditKind`, and `ImeUnderlineStyle`.
+
+`TextEditHistory::{with_limits,from_text,break_coalesce,insert_text,replace_selection,delete_backward,delete_forward,delete_word_backward,delete_word_forward,selected_text,select_all,set_cursor,move_left,move_right,move_word_left,move_word_right,undo,redo,can_undo,can_redo,update_ime_preedit,commit_ime_preedit,cancel_ime_preedit,composed_display_text}`.
+
 UTF-8 boundary helpers are `clamp_utf8_boundary`, `prev_char_boundary`,
-`next_char_boundary`, `prev_word_boundary`, and `next_word_boundary`.
+`next_char_boundary`, `is_word_char`, `prev_word_boundary`, and
+`next_word_boundary`. Defaults: `DEFAULT_TEXT_HISTORY_LIMIT = 256` and
+`DEFAULT_TEXT_COALESCE_WINDOW_MS = 750`. Preserve UTF-8 boundaries and handle
+IME composition cancellation explicitly.
+
+Relevant source tests: `core/tests/media/`, `system/`, and `app/`.

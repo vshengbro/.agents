@@ -1,58 +1,165 @@
 # Platform backends, viewport tiling and host adapters
 
-Source: `core/src/platform/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
-Module headings are source paths; their public items are glob-re-exported at
-the crate root; `viewport` is declared `pub mod`. Names/signatures checked in source; OS/device behavior requires target verification.
+Source baseline: `euv` `0.59.1` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
+
+Public items from `core/src/platform/` are root-re-exported by `euv-core` and
+`euv`. The `viewport` source module is declared `pub mod` inside the private
+`platform` group and its items are glob-re-exported; external callers use
+crate-root paths, not `euv_core::platform::viewport`. Names/signatures were checked
+against source. OS/device behavior requires target verification.
 
 ## Target model
 
-`PlatformKind::all_targets()` returns seven classic targets;
-`all_supported_targets()` returns 13 production kinds and excludes `Headless`.
-These are not the CLI's 38 concrete targets or 36 production build plans.
+- `PlatformKind::all_targets() -> [Self; 7]` returns the classic targets.
+- `PlatformKind::all_supported_targets() -> [Self; 13]` returns production
+  kinds and excludes `Headless`.
+- CLI selectors are separate: 38 concrete targets, 36 production build plans.
+  Use `euv targets --json` and `euv build --target all --plan --json` to inspect
+  the current host rather than deriving readiness from `PlatformKind`.
 
-Source modules are `backend`, `harmony`, `headless`, `info`,
-`miniapp`, `quickapp`, `terminal`, `viewport`, `wearable`, plus OS-gated
-`android`, `ios`, `linux`, `macos`, `web`, and `windows`.
+Unconditional source modules: `backend`, `harmony`, `headless`, `info`,
+`miniapp`, `quickapp`, `terminal`, `viewport`, and `wearable`. OS-gated modules:
+`android` (`target_os = "android"`), `ios` (`target_os = "ios"`), `linux`,
+`macos`, `windows`, and `web` (`target_arch = "wasm32"`).
+
+## Backend contracts and GPU presentation
+
+- `PlatformBackend`: window creation/state, raw handles, event polling/waiting,
+  frame-pump pause, CPU framebuffer presentation, GPU frame presentation,
+  clipboard, theme, and refresh rate.
+- `PlatformStorage`, `PlatformNavigation`, and `PlatformLifecycleBridge`:
+  sandboxed storage, host routing, and freeze/resume/destroy semantics.
+- `PlatformHostAdapter`: supertrait adding `device_form_factor` and
+  `host_vendor_name`.
+- Construction/errors: `detect_current_platform`, `create_native_platform`,
+  `create_platform_for_kind`, and `PlatformError`.
+- GPU payload types: `GpuFrameSubmission`, `GpuPresentReceipt`,
+  `GpuOceanScenePass`, `GpuWorld3dScenePass`, `GpuPbrScenePass`,
+  `GpuTextureMipUpload`, `GpuWorld3dInstance`, `GpuPbrInstance3D`,
+  `GpuPbrDrawBatch`, `GpuPbrMeshBuffer`, and `GpuPbrCullStats`.
+
+`present_gpu_frame` has a default implementation returning
+`GpuPresentReceipt::default()`. A receipt with `presented = false` means the
+backend used a CPU/fallback path; inspect it instead of assuming GPU success.
 
 ## Viewport and tiling
 
-`ViewportMetrics`, `SurfaceTileLimit`, `SurfaceTileRect`, `TiledSurfacePlan`,
-and `TileHitResult` implement lossless viewport scaling and tiled surfaces.
-Use `ViewportMetrics::{from_logical,from_physical,from_exact,logical_to_physical,physical_to_logical}`,
-`plan_tiled_surface`, `hit_test_logical`, `clamp_viewport_scale`, and
-`compute_lossless_physical_dim`. Layout remains in logical pixels; renderers
-apply physical scale.
+Public types: `ViewportMetrics`, `SurfaceTileLimit`, `SurfaceTileRect`,
+`TiledSurfacePlan`, and `TileHitResult`.
 
-## HarmonyOS
+- `ViewportMetrics::{from_logical,from_physical,from_exact,has_changed,effective_scale_x,effective_scale_y,logical_size,physical_pixel_area,logical_to_physical,physical_to_logical}`.
+- `SurfaceTileLimit::{new,fits_single_surface}` and
+  `TiledSurfacePlan::{build,covers_entire_viewport,hit_test_logical,tile_local_to_logical}`.
+- Helpers/constants: `plan_tiled_surface`, `hit_test_logical`,
+  `compute_effective_tile_dims`, `clamp_viewport_scale`,
+  `compute_lossless_physical_dim`, `VIEWPORT_SCALE_MIN = 0.25`,
+  `VIEWPORT_SCALE_MAX = 16.0`, `MIN_SURFACE_TILE_DIM = 64`,
+  `DEFAULT_MAX_TEXTURE_DIM = 4096`, `VIEWPORT_LOGICAL_EPSILON = 0.001`, and
+  `DEFAULT_MAX_SURFACE_AREA = 16_777_216`.
 
-`HarmonyPlatform`, `HarmonyWindowRecord`, `HarmonyDeviceProfile`,
-`HarmonyDeviceType`, `HarmonyGraphicsApi`, `HarmonyHostCommand`, and the
-`OH_*` NAPI bindings are public. The `OH_*` declarations are gated by
-`#[cfg(target_env = "ohos")]`. Helpers include `resolve_harmony_avoid_area`,
-`harmony_keycode_to_euv`, `harmony_mouse_button_to_euv`, and
+Layout remains in logical pixels; renderers apply physical scale. Use
+`from_exact` when both logical geometry and integer backing pixels must be
+preserved.
+
+## Headless
+
+`HeadlessPlatform` and `HeadlessWindowRecord` are available on all targets.
+
+`HeadlessPlatform::{default,emulating,with_refresh_rate_hz,push_event,push_system_event,with_capture_last_frame,last_framebuffer}`.
+
+`emulating(kind, scale_factor, safe_area)` injects a platform identity and
+metrics; `last_framebuffer(window_id)` returns `None` unless capture was
+enabled. This is the preferred deterministic path for layout/render tests, but
+it does not prove a physical backend works.
+
+## HarmonyOS / OpenHarmony
+
+Public types include `HarmonyPlatform`, `HarmonyWindowRecord`,
+`HarmonyDeviceProfile`, `HarmonyDeviceType`, `HarmonyFoldState`,
+`HarmonyGraphicsApi`, `HarmonyLifecycleHook`, `HarmonyWindowMode`,
+`HarmonyHostCommand`, `HarmonyAvoidArea`, `HostRenderChannel`,
+`HostChannelCapabilities`, `HostChannelSelection`, and
+`HostVisualEquivalenceGate`.
+
+Helpers include `resolve_harmony_avoid_area`, `harmony_keycode_to_euv`,
+`harmony_mouse_button_to_euv`, `harmony_memory_level_to_pressure`, and
 `harmony_copy_rgba_to_strided_buffer`.
+
+The `OH_*` NAPI function declarations are gated by
+`#[cfg(target_env = "ohos")]`. Their opaque handle structs (`OhNativeWindow`,
+`OhNativeXComponent`, `OhNativeWindowBuffer`, `OhNapiEnv`, `OhNapiValue`,
+`OhNativeVSync`, `OhBufferHandle`, `OhRegionRect`, `OhRegion`, and touch/mouse
+event types) remain public data types on other targets, but calling the FFI
+functions requires an OHOS build. Do not reference the functions from a
+non-OHOS build.
 
 ## MiniApp and QuickApp
 
-- MiniApp: `MiniAppPlatform`, `MiniAppVendor`, `MiniAppSystemInfo`,
-  `MiniAppLifecycleHook`, `MiniAppHostCommand`, `all_vendors`,
-  `resolve_miniapp_safe_area`, and `miniapp_memory_level_to_pressure`.
-- QuickApp: `QuickAppPlatform`, `QuickAppVendor`, `QuickAppDeviceMetrics`,
-  `QuickAppFeatureModule`, `QuickAppLifecycleHook`, `QuickAppHostCommand`,
-  `quickapp_design_px_to_dp`, and `resolve_quickapp_safe_area`.
+- MiniApp: `MiniAppPlatform`, `MiniAppWindowRecord`, `MiniAppVendor`,
+  `MiniAppCanvasMode`, `MiniAppSystemInfo`, `MiniAppCapsuleRect`,
+  `MiniAppLifecycleHook`, and `MiniAppHostCommand`.
+  `MiniAppVendor::all_vendors()` returns 13 vendors. Helpers:
+  `resolve_miniapp_safe_area` and `miniapp_memory_level_to_pressure`.
+- QuickApp: `QuickAppPlatform`, `QuickAppWindowRecord`, `QuickAppVendor`,
+  `QuickAppDeviceMetrics`, `QuickAppFeatureModule`, `QuickAppLifecycleHook`, and
+  `QuickAppHostCommand`. `QuickAppVendor::all_vendors()` returns Alliance and
+  Huawei. Helpers: `quickapp_design_px_to_dp` and
+  `resolve_quickapp_safe_area`.
+
+Both adapters expose host-channel capability/selection helpers; actual canvas,
+WASM, and vendor SDK behavior requires the corresponding host toolchain.
 
 ## Terminal
 
-`TerminalPlatform`, `TerminalHostMode`, `TerminalColorCapability`,
-`TerminalTtyProbe`, `TerminalInputParser`, and terminal ANSI/PTY constants are
-public. Use `TerminalPlatform::{interactive,static_cli,from_probe,push_raw_input,handle_terminal_resize,present_scene_tree,present_terminal_output,request_exit_with_code}`.
-PTY helpers include `terminal_probe_tty`, `terminal_query_pty_size`,
-`terminal_read_pty_bytes`, and `terminal_wait_pty_event`.
+`TerminalPlatform`, `TerminalWindowRecord`, `TerminalHostMode`,
+`TerminalColorCapability`, `TerminalStreamKind`, `TerminalCellMetrics`,
+`TerminalTtyProbe`, `TerminalRawGuard`, and `TerminalInputParser`.
+
+- `TerminalPlatform::{interactive,static_cli,from_probe,update_refresh_rate_hz,enter_live_tui_session,enter_captured_tui_session,leave_tui_session,primary_window_id,push_raw_input,handle_terminal_resize,write_stdout,write_stderr,present_scene_tree,present_terminal_output,stdout_text,stderr_text,request_exit_with_code,render_mode,opts_out_of_gpu_routing,telemetry_report,write_stdout_batched}`.
+- PTY helpers: `terminal_signal_sigwinch_wakeup`,
+  `terminal_install_sigwinch_handler`, `terminal_take_sigwinch_resized`,
+  `terminal_wait_pty_event`, `terminal_fd_is_tty`, `terminal_query_pty_size`,
+  `terminal_probe_tty`, and `terminal_read_pty_bytes`.
+
+`present_scene_tree` returns `Result<TerminalDiffStats, PlatformError>` and can
+report an idle zero-byte frame. `request_exit_with_code` propagates the process
+exit code; preserve stdout/stderr separation for non-interactive CLI use.
 
 ## Wearables
 
-`WearablePlatform`, `WearableProfile`, `WearableVendor`, `WearableShape`,
-`WearableAmbientMode`, `WearableCrownMode`, and `WearableHardwareGesture` are
-public. Helpers include `compute_wearable_safe_area`,
-`compute_wearable_compact_scale`, `handle_crown_input`, `enter_ambient`,
-`pulse_ambient_tick`, and `exit_ambient`.
+`WearablePlatform`, `WearableWindowRecord`, `WearableProfile`,
+`WearableCrownInput`, `WearableVendor`, `WearableShape`, `WearableAmbientMode`,
+`WearableCrownMode`, and `WearableHardwareGesture`.
+
+`WearableVendor::all_vendors()` returns nine vendors. Helpers:
+`compute_wearable_safe_area`, `compute_wearable_compact_scale`,
+`handle_crown_input`, `enter_ambient`, `pulse_ambient_tick`,
+`enter_screen_off`, `exit_ambient`, and `handle_hardware_gesture`. Ambient/AOD
+behavior and vendor packaging require device verification.
+
+## Platform info and OS-gated adapters
+
+- Info: `PlatformCapabilities`, `DisplayModeInfo`, `FramePacingConfig`,
+  `TouchPointerTracker`, and `MobileSessionLifecycle`; helpers include
+  `select_highest_refresh_mode`, `compute_frame_pacing`,
+  `resolve_mobile_safe_area`, `resolve_safe_area_from_px`,
+  `parse_css_safe_area_px`, and `parse_web_safe_area_css`.
+- Android: `AndroidPlatform`, `AndroidWindowRecord`, `AndroidTouchBatchEntry`,
+  `AndroidPresentTelemetry`, touch batching, frame-rate, presentation, and
+  fault helpers.
+- iOS/iPadOS: `IosPlatform`, `IosWindowRecord`, `IosPresentTelemetry`, display
+  link/Metal presentation helpers, and `ios_detect_platform_kind`.
+- macOS: `MacOsPlatform`, `MacOsWindowRecord`, `MacOsPresentTelemetry`,
+  `MacOsPresentationPath`, and AppKit/Metal presentation helpers.
+- Windows: `WindowsPlatform`, `WindowsWindowRecord`,
+  `WindowsPresentTelemetry`, `WindowsPresentationPath`, and Win32/DXGI/D3D
+  presentation helpers.
+- Linux: `LinuxPlatform`, `LinuxWindowRecord`, `LinuxPresentTelemetry`,
+  `LinuxPresentationMode`, Wayland SHM swapchain/transport types, and X11 /
+  Wayland presentation helpers.
+- Web: `WebPlatform`, `WebWindowRecord`, `WebPresentTelemetry`,
+  `WebCanvasContextKind`, `WebPresentationMode`, safe-area/DPR/WebGPU probes,
+  demand-RAF scheduling, resize observers, and canvas handoff helpers.
+
+Relevant source tests: `core/tests/platform/`, `platform_bridge/`,
+`window_platform/`, `hidpi_lossless/`, `terminal/`, and `perf_platforms/`.

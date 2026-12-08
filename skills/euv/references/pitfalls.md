@@ -1,51 +1,75 @@
-# euv pitfalls (symptom → cause)
+# `euv` pitfalls (symptom → cause)
 
-Source baseline: `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
-Names/paths checked against this source tree; runtime behavior requires target/device verification.
+Source baseline: `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
+Names/paths checked against this source tree; runtime behavior requires
+target/device verification unless an executed result is explicitly noted.
 
 ## Compile errors and current API
 
 | Symptom | Cause / fix |
 |---|---|
-| `HTML tag \`div\` is not part of native euv \`view!\`` | Use `column`/`row`/`view`/`grid`, `text`, or an `euv-ui` component (`macros/src/view/fn.rs`, `legacy_html_tag_error`) |
-| `view! manages Context automatically` | Write `view! { … }` without a context argument (`ERR_LEGACY_VIEW_CONTEXT`) |
-| `unknown property` with a "did you mean" list | Property keywords are checked against `KNOWN_VIEW_PROPS`; values are Rust expressions, not CSS strings |
-| `component parameters must be passed as named attributes inside \`Component { prop: value }\` instead of positional \`(...)\` arguments` | A PascalCase struct/type component was invoked positionally; derive `Props` on it and use `MyComp { prop: value }` (`ERR_COMPONENT_POSITIONAL_ARGS`) |
-| `#[derive(Props)] can only be derived on structs with named fields` | `Props` needs named fields; a tuple struct or enum cannot carry named props (`ERR_PROPS_NAMED_STRUCT_ONLY`) |
-| `unsupported #[prop(...)] option; expected \`custom\` or \`default = <expr>\`` | Field-attribute namespace typo inside a `Props` struct (`ERR_PROPS_UNKNOWN_OPTION`) |
-| `unresolved import euv::lombok_macros` | the current root does not re-export `lombok_macros` from the `euv` root (`src/lib.rs`); add `lombok-macros` as a direct dependency |
-| chart/3D crate import not found | There are no standalone chart/engine workspace crates; use `euv_ui::EuvEChart` for charts and root `game` items for game and 3D APIs |
-| component does not mount | Implement `Component` (or use `#[component]`) and construct an empty style with `Style::default()` |
-| `use euv::*` does not bring in `EuvButton` | `euv-ui` is a separate crate and is **not** re-exported by the root; `cargo add euv-ui` + `use euv_ui::*` |
-| unknown theme feature | Choose one of the 17 `theme-*` features or the empty `default`; features select the compile-time default scheme |
-| `EuvCodeBlock` not found | Import it from the `euv_ui` root; its source module is `ui/src/component/markdown/` |
-| chart/3D component missing from the source module list | `ui/src/component/` has 27 child source modules, including `chart`, `markdown`, `mermaid`, `doc_kit`, `viewport3d`, and the seven newer kits |
+| `HTML tag \`div\` is not part of native euv \`view!\`` | Use `column`/`row`/`view`/`grid`, `text`, or an `euv-ui` component. The diagnostic is emitted from `macros/src/view/fn.rs`; there is no `legacy_html_tag_error` item. |
+| `view! manages Context automatically` | Write `view! { … }` without a context argument (`ERR_LEGACY_VIEW_CONTEXT`); use `with_context(ctx, ...)` outside the macro when needed. |
+| `unknown property` with a "did you mean" list | Property keywords are checked against `KNOWN_VIEW_PROPS`; values are Rust expressions, not CSS strings. |
+| `component parameters must be passed as named attributes ...` | A PascalCase struct/type component was invoked positionally; derive `Props` and use `MyComp { prop: value }` (`ERR_COMPONENT_POSITIONAL_ARGS`). |
+| `#[derive(Props)] can only be derived on structs with named fields` | `Props` requires named fields; tuple structs/enums cannot carry named props (`ERR_PROPS_NAMED_STRUCT_ONLY`). |
+| `unsupported #[prop(...)] option; expected \`custom\` or \`default = <expr>\`` | Field-attribute namespace typo inside a `Props` struct (`ERR_PROPS_UNKNOWN_OPTION`). |
+| `unresolved import euv::lombok_macros` | The root re-exports only `euv-core` and `euv-macros` (plus wasm support crates on wasm32); add `lombok-macros` directly. |
+| chart/3D crate import not found | There are no standalone chart/engine workspace crates; use `euv_ui::EuvEChart` and root `game` items. |
+| component does not mount | Implement `Component` (or use `#[component]`) and construct styles with `Style::default()` / `style!`. |
+| `use euv::*` does not bring in `EuvButton` | `euv-ui` is separate and not re-exported by the root; add it and `use euv_ui::*`. |
+| unknown `theme-*` feature | `euv-ui` 0.59.1 declares no features. Resolve schemes at runtime with `ThemeTokens::resolve`; do not look for `active_feature_scheme()`. |
+| `EuvCodeBlock` not found | Import it from the `euv_ui` root; its source module is `ui/src/component/markdown/`. |
+| component missing from the module list | `ui/src/component/` has 27 child modules, including `chart`, `markdown`, `mermaid`, `doc_kit`, `viewport3d`, and the seven newer kits. |
 
-## Reactivity
+## Reactivity and routing
 
 | Symptom | Cause / fix |
 |---|---|
-| effect re-runs forever | a tracking `get()` inside the effect writes the signal it reads; use `get_untracked()` in handlers and `batch()` for grouped writes |
-| state leaks across routes | the signal was created outside the scope owning the route's nodes; pair `Scope::run` with `scene.with_write(|tree| tree.attach_scope(node, scope), ())` so unmount disposes it |
-| text does not update | a plain `ctx.text(...)` instead of `reactive_text` / a closure child; only the reactive forms subscribe |
-| 1000-row list stutters | one `Effect` per row; bind the container once with `bind_children`, or use `Selector<K>` for the active row |
+| effect re-runs forever | A tracking `get()` inside the effect writes the signal it reads; use `get_untracked()` in handlers and `batch()` for grouped writes. |
+| state leaks across routes | The signal was created outside the scope owning the route's nodes; pair `Scope::run` with `scene.with_write(|tree| tree.attach_scope(node, scope), ())` so unmount disposes it. |
+| text does not update | A plain `ctx.text(...)` was used instead of `reactive_text` / a closure child; only reactive forms subscribe. |
+| 1000-row list stutters | One `Effect` per row; bind the container once with `bind_children`, or use `Selector<K>` for the active row. |
+| `use_router` returns the wrong router type | The hook returns the core `Router`; declarative page tables and retention use `EuvRouter`. |
+| frozen route loses scroll/focus | Use `PageRetention::Freeze` and mount through `EuvRouterOutlet`; destroying the page or creating a new scope loses retained state. |
 
 ## Rendering and platforms
 
 | Symptom | Cause / fix |
 |---|---|
-| UI is blurry on a HiDPI display | logical pixels were treated as physical; `set_size` takes logical px and the renderer applies the scale factor |
-| nothing renders on a non-macOS host | the backend is chosen from `PlatformKind`; verify with `cargo run -p euv-cli -- doctor` and build for the host triple (`cli/src/platform/`) |
-| wasm-only code never compiled locally | `core/src/platform/web/` and wasm-specific branches in `font/system`, `render/software`, `render/gpu`, and `game/engine3d/renderer` are `#[cfg(target_arch = "wasm32")]`; `core/src/dynamic/wasm/` is a portable interpreter despite its name. CI checks `wasm32-unknown-unknown` alongside native/other targets, so a host-only `cargo check` does not cover those branches |
-| pixels differ between platforms | compare `FrameStats::get_frame_hash()` (FNV-1a) from identical `--headless --software` scenes/configs; a differing hash indicates output divergence to investigate, not automatically rounding |
+| UI is blurry on a HiDPI display | Logical pixels were treated as physical; `WindowConfig::set_size` takes logical px and the renderer applies the scale factor. |
+| nothing renders on a non-macOS host | The backend is chosen from `PlatformKind`; verify with `cargo run -p euv-cli -- doctor` and build for the host triple (`cli/src/platform/`). |
+| wasm-only code never compiled locally | `core/src/platform/web/` and wasm-specific branches in font/render/game code are `#[cfg(target_arch = "wasm32")]`; `core/src/dynamic/wasm/` is a portable interpreter despite its name. `rust.yml` checks seven targets; `e2e-all.sh` checks eight including OHOS. |
+| pixels differ between platforms | Compare `FrameStats::get_frame_hash()` (FNV-1a) from identical `--headless --software` scenes/configs; a differing hash indicates divergence to investigate, not automatically rounding. |
 
-## Build, test and release
+## CLI, docs and update pitfalls
 
 | Symptom | Cause / fix |
 |---|---|
-| `euv build` target selection rejected | Use repeatable/comma-separated `--target`; `--all` / `--target all` plans 36 production targets, excluding `ios-sim` and `ipad-sim`; `--plan` prints only |
-| `euv blender` unknown | The 0.57.0 CLI has 15 top-level commands; `blender` is separate from `inspect` and provides asset inspection/import/bake/cook/pack/Live-Link |
-| member version out of sync after a bump | Only the root `[workspace.package]` version is hand-edited; CI publishes each member with `crate publish` in dependency order |
-| `cargo test -p euv-ui` cannot select a named scheme | `active_feature_scheme()` uses the compile-time feature default (falling back to Shadcn); call `ThemeTokens::resolve(scheme, mode)` for an explicit runtime scheme |
-| performance binary not built by default | `performance` is a workspace member with its own binary; run `cargo run -p euv-performance` or use `--manifest-path performance/Cargo.toml` |
-| release build contains automation hooks | it must not — the native live bridge is gated by `#[cfg(all(feature = "devtools", not(target_arch = "wasm32")))]`; builds without `devtools` use the zero-sized no-op `DevAutomationBridge` stub (including debug builds) |
+| `euv build` target selection rejected | Use repeatable/comma-separated `--target`; `--all` / `--target all` plans 36 production targets, excluding `ios-sim` and `ipad-sim`; `--plan` prints only. |
+| planned wearable/miniapp command fails on `--vendor` | At 0.59.1, `build --plan` can emit internal steps containing `--vendor`, but the top-level Clap `Build` command does not accept that flag. This is a source/help inconsistency; do not assume every printed step is directly replayable. |
+| `euv blender` unknown | The CLI has 15 top-level commands; `blender` is separate from `inspect`. |
+| Blender `cook`/`pack` examples use `--out` | The canonical flag is `--output`; `--out` is accepted as a hidden alias. `--plan` exists for `import`/`bake`/`cook`, not `pack`. |
+| `euv docs --release` seems ignored | The wrapper defaults `release = false`; the standalone `euv-docs` binary defaults multi-locale WASM release mode to `true`. |
+| `euv-docs --generate` does not see output | It can consume source and output positionally; `--out` is the explicit alternative. |
+| `update init` ignores `EUV_UPDATE_SIGNING_KEY` | `init` only accepts `--signing-key` or generates a fresh key. Later `push`/`verify`/`publish` commands resolve `--signing-key-env`. |
+| `update keygen --bytes` produces an unexpected length | The implementation clamps entropy bytes to `16..=128`; default is 32 bytes / 64 hex chars. |
+| `--theme-variants` produces no `euv-ui` variants | The builder discovers package `theme-*` features, but `euv-ui` currently declares none. |
+
+## Automation, performance and release
+
+| Symptom | Cause / fix |
+|---|---|
+| debug build has no automation bridge | Native HTTP/C-ABI and WASM JS bridges use `any(debug_assertions, feature = "devtools")`; debug compiles them without an explicit feature. A default release build without `devtools` gets the zero-sized stub type, not a measured zero-overhead guarantee. |
+| default release build contains protocol markers | Pure-Rust dispatcher/live/headless runner/capture APIs are not `devtools`-gated and may retain protocol strings when linked. `e2e-all.sh` Stage 4 only scans the built `euv-example` native/WASM artifacts; it does not prove every application or archive is marker-free. |
+| default `euv-example` release contains native/WASM bridge markers | Stage 4 expects zero matches for its marker pattern in those specific artifacts. Inspect the actual cfg/features and linked code; do not generalize the scan to all packages or infer zero binary size/overhead. |
+| `euv inspect --help` says 9 rules | The help text is stale: `UiAnomalyRule` has 10 variants in 0.59.1. |
+| headless `verify` reports GPU/console metrics as zero | It must not; `headless_cpu` marks GPU validation, console errors, and OS idle CPU `unobservable` with reasons. A pass is not live GPU/device acceptance. |
+| baseline comparison looks inconsistent | `baselines/v1.json` was recorded at `23ee6046...`, not current HEAD `2e40c5e...`; treat it as a versioned reference, not a measurement of this checkout. |
+| performance count says 28 | The `run_filtered_benchmark_suite` doc comment is stale; the authoritative `[BenchCase; 29]` array executes 29 cases. |
+| `euv-performance --help` starts benchmarking | The binary has no help/version handler and ignores unknown arguments; use the documented flags directly. |
+| stress count inferred from `Vec::with_capacity(13)` | Capacity is only a hint; `run_filtered_stress_matrix` pushes 14 scenarios. |
+| coverage gate described as 100% | Targets are 100%, but current enforced minima are full 78% line / 58% branch and incremental 90% line / 70% branch. |
+| performance binary cannot be found | It is a workspace member with its own manifest/binary; use `cargo run -p euv-performance` or `--manifest-path performance/Cargo.toml`. The root package archive excludes `performance/`. |
+| member version out of sync after a bump | Only the root `[workspace.package]` version is hand-edited; CI publishes each member with `crate publish` in dependency order. |
+| `cargo test -p euv-ui` cannot select a named scheme | There are no scheme features; call `ThemeTokens::resolve(scheme, mode)` or `UiThemeState::select_scheme` for runtime selection. |

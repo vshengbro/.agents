@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
 
 
 > [!tip]
@@ -177,7 +177,7 @@ impl ServerHook for RequestBodyRoute {
 
     #[request_body(body)]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        // body is available as Vec<u8>
+        // body is available as &RequestBody (&Vec<u8>)
         Status::Continue
     }
 }
@@ -228,7 +228,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 ```rust
 #[request_headers(headers)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // headers is available as RequestHeaders
+    // headers is available as &RequestHeaders
     Status::Continue
 }
 ```
@@ -258,7 +258,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 ```rust
 #[request_querys(querys)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // querys is available as RequestQuerys
+    // querys is available as &RequestQuerys
     Status::Continue
 }
 ```
@@ -268,7 +268,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 ```rust
 #[request_path(path)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // path is available as RequestPath
+    // path is available as &RequestPath (&String)
     Status::Continue
 }
 ```
@@ -278,7 +278,7 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 ```rust
 #[request_version(version)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-    // version is available as RequestVersion
+    // version is available as &RequestVersion (&HttpVersion)
     Status::Continue
 }
 ```

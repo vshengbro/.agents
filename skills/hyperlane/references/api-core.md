@@ -1,8 +1,8 @@
 # hyperlane-core public API and internal index
 
-> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
 
-Source: `core/src/`. Public items are re-exported by `hyperlane-core::*` and then `hyperlane::*`. The `config`, `context`, `error`, `hook`, `route`, and `server` modules are private implementation modules whose public items are glob-re-exported at the crate root; they are not public module paths. `listener`, `protocol`, and `tls` are `pub(crate)`.
+Source: `core/src/`. Public items are re-exported by `hyperlane-core::*` and then `hyperlane::*`. The `config`, `context`, `error`, `hook`, `openapi`, `route`, and `server` modules are private implementation modules whose public items are glob-re-exported at the crate root; they are not public module paths. `listener`, `protocol`, and `tls` are `pub(crate)`.
 
 ### `config`
 
@@ -11,15 +11,20 @@ pub enum ServerProtocol { Http1, Http2, Http3 }
 pub struct TlsConfig
 pub struct ServerConfig
 
+impl TlsConfig {
+    pub fn new(certificate_path: String, private_key_path: String) -> Self
+}
+
+impl ServerConfig {
+    pub fn new(address: String, nodelay: Option<bool>, ttl: Option<u32>) -> Self
+    pub fn from_json<C>(json: C) -> Result<Self, serde_json::Error> where C: AsRef<str>
+    pub fn get_alpn_protocol(&self) -> &'static [u8]
+}
+
 impl ServerProtocol {
     pub fn get_alpn_protocol(&self) -> &'static [u8]
     pub fn get_version(&self) -> HttpVersion
     pub fn is_quic(&self) -> bool
-}
-
-impl ServerConfig {
-    pub fn from_json<C>(json: C) -> Result<Self, serde_json::Error> where C: AsRef<str>
-    pub fn get_alpn_protocol(&self) -> &'static [u8]
 }
 ```
 
@@ -161,7 +166,7 @@ impl Server {
 }
 ```
 
-Registration methods are synchronous. `run().await` performs TLS/DNS/TCP/QUIC setup and returns startup errors; propagate them.
+Registration methods are synchronous. `run().await` performs TLS/DNS/TCP/QUIC setup and returns startup errors; propagate them. `Server::config_from_json` unwraps deserialization and panics on invalid JSON; use `ServerConfig::from_json` when configuration errors are recoverable.
 
 Generated server accessors expose configuration and hook collections where intended; route/middleware registration should go through the methods above:
 
@@ -173,6 +178,23 @@ RoutePattern: get_0
 ```
 
 Mutable collections expose `get_mut_*`, but `#[set(skip)]` on `route_matcher`, `request_error`, `task_panic`, `request_middleware`, and `response_middleware` suppresses generated `set_*` methods for those fields; only `server_config` and `request_config` have generated `set_*`.
+
+### `openapi`
+
+The crate root also re-exports compile-time OpenAPI 3.1.0 metadata:
+
+```text
+pub struct OpenApiParamMeta
+pub struct OpenApiResponseMeta
+pub struct OpenApiEndpointMeta
+
+pub fn collect_openapi_endpoints() -> Vec<&'static OpenApiEndpointMeta>
+pub fn normalize_openapi_path(raw_path: &str) -> String
+pub fn extract_openapi_path_params(raw_path: &str) -> Vec<String>
+pub fn render_openapi_json(title: &str, version: &str) -> String
+```
+
+`OpenApiEndpointMeta` has const constructors/builders for static `inventory::submit!`; all three types expose generated getters. The `#[openapi]` macro registers these descriptors, while `hyperlane-plugin-openapi` serves them. Full signatures, inference rules, and an end-to-end example are in [OpenAPI](openapi.md).
 
 ## Current internal layout
 

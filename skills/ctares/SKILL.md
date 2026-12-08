@@ -1,55 +1,79 @@
 ---
 name: ctares
-description: 'Use when maintaining the ctares 24-crate Rust workspace, crate-cli unified formatter, lombok-macros, or coordinating Tier 1 dependency-ordered releases.'
+description: "Use when maintaining the ctares Rust workspace, crate-cli formatter and public library, lombok-macros, or coordinating Tier 1 dependency-ordered releases. Excludes downstream framework implementation."
 license: MIT
-metadata:
-  hermes:
-    related_skills: [rust-standards, git-standards]
 ---
 
 # ctares workspace standards and workflow
 
-## Mandatory Standards
+## Index
 
-1. Load `rust-standards` before editing any `.rs` or `Cargo.toml` file in `ctares`.
-2. Respect the 24-crate dependency order declared in root `Cargo.toml` (`[workspace] members`). Never introduce cyclic workspace dependencies.
-3. Keep all unified multi-format text formatting logic (`.md`, `.yml`/`.yaml`, `.json`/`.jsonc`, `.toml`, plain text, `#[derive(...)]` sorting, `cargo fmt`) inside `crate-cli/src/fmt/`.
-4. Preserve exact VS Code Prettier 3.7.4 parity in `crate-cli`: `tabWidth: 2`, `singleQuote: true`, `semi: true`, `endOfLine: "lf"`, `printWidth: 80`, `proseWrap: "preserve"`, `bracketSpacing: true`.
-5. Keep all public APIs backward-compatible within the same major version; export library entry points (`execute_unified_fmt`, `format_workspace_text_files`, `format_text_by_path`) cleanly for downstream CLIs (`euv-cli`, `hyperlane-cli`).
-6. Keep all code, comments, commit messages, PR descriptions, docs, and skills strictly English-only.
+§1 Mandatory Rules · §2 Workspace Baseline · §3 crate-cli Contract · §4 Verification · §5 Release & Cascade · §6 References
 
-## Verification Workflow
+## 1. Mandatory Rules
 
-Run every gate locally before committing or pushing:
+- Load `~/.agents/skills/rust-standards` before editing any `.rs` or `Cargo.toml` file in `ctares`.
+- Treat root `Cargo.toml`, `cargo metadata --no-deps --format-version 1`, and the pinned source HEAD as fact; never infer membership or version from prose.
+- Keep internal workspace dependencies acyclic and ordered so dependency-ordered publishing succeeds.
+- Keep unified text formatting, derive sorting, and Rust formatting inside `crate-cli/src/fmt/`; preserve no-op behavior for unsupported and plain-text files.
+- Preserve backward-compatible public signatures within the same major version, especially the formatting and coverage APIs exported by `crate-cli`.
+- Keep code, comments, documentation, commits, PR text, and skills strictly English-only.
+- When workspace membership, public APIs, CLI behavior, or CI gates change, update root `README.md`, affected crate `README.md` files, and `AGENTS.md` in the same change.
+
+## 2. Workspace Baseline
+
+The audited source is version `11.3.0` at `7458a99f50605d09fe7e8f02b990807a9c5432b1`: a virtual Rust 2024 workspace with **35 members**. Preserve this exact `[workspace.members]` order:
+
+```text
+bin-encode-decode, chinese-identification-card, clonelicious, compare-version, future-fn,
+instrument-level, lombok-macros, jwt-service, recoverable-spawn, std-macro-extensions,
+tcp-request, tcplane, udp, udp-request, chunkify,
+recoverable-thread-pool, system-time, color-output, crate-cli, color-log,
+tokio-broadcast, stripe-pay-core, stripe-pay-server, stripe-pay-client, atomic-circuit-breaker,
+cidr-radix, token-bucket, atomic-snowflake, wildcard-glob, ketama-hash-ring,
+bloom-bitset, jitter-backoff, utc-cron-expr, dotenv-typed, hmac-sha256-sign
+```
+
+The root has no `[package]`; member crates inherit the shared workspace version. The path `compare-version` has package name `compare_version`. Re-check root `Cargo.toml` and `cargo metadata --no-deps --format-version 1` after any membership change.
+
+## 3. crate-cli Contract
+
+- The binary is `crate`; subcommands are `fmt`, `bump`, `publish`, `sync`, and `coverage` (alias `cov`), plus help/version flags.
+- `fmt` write mode runs active non-Rust text formatting, derive sorting, `cargo fmt`, then `cargo clippy --fix --workspace --all-targets --allow-dirty`. `--check` performs text and `cargo fmt --check` only; it writes nothing and skips derive sorting and Clippy.
+- Text scanning honors `.prettierignore`, skips symlinks and build/dependency directories, and counts only actively formatted files. Plain text, Rust, and unsupported files are no-ops in the in-memory dispatcher; Rust is handled by later stages.
+- Prettier-backed formats target Prettier 3.7.4 with two-space indentation, LF, width 80, single quotes, semicolons for JavaScript, bracket spacing, and preserved prose wrapping. TOML follows Taplo 0.7.0 with four-space indentation.
+- Keep the full public surface stable, including `execute_unified_fmt`, `format_workspace_text_files`, `format_text_by_path`, `execute_cli`, lifecycle functions, and `coverage`/`cov` APIs. Exact exports, signatures, types, flags, and fallback behavior are in `references/crate-cli-api.md`.
+- Use bump flags such as `crate bump --minor`; the parser does not accept a positional bump type and silently ignores unknown positional arguments.
+- Omitted coverage thresholds are ungated. The mandatory repository gate explicitly requests 100% full and incremental line/branch coverage.
+
+## 4. Verification
+
+Run from the workspace root before committing or pushing. Run the formatter twice, then require both check gates and all remaining gates to pass:
 
 ```sh
+cargo run -p crate-cli -- fmt
 cargo run -p crate-cli -- fmt
 cargo run -p crate-cli -- fmt --check
 cargo fmt --all -- --check
 cargo clippy --workspace --all-features --all-targets -- -D warnings
 cargo test --workspace --all-features
 cargo check --release --workspace --all-features
-python3 ~/.agents/skills/rust-standards/scripts/staged_file_gate.py .
-python3 ~/.agents/skills/rust-standards/scripts/verify_dep_order.py .
+python3 ~/.agents/skills/rust-standards/scripts/rust_pre_commit.py .
+cargo run --release -p crate-cli -- coverage --line-threshold 100 --branch-threshold 100 --inc-line-threshold 100 --inc-branch-threshold 100 --base-ref origin/master --show-missed
 ```
 
-When changing `crate-cli/src/fmt/`, also verify differential parity against the installed VS Code Prettier bundle across representative `.md` and `.yml`/`.yaml` files and add regression tests in `crate-cli/tests/fmt/`.
+For formatter changes, add regression coverage under `crate-cli/tests/fmt/` and verify representative Markdown and YAML output against the installed VS Code Prettier bundle. Treat every nonzero exit as a blocker; do not bypass hooks or suppress diagnostics.
 
-## Release & Downstream Cascade Workflow
+## 5. Release & Cascade
 
-`ctares` is **Tier 1** in the ecosystem dependency graph:
+1. Bump the shared root version with `cargo run -p crate-cli -- bump --minor` (or the required bump flag), then run `cargo run -p crate-cli -- sync` to propagate versions and canonical dependency aliases.
+2. Pass all local gates and ensure `.github/workflows/*.yml` are formatted before push.
+3. Validate commit and PR text with `python3 ~/.agents/skills/git-standards/scripts/verify_english_only.py`.
+4. Pass the local gates, open a PR, and merge it via the repository PR workflow before cascading; then wait for `.github/workflows/rust.yml` jobs `setup`, `check`, `tests`, `coverage`, `clippy`, `build`, `publish`, and `release` to finish green and verify the new version is live on `crates.io`.
+5. Cascade only after registry publication is verified. Direct consumers are `hyperlane` (`crate-cli`, `color-output`, `lombok-macros`, `tokio-broadcast`) and `euv` (`crate-cli`, `lombok-macros`). Because `euv` also pins `hyperlane`, upgrade `hyperlane` before `euv`.
+6. Resolve later-tier consumers and their order from current downstream manifests; do not hardcode unverified repository names or tier assignments.
 
-1. Bump `[workspace.package].version` and internal `[workspace.dependencies]` pins in root `Cargo.toml`.
-2. Verify all local gates pass and `.github/workflows/*.yml` are formatted with `crate fmt` so CI's `publish` step never attempts to push workflow edits via `GITHUB_TOKEN`.
-3. Validate commit/PR text with `~/.agents/skills/git-standards/scripts/verify_english_only.py`.
-4. Merge/push to `master` and wait until `.github/workflows/rust.yml` (`setup`, `check`, `tests`, `clippy`, `build`, `publish`, `release`) finishes green and the new version is live on `crates.io`.
-5. Cascade upgrades in strict order:
-  - Tier 2: `euv` (`crate-cli`, `lombok-macros`) and `hyperlane` (`crate-cli`, `color-output`, `lombok-macros`, `tokio-broadcast`).
-  - Tier 3: `hyperlane-quick-start` and `commerce-suite`.
-  - Tier 4: `web-frameworks`.
+## 6. References
 
-## Documentation & Skill Governance
-
-- Update root `README.md`, `<crate>/README.md`, and `AGENTS.md` in the same commit whenever adding/removing crates, changing `crate-cli` commands/flags, altering public APIs, or updating CI gates.
-- Keep `.agents/skills/ctares/SKILL.md` and `~/.agents/skills/ctares/SKILL.md` identical and strictly limited to standards, requirements, and workflows (`<= 160` lines).
-- After updating any skill, run `python3 ~/.agents/scripts/audit_skills.py` and `python3 ~/.agents/scripts/update_skill_lock.py`.
+- `references/crate-cli-api.md`: complete public inventory, signatures, command flags, formatting matrix, and error semantics.
+- `references/workspace-and-release.md`: source evidence for workspace order, verification gates, CI behavior, and downstream cascade facts.

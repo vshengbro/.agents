@@ -1,203 +1,116 @@
 # euv-core public API
 
-Source: `core/src/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
-Curated public API, not an exhaustive rustdoc dump. Names/signatures were
-checked in source; examples are illustrative and **not compiled** unless a
-reference explicitly says otherwise. Target/cfg availability still requires
-checking the intended target.
+Source baseline: `euv` `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`, Rust edition 2024.
 
-`src/lib.rs` re-exports `euv_core::*` and `euv_macros::*`; on `wasm32` it also
-re-exports `console_error_panic_hook`, `js_sys`, `wasm_bindgen`,
-`wasm_bindgen_futures`, and `web_sys`. `euv-core` depends on `serde`,
-`serde_json`, `lombok-macros`, plus wasm dependencies on `wasm32`.
-`euv-ui` is not part of this facade.
+Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, module visibility, features, and target gates were checked against `Cargo.toml`, `core/src/lib.rs`, and the referenced source files. Examples are illustrative and are not compiled as standalone crates unless stated otherwise. Target/device behavior still requires verification on the intended target.
 
-Public source groups are `app`, `dynamic`, `font`, `game`, `layout`, `media`,
-`panic_forensics`, `parallel`, `platform`, `reactive`, `render`, `runtime`,
-`scene`, `style`, `system`, and `window`. `build_mode` is private, but its five
-`#[macro_export]` macros are available at the `euv` root.
+## Facade, workspace, and features
+
+- `src/lib.rs` in the `euv` crate contains `pub use {euv_core::*, euv_macros::*};`. Public `euv-core` items and all 13 procedural macros therefore appear at the `euv` root.
+- On `wasm32`, the facade additionally re-exports `console_error_panic_hook`, `js_sys`, `wasm_bindgen`, `wasm_bindgen_futures`, and `web_sys`.
+- `euv-ui` is a separate crate and is not re-exported by the `euv` facade.
+- Both `euv` and `euv-core` have `default = []` and `devtools = []`; `euv/devtools` enables `euv-core/devtools`.
+- `euv-core` depends on `serde`, `serde_json`, and `lombok-macros`; `js-sys`, `web-sys`, and `wasm-bindgen` are `cfg(target_arch = "wasm32")` dependencies.
+- `core/src/lib.rs` privately declares and globally re-exports these source groups: `app`, `dynamic`, `font`, `game`, `layout`, `media`, `panic_forensics`, `parallel`, `platform`, `reactive`, `render`, `runtime`, `scene`, `style`, `system`, and `window`.
+- Those group modules are not public namespace paths. Use root paths such as `euv::App`, `euv::SceneTree`, or `euv::Signal`, not `euv::core::...` or `euv::game::...`.
 
 ## Application and window
 
-- `AppConfig` / `App`: `App::{new,headless,with_platform}` return
-  `Result<App, PlatformError>`; `with_platform` takes
-  `Box<dyn PlatformBackend>`.
-- Frame APIs: `mount`, `set_fps_limit`, `fps_limit`, `set_render_mode`,
-  `queue_window_command`, `dispatch_window_event`, `step_frame`,
-  `step_game_frame`, `run_frames`, `has_active_animations`, and
-  `cancel_all_active_pointers`.
-- Inspection: `platform_kind`, `platform_capabilities`, `raw_window_handle`,
-  `a11y_tree`, `get_window_state`, `get_running`,
-  `get_last_rendered_revision`, `get_scene`, `get_renderer`, `get_context`,
-  and `get_input_state`.
-- `App::new` and `App::headless` call `install_panic_forensics_hook()`.
-- Core history: `Router::at(String)`, `path`, `push`, `back`, `forward`,
-  `can_go_back`; `DEFAULT_ROUTE_PATH = "/"`. This is distinct from
-  `euv_ui::EuvRouter`.
-- `WindowConfig` uses Lombok-generated setters returning `&mut Self`, including
-  `set_title`, `set_size`, `set_render`, and `set_fullscreen`.
-  `WindowCommand` includes `SetTitle`, `SetSize`, `SetFullscreen`,
-  `SetRenderMode`, `SetIme`, `RequestRedraw`, and `Close`; commands carry a
-  `WindowId` and are drained by the frame loop.
+- `AppConfig` is `Clone + Data + Debug + PartialEq`; Lombok generates public getters/setters such as `get_window`, `set_window`, and `get_clear_color`.
+- `App::{new, headless, with_platform}` all return `Result<App, PlatformError>`. `with_platform(config, Box<dyn PlatformBackend>)` is the common constructor and installs the panic-forensics hook.
+- `App::mount<F, C>(builder: F) -> NodeId` accepts `F: FnOnce() -> C`, `C: Component`. It creates a fresh ownership `Scope`, binds the ambient `Context`, mounts the component, replaces the scene root's children, activates the subtree, and disposes the previous mount scope. `NodeId` implements `Component` as a pass-through, so `app.mount(|| view! { ... })` is valid.
+- Frame-loop APIs include `step_frame`, `step_game_frame(dt_secs)`, `run_frames(max_frames)`, `wait_idle_events`, `wait_idle_events_timeout`, `wait_background_events`, `has_pending_work`, `transition_to_idle_if_settled`, `has_active_animations`, `has_active_scroll_motion`, `cancel_all_active_pointers`, and `reconcile_active_touch_ids`.
+- Render control includes `set_render_mode`, `set_adaptive_switch_mode`, `adaptive_switch_mode`, `adaptive_router_snapshot`, `adaptive_frame_metrics`, `set_fps_limit`, and `fps_limit`.
+- Inspection includes `platform_kind`, `platform_capabilities`, `raw_window_handle`, `a11y_tree`, `get_window_state`, `get_running`, `get_last_rendered_revision`, `get_scene`, `get_renderer`, `get_context`, `get_input_state`, `get_dynamic_hub`, `last_frame_telemetry`, `last_frame_damage`, and `viewport_metrics`.
+- Platform integration includes `queue_window_command`, `dispatch_window_event`, `dispatch_system_event`, `set_exact_physical_viewport`, `report_host_refresh_rate`, `notify_surface_lost`, and `notify_surface_recreated`.
+- Core history is `Router::{at(String), path, push, back, forward, can_go_back}` with `DEFAULT_ROUTE_PATH = "/"`. This is distinct from `euv_ui::EuvRouter`.
+- `WindowConfig` uses Lombok-generated setters returning `&mut Self`, including `set_title`, `set_size`, `set_width`, `set_height`, `set_render`, and `set_fullscreen`.
+- `WindowCommand` variants are `SetTitle`, `SetSize`, `SetPosition`, `SetResizable`, `SetDecorations`, `SetAlwaysOnTop`, `SetFullscreen`, `SetVisible`, `SetCursor`, `SetIme`, `SetStatusBarStyle`, `RequestRedraw`, `SetRenderMode`, and `Close`. Each carries a `WindowId`; `App` drains the queue during frame processing.
 
 See [Platforms](platform.md) and [Scene](scene.md).
 
-## Scene, style and layout
+## Scene, style, and layout
 
-- `SceneTree` constructors: `create_node`, `create_view`, `create_text`,
-  `create_input`, `create_image`, `create_scroll_view`, `create_canvas`,
-  `create_canvas_with_caching`, `create_portal`, `create_fragment`.
-- Mutation: `append_child`, `replace_children`, `get_node`, `get_node_mut`,
-  `set_style`, `set_text`, `set_scroll_offset`, `set_virtual_scroll`,
-  `dispose_subtree`, `attach_scope`, `mark_dirty`, `collect_paint_damage`,
-  `node_screen_bounds`, `start_transition`, `tick_transitions`, and
-  `has_active_transitions`.
-- `SceneHandle::{new_tree,with_read,with_write,bind_text,bind_style}` shares
-  the tree with services; `Context` adds high-level builders, event handlers,
-  `bind_children`, and `bind_children_keyed`.
-- `NodeId`, `NodeKind`, `NodeTransition`, `Easing`, `PageRetention`,
-  `Lifecycle`, `Component`, `ComponentProps`, `DirtyFlags`, `UiEvent`,
-  `UiEventHandler`, `CanvasDrawCallback`, `DynamicSlotFallback`, and
-  `InputNodeState` are public.
-- `CanvasCaching::{DynamicPerFrame,RetainedStatic}` controls canvas command
-  retention. `AxisAlignedBox3D` is the 3D bounds type.
+- `SceneTree` constructors: `create_node`, `create_view`, `create_text`, `create_input`, `create_image`, `create_scroll_view`, `create_canvas`, `create_canvas_with_caching`, `create_portal`, and `create_fragment`.
+- Mutation and query APIs include `append_child`, `append_children`, `replace_children`, `replace_child`, `get_node`, `get_node_mut`, `set_style`, `mutate_style`, `set_text`, `set_text_str`, `mutate_text`, `set_image`, `set_scroll_offset`, `set_virtual_scroll`, `dispose_subtree`, `attach_scope`, `attach_lifecycle`, `mark_dirty`, `collect_paint_damage`, `node_screen_bounds`, `start_transition`, `tick_transitions`, and `has_active_transitions`.
+- `SceneHandle::{new_tree, with_read, with_write, mutate, bind_text, bind_style}` shares the tree with services. `with_read` and `with_write` require an explicit fallback value for re-entrant borrow failures.
+- `Context` provides high-level builders, event handlers, `bind_children`, `bind_children_keyed`, responsive signals, clipboard/exit helpers, and one-shot timeouts. `Context::bind_style` returns `()`; `SceneHandle::bind_style` returns `Effect`.
+- Public scene types include `NodeId`, `NodeKind`, `NodeTransition`, `Easing`, `PageRetention`, `Lifecycle`, `LifecyclePhase`, `Component`, `ComponentProps`, `DirtyFlags`, `UiEvent`, `UiEventKind`, `UiEventHandler`, `CanvasDrawCallback`, `DynamicSlotFallback`, `InputNodeState`, `SelectionState`, and `ContextTimeoutCallback`.
+- `CanvasCaching::{DynamicPerFrame, RetainedStatic}` controls canvas command retention. `AxisAlignedBox3D` is the 3D bounds type.
+- `Length` now includes `FitContent` in addition to `Auto`, `Px`, `Percent`, `Fraction`, `ViewportWidth`, and `ViewportHeight`. `Length::resolve` returns `None` for `Auto`, `FitContent`, and `Fraction`.
 
 See [Scene](scene.md), [Layout](layout.md), and [Macros](api-macros.md).
 
 ## Reactivity
 
-- `Signal<T>::{new,new_detached,get,get_untracked,try_get,try_get_untracked,
-  with,with_ref,try_with_ref,try_with_ref_untracked,set,set_if_changed,track,
-  has_subscribers,subscriber_count,is_inline,id,dispose}`.
-- `Memo<T>::{new,try_get,get,with_ref,try_with_ref,id,dispose}`;
-  `Effect::{new,id,dependency_count,dependency_edge_snapshot,dispose}`.
-- `LocalState<T>` and `GlobalState` expose `get`, `get_untracked`, `set`,
-  `set_if_changed`, `watch`; `LocalState` also exposes `signal` and
-  `try_get_untracked`. `GlobalState` also has `provide`, `use_state`,
-  `use_or_init`, `provide_named`, `use_named`, and `watch_named`; their
-  lifetime follows the underlying signal/scope.
-- `Scope::{run,enter,id,freeze,resume,is_frozen,dispose}` and
-  `Selector<K>::{new,is_selected,dispose}`.
-- Runtime functions: `batch`, `untracked`, `on_cleanup`, `flush_effects`,
-  `reactive_stats`, `reactive_graph_metrics`, and `reset_reactive_runtime`.
-- Typed events: `CustomEvent`, `EventBus`, `emit!`, `on!`, and `#[event]`.
+- `Signal<T>` is a `Copy` generation-checked handle. Constructors are `new` and `new_detached`; reads are `get`, `get_untracked`, `try_get`, `try_get_untracked`, `with`, `with_ref`, `try_with_ref`, and `try_with_ref_untracked`; writes are `set` and `set_if_changed`; inspection/lifetime methods are `track`, `has_subscribers`, `subscriber_count`, `is_inline`, `id`, and `dispose`.
+- `Memo<T>` is a lazy `Copy` handle. `new`, `get`, `try_get`, `with_ref`, `try_with_ref`, and `dispose` require `T: Clone + PartialEq + 'static`; `get` additionally requires `T: Default`. Equality short-circuits downstream notification.
+- `Effect::{new, id, dependency_count, dependency_edge_snapshot, dispose}`; `Effect::new` runs the callback immediately and then re-runs it when tracked dependencies change.
+- `LocalState<T>` exposes `new`, `signal`, `get`, `get_untracked`, `try_get_untracked`, `set`, `set_if_changed`, and `watch`. `GlobalState` exposes `provide`, `use_state`, `use_or_init`, `get`, `get_untracked`, `set`, `set_if_changed`, `watch`, `provide_named`, `use_named`, and `watch_named`.
+- `Scope::{run, enter, id, freeze, resume, is_frozen, dispose}` and `Selector<K>::{new, is_selected, dispose}` manage ownership and keyed selection.
+- Runtime functions: `batch`, `untracked`, `on_cleanup`, `flush_effects`, `reactive_stats`, `reactive_graph_metrics`, and `reset_reactive_runtime`.
+- Typed events: `CustomEvent`, `EventBus::emit`, `EventBus::on`, `emit!`, `on!`, and `#[event]`.
 
 See [Reactivity](reactive.md).
 
 ## Dynamic OTA / Hyperlane v1
 
-`DeliveryChannelMode::{WasmComponent,DeclarativeData}` shares signed
-manifests, route pins, cache, activation and rollback. Manifest/event/protocol/
-host-ABI schema constants are all `1`; default tracks are
-`DEFAULT_TRACK_WASM_V1 = "abi-v1-wasm"` and
-`DEFAULT_TRACK_DATA_V1 = "abi-v1-data"`.
+`DeliveryChannelMode::{WasmComponent, DeclarativeData}` shares signed manifests, route pins, cache, activation, and rollback. Manifest/event/protocol/host-ABI schema constants are all `1`; default tracks are `DEFAULT_TRACK_WASM_V1 = "abi-v1-wasm"` and `DEFAULT_TRACK_DATA_V1 = "abi-v1-data"`.
 
-- Manifest/crypto: `ReleaseManifest`, `BlobArtifact`, `RouteManifest`,
-  `ClientNegotiation`, `ReleaseActivatedEvent`,
-  `ArtifactKind::{WasmComponent,DeclarativeSpec,AssetBundle}`,
-  `DynamicReleaseError`, `sha256_bytes`, `sha256_hex`,
-  `is_valid_sha256_hex`, `hmac_sha256_hex`, `constant_time_eq`,
-  `sign_release_payload`, `verify_release_signature`, `default_track_for`.
-- Contracts: `DynamicComponentContract`, `ComponentInterfaceId`,
-  `SlotKey`, `ProductCardContract`, `ProductCardProps`, `ProductCardEvent`,
-  `DynamicBindingSource`, `ResolvedContractBinding`.
-- Engine: `UpdateClientConfig`, `DynamicReleaseRuntime`,
-  `HttpReleaseTransport`, `ReleaseTransport`, `CandidateMailbox`,
-  `PreparedReleaseCandidate`, `UpdateWorkerHandle`, `ActivationReport`,
-  `HotUpdateProxyConfig`, `HotUpdateLiveStatus`, `start_updates`.
-- State: `BusinessStateStore`, `BusinessCommand`, `BusinessStateDelta`,
-  `StateMigrator`, `DefaultStateMigrator`, `InteractionSafePoint`.
-- Declarative hub: `DynamicUpdateHub`, `DynamicNodeSpec`,
-  `DynamicComponentUpdate`, `DynamicPageUpdate`, `DynamicUpdateBundle`,
-  `DynamicActionEvent`, `DynamicTelemetry`, `mount_dynamic_spec`.
-- WASM track: `WasmSandboxConfig`, `WasmDownloadRequest`, `WasmFetcher`,
-  `RegistryWasmFetcher`, `HttpWasmFetcher`, `WasmDynamicManager`,
-  `WasmParsedModule`, `WasmExecutionOutput`, `parse_wasm_binary`,
-  `execute_wasm_export`. Despite the module name, this parser/interpreter is
-  portable, not wholesale `#[cfg(target_arch = "wasm32")]`.
-
-The CLI exposes 14 `euv update` subcommands; see [CLI](api-cli.md).
+- Manifest/crypto: `ReleaseManifest`, `BlobArtifact`, `RouteManifest`, `ClientNegotiation`, `ReleaseActivatedEvent`, `ArtifactKind::{WasmComponent, DeclarativeSpec, AssetBundle}`, `DynamicReleaseError`, `sha256_bytes`, `sha256_hex`, `is_valid_sha256_hex`, `hmac_sha256_hex`, `constant_time_eq`, `sign_release_payload`, `verify_release_signature`, and `default_track_for`.
+- Contracts: `DynamicComponentContract`, `ComponentInterfaceId`, `SlotKey`, `ProductCardContract`, `ProductCardProps`, `ProductCardEvent`, `DynamicBindingSource`, and `ResolvedContractBinding`.
+- Engine: `UpdateClientConfig`, `DynamicReleaseRuntime`, `HttpReleaseTransport`, `ReleaseTransport`, `CandidateMailbox`, `PreparedReleaseCandidate`, `UpdateWorkerHandle`, `ReleaseGeneration`, `RoutePinHandle`, `CrossRouteAction`, `ActivationReport`, `HotUpdateProxyConfig`, `HotUpdateLiveStatus`, and `start_updates`.
+- State: `BusinessStateStore`, `BusinessCommand`, `BusinessStateDelta`, `StateMigrator`, `DefaultStateMigrator`, `InteractionSafePoint`, `ComponentUiStateSnapshot`, and `NestedStateSnapshot`.
+- Declarative hub: `DynamicUpdateHub`, `DynamicNodeSpec`, `DynamicComponentUpdate`, `DynamicPageUpdate`, `DynamicUpdateBundle`, `DynamicActionEvent`, `DynamicTelemetry`, and `mount_dynamic_spec`.
+- WASM track: `WasmSandboxConfig`, `WasmDownloadRequest`, `WasmFetcher`, `RegistryWasmFetcher`, `HttpWasmFetcher`, `WasmDynamicManager`, `WasmParsedModule`, `WasmExecutionOutput`, `parse_wasm_binary`, and `execute_wasm_export`. The parser/interpreter is portable and is not wholesale `#[cfg(target_arch = "wasm32")]`.
 
 ## Runtime services
 
-- `UiDispatcher`, `DispatchPriority`, `DispatchBackpressurePolicy`,
-  `DispatchError`, `UiDispatchMetrics`, `UiDrainSummary`.
-- `ErrorBoundary`, `FaultRecord`, `FaultOrigin`, `ErrorBoundaryTelemetry`,
-  `ErrorBoundaryState`, `run_isolated`, `extract_panic_message`.
-- `AssetManager`, `AssetHandle`, `AssetBudgetConfig`, `AssetManagerStats`,
-  `AssetStorageKind`, `AssetLoadState`, `AssetError`.
-- Asset streaming: `AssetStreamCoordinator`, `AssetStreamBudget`,
-  `PriorityStreamQueue`, `StreamWorkItem`, `CancelToken`,
-  `StreamRequestHandle`, `ProgressiveResidencyPool`, `TextureMipSpec`,
-  `TextureResidencyTier`, `SpatialPrefetchGrid`, `StreamingTelemetrySnapshot`.
-- VFS: `EuvPakWriter`, `EuvPakArchive`, `EuvPakMapping`, `EuvPakEntryMeta`,
-  `EuvPakEntryKind`, `Lz4StreamDecoder`, `lz4_compress_block`,
-  `lz4_decompress_block`, `euvpak_crc32`, `hash_euvpak_path`.
-  `EUVPAK_MAGIC`, `EUVPAK_FORMAT_VERSION`, and
-  `EUVPAK_ALIGNMENT_BYTES = 64` describe the format.
+- `UiDispatcher`, `DispatchPriority`, `DispatchBackpressurePolicy`, `DispatchError`, `UiDispatchMetrics`, and `UiDrainSummary`.
+- `ErrorBoundary`, `FaultRecord`, `FaultOrigin`, `ErrorBoundaryTelemetry`, `ErrorBoundaryState`, `run_isolated`, and `extract_panic_message`.
+- `AssetManager`, `AssetHandle`, `AssetBudgetConfig`, `AssetManagerStats`, `AssetStorageKind`, `AssetLoadState`, and `AssetError`.
+- Asset streaming: `AssetStreamCoordinator`, `AssetStreamBudget`, `PriorityStreamQueue`, `StreamPriority`, `StreamWorkItem`, `CancelToken`, `StreamRequestHandle`, `ProgressiveResidencyPool`, `TextureMipSpec`, `TextureResidencyTier`, `SpatialPrefetchGrid`, and `StreamingTelemetrySnapshot`.
+- VFS: `EuvPakWriter`, `EuvPakArchive`, `EuvPakMapping`, `EuvPakEntryMeta`, `EuvPakEntryKind`, `Lz4StreamDecoder`, `lz4_compress_block`, `lz4_decompress_block`, `euvpak_crc32`, and `hash_euvpak_path`. `EUVPAK_MAGIC`, `EUVPAK_FORMAT_VERSION`, and `EUVPAK_ALIGNMENT_BYTES = 64` describe the format.
 
 See [Runtime and Layout](api-runtime-layout.md).
 
-## Panic forensics and build-mode macros
+## Panic forensics
 
-- `install_panic_forensics_hook` is idempotent and chains the previous panic
-  hook. It captures forced backtraces, payload, `file:line:col`, thread name,
-  runtime context and breadcrumbs, then calls the previous hook.
-- Records/context: `PanicForensicsRecord`, `PanicRuntimeContext`,
-  `RuntimeEventBreadcrumb`; query with `latest_panic_forensics`,
-  `all_panic_forensics`, `drain_panic_forensics`, `panic_forensics_count`, and
-  `is_panic_forensics_installed`.
-- `update_runtime_context(active_route, viewport_scale, theme,
-  active_overlays_csv, frame_seq, is_idle)` and
-  `record_runtime_breadcrumb(kind, detail)` are no-ops without `devtools`.
-- Exported macros: `euv_devtools_only!`, `euv_devtools_only_items!`,
-  `euv_prod_only!`, `euv_prod_only_items!`, and `euv_devtools_or_prod!`.
-  They test the `devtools` Cargo feature, not `debug_assertions`.
+- `install_panic_forensics_hook` is idempotent, chains the previous panic hook, captures a forced backtrace and payload/site/thread data, emits the structured record, and then calls the previous hook.
+- Records/context: `PanicForensicsRecord`, `PanicRuntimeContext`, and `RuntimeEventBreadcrumb`.
+- Query/control: `latest_panic_forensics`, `all_panic_forensics`, `drain_panic_forensics`, `panic_forensics_count`, `is_panic_forensics_installed`, `snapshot_runtime_context`, `snapshot_runtime_breadcrumbs`, `reset_runtime_breadcrumbs`, `set_terminal_panic_restore_enabled`, and `is_terminal_panic_restore_enabled`.
+- `update_runtime_context(active_route, viewport_scale, theme, active_overlays_csv, frame_seq, is_idle)` and `record_runtime_breadcrumb(kind, detail)` remain callable but are no-ops when neither `debug_assertions` nor the `devtools` feature is enabled. The hook itself remains installed in release builds; this is a feature/cfg behavior, not a measured zero-overhead guarantee.
 
 ## Rendering
 
-- `Renderer`, `FrameRenderParams`, `FrameStats`, `DisplayList`,
-  `DrawCommand`, `PaintPass`, `Framebuffer`, `DamageRegion`.
-- `RenderMode::{Auto,Software,Hardware,Hybrid}` and `RenderConfig`
-  constructors `software`, `software_reference`, `hardware`,
-  `hardware_direct`, `hybrid`, `adaptive`, `adaptive_auto_switch`.
-- `GraphicsBackend` includes CPU, Metal, Vulkan, D3D, GLES, WebGPU, WebGL2,
-  Canvas2D and headless variants; availability is target-dependent.
-- `GpuDriver`, `HardwareRenderer`, `HybridRenderer`, `SoftwareRenderer`,
-  `GpuBatch`, `GpuPrimitiveKind`, and public shader constants.
-- `GpuUploadBelt`, `GpuUploadTicket`, `GpuStagedMipSlice`,
-  `GpuTextureMipUpload`, `GpuUploadBeltTelemetry`, `GpuUploadKind`.
-- Shader precompile: `ShaderProgramId::{UiUber,BackdropBlur,Engine3dPbr,
-  FluidOceanOptical}`, `precompile_shaders`, `precompile_shaders_async`,
-  `ShaderCompileState`, `ShaderPrecompileReport`, `RoutePrewarmer`.
+- Core types: `Renderer`, `FrameRenderParams`, `FrameStats`, `DisplayList`, `DrawCommand`, `PaintPass`, `Framebuffer`, and `DamageRegion`.
+- `RenderMode::{Auto, Software, Hardware, Hybrid}` and `RenderConfig` constructors `software`, `software_reference`, `hardware`, `hardware_direct`, `hybrid`, `adaptive`, and `adaptive_auto_switch`.
+- `GraphicsBackend` variants are `SoftwareCpu`, `Metal`, `Vulkan`, `Direct3D12`, `Direct3D11`, `OpenGlEs`, `WebGpu`, `WebGl2`, `Canvas2d`, and `Headless`; availability is target-dependent.
+- GPU types include `GpuDriver`, `NativeGpuDriver`, `RecordingGpuDriver`, `HardwareRenderer`, `HybridRenderer`, `SoftwareRenderer`, `GpuBatch`, and `GpuPrimitiveKind`.
+- Staging/upload types: `GpuUploadBelt`, `GpuUploadTicket`, `GpuStagedMipSlice`, `GpuTextureMipUpload`, `GpuUploadBeltTelemetry`, and `GpuUploadKind`.
+- Shader precompile: `ShaderProgramId::{UiUber, BackdropBlur, Engine3dPbr, FluidOceanOptical}`, `precompile_shaders`, `precompile_shaders_async`, `ShaderCompileState`, `ShaderPrecompileReport`, and `RoutePrewarmer`.
+- Adaptive rendering public API includes `RenderBackendCandidate`, `AdaptiveSwitchMode`, `AdaptiveRenderRouter`, `AdaptiveExecutionRouter`, `FrameBudgetStabilizer`, telemetry, handoff, and equivalence-contract types.
 
 See [Rendering](render.md) and [GPU](api-render-gpu.md).
 
-## Font, media and system
+## Font, media, and system
 
-- Font: `GlyphAtlas`, `GlyphKey::new(codepoint, size_tenths, bold)`,
-  `RasterizedGlyph`, `SdfGlyphField`, `PackedGlyphAtlas`,
-  `NativeSystemFont`, `SystemFontProvider`, `TextMeasurer`,
-  `TextLayoutResult`, `measure_char_advance`, `rasterize_glyph`.
-- Media: `DecodedRgbaImage`, `DecodedHdrImage`, PNG/JPEG/HDR/OpenEXR helpers,
-  `GifDecoder`, `GifStreamPlayer`, `GifEncoder`, `VideoPlaybackPipeline`,
-  `Mp4Demuxer`, `SoftwareVideoDecoder`, `HardwareZeroCopyDecoder`,
-  `MediaSource`, `MediaMetadata`, `ImageAsset`, `GifAnimation`,
-  `LivePhotoAsset`, `VideoTrack`, `AudioTrack`, `PdfDocument`,
-  `HtmlDocument`, `SvgDocument`, `MediaCodecRegistry`.
-- System: `A11yTree`, `A11yProps`, `PlatformServiceHub`, `SystemPermission`,
-  `PermissionManager`, `ProtocolRegistry`, `DeepLinkEvent`,
-  `SystemEvent`, `SystemEventSubscription`, `TextEditHistory`,
-  `TextSelection`, `ImePreeditState`.
+- Font: `GlyphAtlas`, `GlyphKey::new(codepoint, size_tenths, bold)`, `RasterizedGlyph`, `SdfGlyphField`, `PackedGlyphAtlas`, `NativeSystemFont`, `SystemFontProvider`, `TextMeasurer`, `TextLayoutResult`, `measure_char_advance`, and `rasterize_glyph`.
+- Media: `DecodedRgbaImage`, `DecodedHdrImage`, PNG/JPEG/HDR/OpenEXR helpers, `GifDecoder`, `GifStreamPlayer`, `GifEncoder`, `VideoPlaybackPipeline`, `Mp4Demuxer`, `SoftwareVideoDecoder`, `HardwareZeroCopyDecoder`, `MediaSource`, `MediaMetadata`, `ImageAsset`, `GifAnimation`, `LivePhotoAsset`, `VideoTrack`, `AudioTrack`, `PdfDocument`, `HtmlDocument`, `SvgDocument`, and `MediaCodecRegistry`.
+- System: `A11yTree`, `A11yProps`, `PlatformServiceHub`, `SystemPermission`, `PermissionManager`, `ProtocolRegistry`, `DeepLinkEvent`, `SystemEvent`, `SystemEventSubscription`, `TextEditHistory`, `TextSelection`, and `ImePreeditState`.
 
 See [Media and System](api-media-system.md) and [Platforms](platform.md).
 
 ## Game and 3D
 
-The game surface now includes `algorithms`, `fluid_kit`, and the expanded
-`engine3d` modules `city_eco`, `jianlai`, `light_rig`, `modeling`, `raytrace`,
-and `vehicles`. These are root-exported through `game::*`.
+The private `game` source group globally re-exports public items from `algorithms`, `audio`, `audio_output`, `camera`, `clock`, `deferred`, `ecs`, `engine3d`, `fluid`, `fluid_kit`, `input`, `pacing`, `particles`, `physics`, `snapshot`, `surface`, `tilemap`, and `viewport`.
 
-See [Game and 3D](api-game3d.md) for the current module map and representative
-constructors. Rendering, physics, assets and UI viewports remain distinct:
-use `game`/`engine3d` for simulation and `euv_ui` for components.
+`engine3d` globally re-exports public items from `animation`, `asset`, `blend`, `bvh`, `city_eco`, `environment`, `gltf`, `jianlai`, `light_rig`, `lighting`, `lumen`, `material`, `math`, `mesh`, `modeling`, `niagara`, `occlusion`, `physics`, `quality`, `raytrace`, `renderer`, `rhi`, `scene_graph`, `texture`, `tsr`, `vehicles`, and `world`.
+
+`World3D` exposes nine explicit copy-on-write accessors for its shared mesh library and static/dynamic BVHs: `get_mesh_library`, `get_mut_mesh_library`, `set_mesh_library`, `get_bvh`, `get_mut_bvh`, `set_bvh`, `get_dynamic_bvh`, `get_mut_dynamic_bvh`, and `set_dynamic_bvh`.
+
+See [Game and 3D](api-game3d.md) for constructors and representative workflows. Simulation, rendering, assets, and UI viewports remain distinct: use root-exported `game`/`engine3d` items for simulation and `euv_ui` for components.
+
+## Parallel runtime
+
+`parallel` globally re-exports `AlignedAtomicUsize`, `EngineWorkerPool`, `EnginePoolState`, `global_engine_worker_pool`, `try_get_ready_engine_worker_pool`, `engine_worker_pool_state`, `is_engine_worker_pool_ready`, `engine_worker_active_spin_limit`, `set_engine_worker_spin_active`, and `warm_engine_worker_pool_async`. Worker execution and spin/wakeup behavior are platform- and target-dependent.

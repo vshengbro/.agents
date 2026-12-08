@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
 
 
 > [!tip]
@@ -36,6 +36,17 @@ let cookie_value: String = ctx.get_request().get_cookie("session_id");
 ```rust
 let value: Option<&str> = Cookie::find_value("session_id=abc123; theme=dark", "session_id");
 ```
+
+一次扫描多个名称，结果顺序与 `target_names` 一致：
+
+```rust
+let values: [Option<&str>; 2] =
+    Cookie::find_values("session_id=abc123; theme=dark", ["session_id", "theme"]);
+```
+
+`find_value` / `find_values` 不分配 map，跳过无效名称和控制字节值，并保留首个有效匹配。`Cookie::parse` 返回去重后的 `HashMapXxHash3_64<String, String>`；需要全部 cookie 或错误可恢复处理时使用它。
+
+验证：scratch consumer probe 已编译并运行 `find_values` 示例及 `CookieBuilder::try_build` 的无效名称/值拒绝路径；未进行浏览器 cookie 策略测试。
 
 ## 响应 Cookie 操作
 
@@ -127,11 +138,11 @@ impl ServerHook for CookieRoute {
 }
 ```
 
-### 获取所有 Cookie 字符串
+### 获取所有 Cookie
 
 > [!tip]
 >
-> 可以使用 `#[request_cookies]` 属性宏获取所有 Cookie 作为原始字符串。
+> 可以使用 `#[request_cookies]` 属性宏获取所有 Cookie，返回 `HashMapXxHash3_64<String, String>`。它调用 `Request::get_cookies()`，缺少 `Cookie` 请求头时会 panic；可恢复场景请使用 `Request::try_get_cookies()`。
 
 ```rust
 use hyperlane::*;
@@ -147,7 +158,7 @@ impl ServerHook for CookiesRoute {
 
     #[request_cookies(cookie_value)]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
-        // cookie_value is available as String
+        // cookie_value is available as HashMapXxHash3_64<String, String>
         Status::Continue
     }
 }
@@ -160,6 +171,8 @@ impl ServerHook for CookiesRoute {
 ```rust
 let cookie: String = CookieBuilder::new("name", "value").build();
 ```
+
+`build()` 在名称、值或属性无效时返回空字符串；需要区分具体错误时调用 `try_build() -> Result<String, CookieError>`。无效名称、控制字节、值中的 `;` / `,` / 引号 / 反斜杠，以及属性中的控制字节或 `;` 都会被拒绝。
 
 ### 设置属性
 

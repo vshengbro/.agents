@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
 
 
 > [!tip]
@@ -30,7 +30,7 @@ impl ServerHook for PrologueRoute {
 
 ## epilogue_macros
 
-在函数体之后注入代码，宏列表按尾部插入顺序应用（最后一个宏是最外层）：
+在函数体之后注入代码，宏按列表顺序应用，生成语句也按列表顺序执行；例如先发送再刷新应写成 `try_send, flush`：
 
 ```rust
 #[response_middleware(1)]

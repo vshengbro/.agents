@@ -1,8 +1,8 @@
-# euv-ui 0.57.0 component and route templates
+# euv-ui 0.59.1 component and route templates
 
-> Baseline: euv-ui **0.57.0** / `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663`.
+> Baseline: euv-ui **0.59.1** / `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
 
-All examples use the current Rust component API. Flat modules keep props in `ui/src/component/<module>/struct.rs`; newer kits use nested paths such as `ui/src/component/layout_kit/scaffold/struct.rs` and `ui/src/component/forms_kit/selectors/struct.rs`. Behavior lives in sibling `impl.rs` or `fn.rs`. Component roots mount into the ambient `Context` and return `NodeId`. Snippets are source-checked against this SHA but were not compiled during this documentation sync.
+All examples use the current Rust component API. Flat modules keep props in `ui/src/component/<module>/struct.rs`; newer kits use nested paths such as `ui/src/component/layout_kit/scaffold/struct.rs` and `ui/src/component/forms_kit/selectors/struct.rs`. Behavior lives in sibling `impl.rs` or `fn.rs`. Component roots mount into the ambient `Context` and return `NodeId`. Import core types/macros from `euv` and components/tokens/hooks from `euv-ui`; see [public-api.md](public-api.md). Representative button/card/page/form/forms-kit/Markdown/Mermaid/chart/fullscreen/modal snippets were compiled against the pinned source; the showcase registration recipe is source-checked.
 
 ## 1. Macro and composition rules
 
@@ -60,9 +60,9 @@ Evidence: `ui/src/component/button/struct.rs`, `ui/src/component/button/enum.rs`
 Use the canonical icon-only control instead of recreating chart/diagram/game fullscreen buttons:
 
 - Builders: `EuvFullscreenButton::enter(tokens)`, `exit(tokens)`, and `toggle(fullscreen_sig, tokens)`.
-- Modifiers: `fullscreen_sig(...)`, `reactive_mode(bool)`, `hide_when_fullscreen(...)`, `a11y_label(...)`, `a11y_hint(...)`, `on_click(...)`, and `style(...)`; call `.mount()` for a `NodeId`.
+- Modifiers: `fullscreen_sig(...)`, `reactive_mode(bool)`, `hide_when_fullscreen(...)`, `a11y_label(...)`, `a11y_hint(...)`, `on_click(...)`, and generated `style(...)`; call `.mount()` for a `NodeId`.
 - `EuvFullscreenButtonMode::{Enter, Exit}` selects the vector icon. `FULLSCREEN_BTN_ICON_SIZE` is `16.0`; the button itself uses `control_sm` (`30.0`) and `radius_sm`.
-- `resolve_fullscreen_button_surface(...)`, `fullscreen_button_base_style(...)`, `resolve_fullscreen_corner_insets(...)`, `resolve_toolbar_action_surface(...)`, `resolve_toolbar_header_surface(...)`, `toolbar_action_button_style(...)`, `toolbar_action_badge_style(...)`, `mount_toolbar_label_button(...)`, `animate_fullscreen_portal_enter(...)`, `animate_fullscreen_portal_exit(...)`, and `schedule_copy_feedback_reset(...)` are public for unified toolbar parity, smooth fullscreen transitions, and `1.8s` cross-platform copy auto-reset (`Context::schedule_timeout`, canceled on unmount).
+- Public helpers exported by `ui/src/component/fullscreen_btn/` include `draw_fullscreen_expand_icon`, `draw_fullscreen_collapse_icon`, `draw_fullscreen_icon`, `resolve_fullscreen_button_surface`, `fullscreen_button_default_label`, `fullscreen_button_base_style`, and `resolve_fullscreen_corner_insets`. Toolbar parity helpers are also public: `resolve_toolbar_header_surface`, `resolve_toolbar_action_surface`, `resolve_toolbar_success_icon_color`, `toolbar_action_badge_style`, `toolbar_action_button_style`, `mount_toolbar_icon_button`, `mount_toolbar_icon_button_in_tree`, `mount_toolbar_label_button`, `sync_toolbar_header_theme`, `animate_fullscreen_portal_enter`, and `animate_fullscreen_portal_exit`. Copy feedback uses `schedule_copy_feedback_reset(ctx, timer_slot, on_reset)` with `COPY_FEEDBACK_RESET_MS = 1800`; callers cancel the stored timer on unmount. Both Enter and Exit modes resolve `InteractionRole::OutlineSurface` and preserve foreground/border on hover and press.
 
 ```rust
 let open: Signal<bool> = Signal::new(false);
@@ -75,7 +75,7 @@ let exit: NodeId = EuvFullscreenButton::exit(tokens)
     .mount();
 ```
 
-Evidence: `ui/src/component/fullscreen_btn/struct.rs`, `ui/src/component/fullscreen_btn/enum.rs`, `ui/src/component/fullscreen_btn/fn.rs`, `ui/src/component/fullscreen_btn/impl.rs`.
+Evidence: `ui/src/component/fullscreen_btn/struct.rs`, `ui/src/component/fullscreen_btn/enum.rs`, `ui/src/component/fullscreen_btn/const.rs`, `ui/src/component/fullscreen_btn/fn.rs`, `ui/src/component/fullscreen_btn/impl.rs`, `ui/src/component/markdown/impl.rs`, `docs/src/viewer/fn.rs`, `docs/src/generator/const.rs`.
 
 ## 3. Cards, headers, and pages
 
@@ -130,7 +130,7 @@ Evidence: `ui/src/component/card/struct.rs`, `ui/src/component/card/impl.rs`, `u
 - `EuvSection::new(title, tokens)` adds subtitle, trailing actions, optional collapse state, and children; `EuvSettingRow::new(title, control, tokens)` pairs setting metadata with a mounted control.
 - `EuvDataGrid::new(columns, rows, tokens)` supports typed `EuvDataGridColumn` / `EuvDataGridSort`, search, multi-sort, selection, pagination, and column visibility. Use it instead of `EuvTable` when those interactions are required.
 - `EuvSceneStudio::new(title, viewport, tokens)` composes `EuvPageScaffold`, `EuvToolbar`, optional `EuvGameViewportFrame`, `EuvPropertyInspector`, and `EuvDescriptions`; it is a composition shell, not itself the PBR renderer.
-- `EuvStreamingMarkdown` takes `content: Signal<String>`, `is_streaming: Signal<bool>`, and `tokens`, with optional citations, thinking elapsed time, height, and callbacks.
+- `EuvStreamingMarkdown` takes `content: Signal<String>`, `is_streaming: Signal<bool>`, and `tokens`, with optional `citations`, `thinking_elapsed_ms`, `max_height`, `style`, and link/citation/copy callbacks.
 
 Evidence: `ui/src/component/layout_kit/scaffold/struct.rs`, `ui/src/component/data_kit/datagrid/struct.rs`, `ui/src/component/scene_studio/sandbox/struct.rs`, `ui/src/component/streaming_md/widget/struct.rs`.
 
@@ -181,7 +181,7 @@ Every interactive form control should provide bg-only hover feedback (`interacti
 | `EuvLabel` | `text`, `required`, `tokens` |
 | `EuvForm` | `fields: Vec<NodeId>`, `tokens` |
 | `EuvTextarea` | `value: Signal<String>`, `placeholder`, `tokens`, optional `style` |
-| `EuvNumberInput` | `value: Signal<i64>`, `tokens`, optional `min`/`max`/`step` |
+| `EuvNumberInput` | `value: Signal<i64>`, `tokens`, optional `min`/`max`; `step: i64` defaults to `1` when `<= 0` |
 | `EuvRadioGroup` | `options`, `selected: Signal<usize>`, `tokens` |
 | `EuvSlider` | `value: Signal<f32>`, `min`, `max`, `tokens` |
 | `EuvSelect` | `options`, `selected: Signal<usize>`, `open: Signal<bool>`, `tokens` |
@@ -195,6 +195,37 @@ Every interactive form control should provide bg-only hover feedback (`interacti
 | `EuvDatePicker` | `month_label`, `selected_day: Signal<u32>`, `open: Signal<bool>`, `tokens` |
 
 Evidence: `ui/src/component/form/struct.rs`, `ui/src/component/form_extra/struct.rs`, `ui/src/component/shadcn_complete/struct.rs`, `example/src/pages/forms/fn.rs`.
+
+`forms_kit` adds `EuvAutocomplete`, `EuvSearchBar`, `EuvMentionInput` / `EuvMentionCandidate`, `EuvDateRangePicker` / `EuvDateRange` / `EuvCalendarDate`, `EuvRangeSlider`, `EuvFileUpload` / `EuvUploadFileItem`, `EuvMultiSelect`, `EuvRichSelect` / `EuvRichSelectOption`, `EuvCascader` / `EuvCascaderOption`, `EuvTransfer` / `EuvTransferItem`, and the validator types `EuvFormValidator`, `EuvFormField`, `EuvValidationRule`, `EuvValidationPredicate`, and `EuvValidationState`. The field type is `EuvFormField`, not `FormField`.
+
+```rust
+let validator: EuvFormValidator = EuvFormValidator::new();
+let email: Signal<String> = Signal::new(String::new());
+let error: Signal<Option<String>> = validator.register_field(
+    "email",
+    email,
+    vec![EuvValidationRule::Required, EuvValidationRule::Email],
+);
+let state: Option<Signal<EuvValidationState>> = validator.state_signal("email");
+let input: NodeId = view! {
+    EuvInput {
+        value: email
+        placeholder: "name@example.com".to_string()
+        tokens: theme_tokens
+    }
+};
+let field: NodeId = view! {
+    EuvFormField {
+        label: "Email".to_string()
+        required: true
+        error: Some(error)
+        validation_state: state
+        tokens: theme_tokens
+        { input }
+    }
+};
+let _: bool = validator.validate_all();
+```
 
 ## 5. Display, data, and 3D viewport components
 
@@ -220,9 +251,9 @@ Evidence: `ui/src/component/form/struct.rs`, `ui/src/component/form_extra/struct
 
 - `EuvTone` variants are `Neutral`, `Primary`, `Success`, `Warning`, and `Destructive`.
 - **Inline pill sizing & DataGrid/SplitPane contracts**: Compact inline pills (`EuvBadge`, `EuvTag`, `EuvKbd`, `EuvMarker`, `EuvExternalLink`, `EuvButton(Link)`, and Markdown inline pills) set `Width(Length::FitContent)` with default `AlignSelf::Auto`, so they hug their text inside `AlignItems::Stretch` columns while vertically centering alongside sibling controls inside `AlignItems::Center` rows (DataGrid toolbars, Kanban headers, NotificationCenter unread headers). `EuvDataGrid` Clear and `EuvNotificationCenter` Mark all read use bordered `Outline` buttons; DataGrid row checkboxes render centered vector `EuvIconName::Check` glyphs. Horizontal `EuvSplitPane` adapts naturally to content height unless an explicit `Style` height override is given.
-- `EuvViewport3D::new(tokens)` supplies Game-mode defaults; the minimal `view!` surface is `title`, `camera`, `fullscreen`, and `tokens`. With `world` supplied, `render_viewport3d_world_frame` builds `DirectGpuScenePass::PbrScene` and falls back to `Renderer3D` on headless/software backends. Mesh revision allocation/caching belongs to `World3D` / core, not to component props. `Game` mode renders an unobstructed viewport with a single fullscreen toggle button; `Studio` mode adds a collapsible Scene/Animation/Materials/Camera/Live-Link inspector rail.
+- `EuvViewport3D::new(tokens)` supplies Game-mode defaults; the minimal `view!` surface is `title`, `camera`, `fullscreen`, and `tokens`. With `world` supplied, `render_viewport3d_world_frame` builds `DirectGpuScenePass::PbrScene` and falls back to `Renderer3D` on headless/software backends. `World3D` owns shared copy-on-write mesh/BVH state; use its nine `get_*` / `get_mut_*` / `set_*` accessors rather than adding revision-cache props to the viewport (see `rich-content.md` §6). `Game` mode renders an unobstructed viewport with a single fullscreen toggle button; `Studio` mode adds a collapsible Scene/Animation/Materials/Camera/Live-Link inspector rail.
 
-Evidence: `ui/src/component/display/struct.rs`, `ui/src/component/display/enum.rs`, `ui/src/component/data_display/struct.rs`, `ui/src/component/data_display/impl.rs`, `ui/src/component/viewport3d/enum.rs`, `ui/src/component/viewport3d/struct.rs`.
+Evidence: `ui/src/component/display/struct.rs`, `ui/src/component/display/enum.rs`, `ui/src/component/data_display/struct.rs`, `ui/src/component/data_display/impl.rs`, `ui/src/component/viewport3d/enum.rs`, `ui/src/component/viewport3d/struct.rs`, `ui/src/component/viewport3d/impl.rs`, `ui/src/component/viewport3d/fn.rs`, `core/src/game/engine3d/world/struct.rs`, `core/src/game/engine3d/world/impl.rs`.
 
 ## 6. Navigation, shell, and site components
 
@@ -294,7 +325,7 @@ Evidence: `ui/src/component/overlay/struct.rs`, `ui/src/component/overlay/impl.r
 
 ## 8. New showcase page and route
 
-At this baseline, `example/src/pages/mod.rs` declares 29 modules (including `common` and `shell`) while `SHOWCASE_ROUTES` has **27** registered routes (including `/blender`, `/ai-studio`, `/kit-gallery`, and `/engine-sandbox`). A page directory is not automatically a route.
+At this baseline, `example/src/pages/mod.rs` declares 29 modules (including `common` and `shell`) while `SHOWCASE_ROUTES` has **27** registered routes (including `/blender`, `/ai-studio`, `/kit-gallery`, and `/engine-sandbox`). A page directory is not automatically a route. The complete path/mount table is in [public-api.md](public-api.md#10-showcase-route-registry).
 
 ### 8.1 Page module
 
@@ -345,7 +376,7 @@ pub(crate) fn mount_demo_page(state: &ShowcaseState, theme_tokens: ThemeTokens) 
 ### 8.2 Register once
 
 1. Add `mod demo;` to `example/src/pages/mod.rs`.
-2. Add a `ROUTE_DEMO` path constant to `example/src/state/const.rs`.
+2. Add and export a `ROUTE_DEMO` path constant in the owning page module (or shared state constants when shared).
 3. Add one `ShowcaseRouteSpec` to `SHOWCASE_ROUTES` and update its array length.
 4. Keep `mount: mount_demo_page`; no separate match arm or navigation list is needed.
 
@@ -373,4 +404,4 @@ Evidence: `example/src/state/const.rs`, `example/src/pages/overview/fn.rs`.
 
 ## 10. Validation status
 
-Component names, props, and invariants above were checked against the pinned `0.57.0` source (`7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663`). Relevant suites include `ui/tests/{theme,components,chrome_policy,fullscreen_btn,forms_kit,layout_data_kit,streaming_md,scene_studio,webview_sheet}` and `example/tests/showcase/{components,e2e,fullscreen_parity,redesign}`. Platform-specific WebView/IME/GPU behavior still requires device or live-bridge verification; source inspection alone is not a runtime pass.
+Component names, props, and invariants above were checked against the pinned `0.59.1` source (`2e40c5e0e8c6eda202747ced6f68f339177fcee1`). Source counts are 27 component modules, 29 example page modules, and 27 `SHOWCASE_ROUTES` entries. Relevant suites include `ui/tests/{theme,components,chrome_policy,fullscreen_btn,forms_kit,layout_data_kit,streaming_md,scene_studio,webview_sheet,viewport3d}` and `example/tests/showcase/{components,e2e,fullscreen_parity,redesign,platform}`. Platform-specific WebView/IME/GPU behavior still requires device or live-bridge verification; source inspection alone is not a runtime pass. Native Markdown, Mermaid, chat/log, and docs catalog copy feedback now use the public 1800 ms reset helper; static HTML uses the same 1800 ms delay.

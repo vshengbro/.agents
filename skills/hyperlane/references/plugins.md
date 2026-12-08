@@ -1,8 +1,8 @@
 # Hyperlane plugin crates
 
-> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
 
-The workspace has **40 plugin crates**. Together with the root facade, core, macros, CLI, four HTTP support crates, and performance harness, `cargo metadata --no-deps --format-version 1` reports **49 packages / 49 workspace members**, all at `23.4.1`.
+The workspace has **40 plugin crates**. Together with the root facade, core, macros, CLI, four HTTP support crates, and performance harness, `cargo metadata --no-deps --format-version 1` reports **49 packages / 49 workspace members**, all at `23.5.0`.
 
 ## Current plugin inventory
 
@@ -31,9 +31,9 @@ Orders are the literal `#[hyperlane::request_middleware(N)]` / `#[hyperlane::res
 | `hyperlane-plugin-maintenance` | `plugin/maintenance` | -109 | — |
 | `hyperlane-plugin-mcp` | `plugin/mcp` | -60 | — |
 | `hyperlane-plugin-metrics` | `plugin/metrics` | -115 | 95 |
-| `hyperlane-plugin-mq` | `plugin/mq` | broker | — |
+| `hyperlane-plugin-mq` | `plugin/mq` | — | — |
 | `hyperlane-plugin-multipart` | `plugin/multipart` | -76 | — |
-| `hyperlane-plugin-negotiate` | `plugin/negotiate` | explicit | explicit |
+| `hyperlane-plugin-negotiate` | `plugin/negotiate` | — | — |
 | `hyperlane-plugin-openapi` | `plugin/openapi` | -52 | — |
 | `hyperlane-plugin-problem-details` | `plugin/problem_details` | — | -62 |
 | `hyperlane-plugin-rate-limit` | `plugin/rate_limit` | -95 | — |
@@ -42,18 +42,18 @@ Orders are the literal `#[hyperlane::request_middleware(N)]` / `#[hyperlane::res
 | `hyperlane-plugin-scheduler` | `plugin/scheduler` | — | — |
 | `hyperlane-plugin-security` | `plugin/security` | -105 | -75 |
 | `hyperlane-plugin-session` | `plugin/session` | -85 | -70 |
-| `hyperlane-plugin-shutdown` | `plugin/shutdown` | control hook | — |
-| `hyperlane-plugin-sse` | `plugin/sse` | route helper | — |
+| `hyperlane-plugin-shutdown` | `plugin/shutdown` | — | — |
+| `hyperlane-plugin-sse` | `plugin/sse` | — | — |
 | `hyperlane-plugin-static-files` | `plugin/static_files` | -55 | — |
 | `hyperlane-plugin-tenant` | `plugin/tenant` | -98 | — |
 | `hyperlane-plugin-timeout` | `plugin/timeout` | -112 | 82 |
 | `hyperlane-plugin-tracing` | `plugin/tracing` | -130 | 90 |
 | `hyperlane-plugin-webhook` | `plugin/webhook` | -58 | — |
-| `hyperlane-plugin-websocket` | `plugin/websocket` | route helper | — |
+| `hyperlane-plugin-websocket` | `plugin/websocket` | — | — |
 
 ## Attachment model
 
-**33 of 40** attach through attribute macros. The macro expands to `inventory::submit!`; `#[hyperlane(server: Server)]` collects submitted hooks, checks order uniqueness, sorts them, and installs them. A manually constructed `Server` must explicitly iterate `hyperlane::inventory::iter()` and call `handle_hook`; adding a dependency alone does not mutate a server.
+**33 of 40** attach through attribute macros. The macro expands to `inventory::submit!`; `#[hyperlane(server: Server)]` collects submitted hooks, checks order uniqueness, sorts them, and installs them. A manually constructed `Server` must collect the submitted hooks, check order uniqueness, sort them, and then call `handle_hook` for each; adding a dependency alone does not mutate a server.
 
 The seven non-attribute crates are:
 
@@ -123,3 +123,4 @@ let plugin: &'static CompressionPlugin = CompressionPlugin::init(CompressionConf
 - `static-files`: `init` canonicalizes the configured root and can fail before serving files.
 - `rewrite`: `init` compiles rewrite rules and returns `RewriteError` on invalid configuration.
 - `websocket`: `WebSocketConfig::new(&mut stream, &mut ctx)` takes both arguments; hooks use the current `ServerHook` signature.
+- `openapi`: `#[openapi]` registers metadata only; pair it with `#[route]`, then call `OpenApiPlugin::init` before server startup. See [OpenAPI](openapi.md).

@@ -1,122 +1,188 @@
-# euv-automation public API
+# `euv-automation` public API
 
-Source: `automation/src/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` /
-`0.57.0`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
-checked in source; live device and cross-platform behavior require the intended
-target/device.
+Source: `automation/src/` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1` /
+`0.59.1`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
+checked in source; the headless verify runner and both Python validators were
+executed at this SHA. Live device and cross-platform behavior require the
+intended target/device.
 
 The crate root glob-re-exports `anomaly`, `dev_gate`, `driver`, `e2e`,
 `fixture`, `schema`, `selector`, `verify_protocol`, and `serde_json::Value`.
 `default = []`; `devtools = ["euv/devtools"]`.
 
-## Feature gates
+## Feature and target gates
 
 The native live HTTP bridge is compiled under
-`#[cfg(all(feature = "devtools", not(target_arch = "wasm32")))]`. Release
-without `devtools` and `wasm32` use the zero-sized no-op `DevAutomationBridge`
-stub; this is **feature-based, not `debug_assertions`-based**. A debug build
-without `--features devtools` also gets the stub.
+`#[cfg(all(any(debug_assertions, feature = "devtools"), not(target_arch = "wasm32")))]`.
+A debug build therefore compiles it without an explicit feature; a default
+release build without `devtools` uses the zero-sized stub type. The wasm32 JS
+bridge is separately gated by
+`#[cfg(all(target_arch = "wasm32", any(debug_assertions, feature = "devtools")))]`.
+The native C-ABI functions `euv_ai_protocol_dispatch_json` and
+`euv_ai_protocol_free_string` use the same native debug/`devtools` gate.
 
-`verify_protocol` adds a separate wasm bridge installed only when both
-`target_arch = "wasm32"` and `feature = "devtools"` are active. Other automation
-library APIs (schema, driver, anomaly, E2E, protocol runner) remain available
-without `devtools`; live hooks/bridges are the gated part.
+Schema, driver, anomaly, E2E, fixture, pure-Rust dispatcher, live/headless
+protocol runners, and display/event/telemetry/panic capture APIs remain
+available without `devtools`. The gated parts are the native HTTP bridge,
+native C-ABI entry points, and WASM JS bridge. A zero-sized stub describes the
+release bridge type's layout only; it does not prove zero call overhead or a
+zero-byte binary.
 
 ## AI Schema v1/v2
 
 `AI_SCHEMA_PROTOCOL_VERSION = "euv.ai.schema.v1"` and
 `AI_SCHEMA_V2_PROTOCOL_VERSION = "euv.ai.schema.v2"` coexist.
+`AI_SCHEMA_JSON_SPEC` is the public machine-readable schema.
 
-- `AiSchemaProtocol::{snapshot,snapshot_with_hooks,snapshot_v2,logical_tree,
-  paint_tree,query_nodes_projected,query_subtree,check_actionable,
-  capture_same_frame,hit_test_at,execute_batch,handle,handle_with_hooks,
-  handle_json,handle_json_with_hooks,handle_uri_with_hooks}`.
-- V2 support types: `AiDeltaTracker`, `AiActionabilityReport`,
-  `AiSameFrameCapture`, `AiBatchReport`, `AiLogicalNode`, `AiPaintNode`.
-- Snapshot/query types: `AiRuntimeSnapshot`, `AiLayoutNode`,
-  `AiWindowInfo`, `AiPerfInfo`, `AiReactiveInfo`, `AiA11yNode`,
-  `AiStyleSummary`, `AiHitTestResult`, `AiAppHooks`, `AiSchemaRequest`,
-  `AiSchemaResponse`.
-- `AiSchemaProtocol::accessibility_tree(&App)` and
-  `snapshot_pretty_json(&App)` are convenience entry points.
-- `UiSelector::{text,text_contains,placeholder,input_value,a11y_label,role,
-  kind,test_id,stable_key,component_key,row_key,nth,matches_node}`.
-- `UiAutomator` wraps `&mut App` with query/action/assertion/script operations,
-  including `capture_same_frame`, `run_script`, `step_game`, `scroll`,
-  `resize`, `assert_visible`, `assert_text_equals`, and
-  `assert_no_horizontal_overflow`.
+`AiSchemaProtocol` entry points include:
+
+- `snapshot(&App, bool)`, `snapshot_with_hooks(&App, bool, Option<&AiAppHooks>)`,
+  and `snapshot_v2(&App, bool, Option<&AiAppHooks>)`.
+- `logical_tree(&App)`, `paint_tree(&App)`, `query_nodes_projected`,
+  `query_subtree`, `check_actionable`, `capture_same_frame`, and `hit_test_at`.
+- `handle(&mut App, AiSchemaRequest)`, `handle_with_hooks`,
+  `handle_with_hooks_and_delta`, `handle_json`, `handle_json_with_hooks`,
+  `parse_protocol_uri`, and `handle_uri_with_hooks`.
+- `accessibility_tree(&App)`, `snapshot_pretty_json`,
+  `snapshot_pretty_json_with_hooks`, `execute_batch`, and `read_config`.
+
+V2 support types include `AiDeltaTracker`, `AiActionabilityReport`,
+`AiSameFrameCapture`, `AiLogicalNode`, `AiPaintNode`, `AiLayoutState`,
+`AiCaptureSource`, `AiRedactedRegion`, `AiRevisionDelta`, and
+`AiSubtreeResult`. Snapshot/query types include `AiRuntimeSnapshot`,
+`AiLayoutNode`, `AiWindowInfo`, `AiPerfInfo`, `AiReactiveInfo`, `AiA11yNode`,
+`AiStyleSummary`, `AiHitTestResult`, `AiAppHooks`, `AiSchemaRequest`,
+`AiSchemaResponse`, and `AiBatchReport`.
+
+Minimal JSON request (not compiled; JSON shape checked against serde definitions):
+
+```json
+{"op":"QueryNodes","selector":{"type":"ByTestId","value":"orders.list"}}
+```
+
+```json
+{"op":"ExecuteAction","action":{"kind":"Click","selector":{"type":"ByTestId","value":"orders.editor.save"}}}
+```
+
+`UiSelector` variants are `ByText`, `ByTextContains`, `ByPlaceholder`,
+`ByInputValue`, `ByA11yLabel`, `ByRole`, `ByKind`, `ByNodeIndex`, `ByTestId`,
+`ByStableKey`, `ByComponentKey`, `ByRowKey`, `Interactive`, `Nth`, and `All`.
+Convenience constructors include `text`, `text_contains`, `placeholder`,
+`input_value`, `a11y_label`, `role`, `kind`, `test_id`, `stable_key`,
+`component_key`, `row_key`, `nth`, and `matches_node`.
+
+`UiAutomator<'a>` wraps `&mut App` with query/action/assertion/script operations:
+`step`, `query`, `query_all`, `exists`, `wait_until`, `hover`, `click`,
+`click_at`, `double_click`, `focus`, `type_text`, `clear_input`, `drag`,
+`drag_points`, `gesture`, `step_frames`, `step_game`, `set_fps_limit`,
+`press_key`, `press_key_name`, `scroll`, `resize`, `assert_visible`,
+`assert_not_visible`, `assert_text_equals`, `assert_no_horizontal_overflow`,
+`assert_no_text_overlap`, `audit_ui_anomalies`, `assert_no_ui_anomalies`,
+`audit_scroll_chaining`, `audit_click_repaints`, `audit_selector_click_repaints`,
+`audit_display_list_z_order`, `capture_same_frame`, and `run_script`.
 
 ## Native dev bridge
 
 `DevAutomationBridge` exposes `is_enabled`, `start`, `start_read_only`,
-`start_with_capacity`, `with_hooks`, `bound_address`, `poll`, and
-`poll_budgeted`. All of these methods exist in both implementations;
-`start_read_only` and `start_with_capacity` are not native-only. Native builds
-with `devtools` start a live bridge. When `devtools` is absent or the target is
-`wasm32`, these constructors return the zero-sized no-op stub, ignore their
-arguments, report `is_enabled() == false` and `bound_address() == None`, and
-make polls return `0`. `DevBridgeCapability` and `DevBridgeSession` model access
-policy.
+`start_with_capacity`, `with_hooks`, `with_hooks_builder`,
+`with_read_only_default`, `with_app_scope`, `with_session_clock`,
+`issue_session`, `revoke_session`, `publish_observation`,
+`consume_observation`, `bound_address`, `requests_served`,
+`backpressure_rejected`, `auth_rejected`, `poll`, and `poll_budgeted`.
+All methods exist in both implementations. In the stub, constructors ignore
+arguments, `is_enabled() == false`, `bound_address() == None`, and polls
+return `0`.
+
+Native `devtools`/debug builds use a resident worker, bounded UI command queue,
+latest-frame observation coalescing, loopback-only binding, optional session
+tokens, and read-only-by-default action policy. `start_read_only` enables that
+policy explicitly; ordinary `start`/`start_with_capacity` do not.
+`DevBridgeCapability` and `DevBridgeSession` model access policy.
 
 Public constants include `DEV_AI_INSPECTOR_ADDR = "127.0.0.1:4174"`,
 `DEV_BRIDGE_QUEUE_CAPACITY = 16`, `DEV_BRIDGE_DEFAULT_BUDGET_US = 2_000`,
 `DEV_BRIDGE_HEADER_SESSION_TOKEN = "x-euv-session-token"`, and structured
-backpressure/auth error codes. The native `devtools` bridge uses a resident
-worker, bounded UI command queue, latest-frame observation coalescing, optional
-session tokens, and read-only-by-default action policy; `start_read_only`
-enables that policy explicitly (ordinary `start`/`start_with_capacity` do
-not). Verify security behavior on the target before exposing it beyond
-localhost.
+backpressure/auth error codes. HTTP endpoints include `/schema`, `/snapshot`,
+`/ai/snapshot/v2`, `/ai/query`, `/ai/action`, `/ai/batch`, `/ai/e2e`, and the
+five `/euv/*` verification endpoints.
 
 ## Anomaly auditor
 
 `UiAnomalyAuditor`, `UiAnomalyAuditConfig`, `UiAnomalyFinding`,
 `UiAnomalyReport`, `UiAnomalyRule`, and `UiAnomalySeverity` implement layout and
-interaction auditing. The rules include nested inset, contrast floor, sibling
-overlap, safe-area collision, clipped/overflowing content, edge protrusion,
-control-height parity, scroll chaining/traps, reactive render coherency,
-dual-scroll regions, and display-list z-order.
+interaction auditing. `UiAnomalyRule` currently has **10 variants**:
+`EdgeFlushInset`, `ClippedOrOverflowingContent`, `SafeAreaCollision`,
+`SiblingOverlap`, `ContrastFloor`, `SiblingControlHeightParity`,
+`ScrollTrapWithoutChaining`, `ReactiveRenderCoherency`,
+`DisplayListZOrder`, and `DualScrollRegion`.
+
+`UiAnomalyReport` provides `is_clean`, `is_strictly_clean`, `has_rule`,
+`findings_for_rule`, `assert_clean`, `assert_strictly_clean`,
+`assert_clean_for`, `to_json`, and `summary`. Direct auditor entry points
+include `audit_app`, `audit_scene_tree`, `audit_scroll_chaining`,
+`audit_click_repaints`, `audit_text_not_occluded_by_later_fills`,
+`audit_canvas_graphic_text_overlaps`, `audit_backdrop_blur_layering`,
+`effective_background_color`, and `wcag_contrast_ratio`.
 
 ## E2E record/replay
 
 The `euv.ui-e2e.v1` contract is public through `UiE2eFlowV1`, `UiE2eStepV1`,
-`UiE2eStepResultV1`, `UiE2eResultV1`, `UiE2eRecorder`, `UiE2eReplayer`,
-`UiE2eVerdict`, and `UiE2ePlatformAdapter`. Adapters include
-`HeadlessE2eAdapter`, `DeclaredPlatformAdapter`, `TerminalCliPipeAdapter`,
-and `TerminalTuiGridAdapter`; `UiE2eHtmlReport` renders results.
-`LivePlatformAiSession` and `AiCrossPlatformParityVerifier` support live and
-cross-platform runs. Locator migration helpers validate assertion preservation.
-Unsupported/blocked/retired runs are reported as such rather than converted
-into graphical passes.
+`UiE2eStepOp`, `UiE2eLocator`, `UiE2eStepResultV1`, `UiE2eResultV1`,
+`UiE2eRecorder`, `UiE2eReplayer`, `UiE2eVerdict`, and
+`UiE2ePlatformAdapter`. Result schema is `euv.ui-e2e.result.v1`; locator
+migration schema is `euv.ui-e2e.migration.v1`.
+
+Adapters include `HeadlessE2eAdapter`, `DeclaredPlatformAdapter`,
+`TerminalCliPipeAdapter`, and `TerminalTuiGridAdapter`; `UiE2eHtmlReport`
+renders results. `LivePlatformAiSession` and
+`AiCrossPlatformParityVerifier` support live and cross-platform runs.
+Locator migration helpers validate assertion preservation. Unsupported,
+blocked, retired, headless-only, and emulator runs retain their honest status
+rather than becoming graphical passes.
+
+The bundled `fixture` module exposes `OrderWorkspaceFixture`,
+`OrderFixtureConfig`, `OrderStoreHandle`, `OrderRecord`, route/test-id
+constants, and a happy-path E2E flow.
 
 ## EuvVerifyProtocol v1
 
 Public schema constants include `VERIFY_PROTOCOL_SCHEMA_V1 =
 "euv-verify-protocol/v1"`, `VERIFY_BASELINE_SCHEMA_V1`, event-trace,
-panic-forensics, display-snapshot and runtime-telemetry schema identifiers.
+panic-forensics, display-snapshot, and runtime-telemetry identifiers.
 
 - Run: `VerifyRunConfig`, `VerifySuiteFilter`,
   `run_headless_verify_protocol(&VerifyRunConfig) -> VerifyProtocolReportV1`,
-  `run_live_verify_protocol`, `dispatch_ai_protocol_json`,
-  `dispatch_headless_ai_protocol_json`, `install_wasm_ai_protocol_bridge`,
-  `euv_ai_protocol_dispatch_json`.
+  `run_live_verify_protocol(&mut App, VerifySuiteFilter, Option<&AiAppHooks>)`,
+  `dispatch_ai_protocol_json`, `dispatch_headless_ai_protocol_json`,
+  `install_wasm_ai_protocol_bridge`, and the native C-ABI dispatcher.
 - Reports: `VerifyProtocolReportV1`, `VerifySuitesReport`,
   `UiConsistencySuiteReport`, `InteractionLogicSuiteReport`,
-  `PerfNonRegressionSuiteReport`, `VisualQualitySuiteReport`,
-  `VerifyFailure`, `VerifyVerdict`, `VerifySuiteStatus`,
-  `VerifySeverity`, `VerifyExecutionMode`.
-- Channels: `VerifyDisplaySnapshotV1`, `VerifyEventTraceV1`,
+  `PerfNonRegressionSuiteReport`, `VisualQualitySuiteReport`, `VerifyFailure`,
+  `VerifyVerdict`, `VerifySuiteStatus`, `VerifySeverity`, and
+  `VerifyExecutionMode`.
+- Evidence: `VerifyDisplaySnapshotV1`, `VerifyEventTraceV1`,
   `VerifyRuntimeTelemetryV1`, `VerifyPanicForensicsReportV1`; capture helpers
   are `capture_display_snapshot`, `capture_event_trace`,
   `capture_runtime_telemetry`, and `capture_panic_forensics_report`.
 - Baselines: `VerifyBaselineV1`, `VerifyBaselineMetrics`,
   `VerifyBaselineTolerances`, `evaluate_against_baseline`,
-  `apply_baseline_evaluation`, `validate_verify_report_structure`.
-- Metrics use `MeasuredValue<T>` so unobservable slots are not fabricated as
-  zero. `VerifyCountingAllocator` / `VerifyAllocGuard` support measured
-  allocation runs; `is_verify_allocator_installed` reports installation.
-- Pixel helpers: `compute_framebuffer_sharpness` and
-  `compute_rgba_ssim_psnr`.
+  `apply_baseline_evaluation`, and `validate_verify_report_structure`.
+- Metrics use `MeasuredValue<T>` so unobservable slots carry a reason instead
+  of a fabricated zero. `VerifyCountingAllocator` / `VerifyAllocGuard` support
+  measured allocation runs; `is_verify_allocator_installed` reports installation.
+- Pixel helpers: `compute_framebuffer_sharpness` and `compute_rgba_ssim_psnr`.
 
-The CLI wrapper is `euv verify`; see [CLI](api-cli.md) and
-[Protocol Schema](protocol-schema.md) for gates and report interpretation.
+There are four suite payloads. The `3d` selector runs the 3D checks inside the
+interaction and visual suites; it is not a fifth suite report. In
+`headless_cpu` mode, OS idle CPU, GPU validation errors, and console errors are
+truthfully `unobservable`.
+
+Minimal dispatcher request:
+
+```json
+{"op":"verify_protocol","suite":"all","commit_sha":"local","fail_fast":false}
+```
+
+The CLI wrapper is `euv verify`; see [CLI](api-cli.md),
+[Protocol Schema](protocol-schema.md) for gates and report interpretation,
+and [Performance](api-performance.md) for baseline and validator commands.

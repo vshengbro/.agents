@@ -12,7 +12,7 @@ license: MIT
 
 ## 1. Source and mandatory rules
 
-- Baseline: Hyperlane `23.4.1` at `c112428af5fa118623a285ec4d723a4e20e322e5`. Use the checked-out source, not crates.io or an older local checkout, as truth.
+- Baseline: Hyperlane `23.5.0` at `7d8939e4dbab079f97e99c7c1957ccedc1180a12`. Use the checked-out source, not crates.io or an older local checkout, as truth.
 - Apply `~/.agents/skills/rust-standards` before editing `.rs` or `Cargo.toml`, `~/.agents/skills/agents-standards` for `AGENTS.md`/`README.md` governance, and `~/.agents/skills/git-standards` for commits and PRs.
 - Keep root and crate READMEs free of `AGENTS.md`, `.agents/`, and AI-skill references.
 - Fix protocol, wire, and transport defects in `type/`, `core/src/protocol/`, or the relevant codec—not in routes or plugins.
@@ -42,8 +42,8 @@ cargo run -p hyperlane-cli -- --version
 | Compression | `compress/` | Bounded Brotli/Deflate/Gzip codecs and `XxHash3_64` |
 | Wire types | `type/` | HTTP types, parsers, builders, streams, WebSocket frames, concurrency helpers |
 | HTTP client | `request/` | Sync/async client, connection pools, proxy and TLS support |
-| Server core | `core/` | HTTP/1.x, HTTP/2, HTTP/3, router, hooks, TLS and transport |
-| Proc macros | `macros/` | Route/lifecycle/middleware registration and handler injection |
+| Server core | `core/` | HTTP/1.x, HTTP/2, HTTP/3, router, hooks, OpenAPI metadata, TLS and transport |
+| Proc macros | `macros/` | Route/lifecycle/middleware registration, handler injection, and static OpenAPI metadata |
 | Developer CLI | `cli/` | `watch`, `new`, `template`, `fmt`, help and version |
 | Benchmarks | `performance/` | Reproducible native/container performance harness |
 | Plugins | `plugin/*/` | Opt-in middleware, protocol and infrastructure crates |
@@ -56,24 +56,27 @@ Preserve one-way dependencies from constants/codecs through wire types to core, 
 - HTTP wire types and generated accessors: [api-type](references/api-type.md)
 - HTTP client: [api-request](references/api-request.md)
 - Compression and constants: [api-compress](references/api-compress.md), [api-constant](references/api-constant.md)
-- All 78 proc macros: [api-macros](references/api-macros.md)
+- All 79 proc macros: [api-macros](references/api-macros.md)
+- Compile-time OpenAPI metadata and serving: [openapi](references/openapi.md)
 - CLI library and commands: [api-cli](references/api-cli.md)
 - Plugin inventory, attachment and initialization: [plugins](references/plugins.md), [api-plugins](references/api-plugins.md)
-- Focused guides: [request](references/request.md), [response](references/response.md), [send](references/send.md), [stream](references/stream.md), [cookies](references/cookie.md), [WebSocket](references/websocket.md), [SSE](references/sse.md)
+- Focused guides: [request](references/request.md), [response](references/response.md), [send](references/send.md), [stream](references/stream.md), [cookies](references/cookie.md), [WebSocket](references/websocket.md), [SSE](references/sse.md), [GraphQL](references/plugin-graphql.md), [MQ](references/plugin-mq.md)
 - Operational checks: [pitfalls](references/pitfalls.md), [release flow](references/release-bump-flow.md), [bench](references/bench.md)
 
 ## 5. Contracts that must not drift
 
 - `ServerHook::new(&mut Stream, &mut Context)` and `handle(self, &mut Stream, &mut Context)` are async; registration methods on `Server` are synchronous.
 - `Server::run().await` returns `Result<ServerControlHook, Box<ServerError>>`; it starts listeners and does not wait for shutdown.
-- Attribute macros submit `HookType` values to `inventory`. `#[hyperlane(server: Server)]` collects, validates and sorts them. A manually built `Server` must collect/install them explicitly; a dependency alone does not mutate an existing server.
+- Attribute macros submit `HookType` values to `inventory`. `#[hyperlane(server: Server)]` collects, validates and sorts them. A manually built `Server` must collect, validate, sort, and install them explicitly; adding a dependency alone does not mutate an existing server.
 - Smaller hook orders run first. `None` sorts before `Some(isize)`; uniqueness is checked per hook kind.
 - No-argument `#[try_send]` discards the `Result`. No-argument `#[send]` calls `ctx.try_send_response(stream).await.unwrap()` and panics on the first error; there is no NUL-byte retry.
 - `#[try_get_http_request]` and `#[try_get_websocket_request]` loop until read failure/closure and append the final `Status::Continue`; decorated bodies must not end with an unsemicolonized tail expression. The HTTP form without a variable fills the current request in place; the WebSocket form stores each payload in the request body.
 - `prologue_hooks`/`epilogue_hooks` await each expression and discard its return value; returning `Status::Reject` from such a helper does not reject the pipeline.
+- `epilogue_macros` executes generated statements in macro-list order; use `try_send, flush` when the response must be sent before flushing.
 - Prefer `ctx.build_response()` or `ctx.try_send_response(stream)` for HEAD-aware serialization. Explicit `stream.send(...)` writes bytes verbatim.
 - Neither core WebSocket helpers nor `hyperlane-plugin-websocket` sends the `101` handshake automatically; applications must send it before entering the WebSocket read/broadcast loop.
 - `#[closed]` is not a closed-connection detector: it injects `stream.set_closed(true)` at function entry, before the body.
+- `#[openapi]` only registers static metadata; it does not register a route or install a plugin. Apply `#[route]` separately, and initialize `OpenApiPlugin` before `#[hyperlane(server: Server)]` installs `OpenapiHook`.
 - Unconfigured attribute hooks remain transparent; explicit helpers and special plugins follow their own contracts (for example, negotiate can still perform default compression negotiation before initialization). Read each `init` signature and plugin contract; fallible initializers may validate before returning an existing singleton.
 
 ## 6. Error handling
@@ -94,7 +97,7 @@ cargo test --workspace --all-features
 cargo check --release --workspace --all-features
 ```
 
-- `hyperlane fmt` runs unified `crate-cli` formatting, workspace `cargo fmt`, Hyperlane attribute normalization, then a second `cargo fmt` only when attributes changed and not checking.
-- Release from source truth: bump only `[workspace.package].version`; the `master` publish job runs `crate sync`, `crate fmt`, `hyperlane fmt`, repeats formatting when it created the sync commit, then publishes and releases.
+- `hyperlane fmt` runs unified `crate-cli` formatting, workspace `cargo fmt` for workspace/`Cargo.toml` targets, Hyperlane attribute normalization, then a second `cargo fmt` only when attributes changed and not checking. A single non-manifest file skips the workspace `cargo fmt` passes.
+- Release from source truth: bump only `[workspace.package].version`; the `master` publish job requires the `coverage` gate, runs `crate sync`, `crate fmt`, `hyperlane fmt`, repeats formatting when it created the sync commit, then publishes and releases.
 - `PACKAGES` in the release workflow is release-note input, not publish order. Downstream repository cascades are external policy and are not established by this source tree.
 - Pass structural, dependency-ordering, and pure-English gates without bypassing hooks. Verify remote SHA/content after any push performed by the integrating agent.

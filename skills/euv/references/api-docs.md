@@ -1,123 +1,156 @@
-Source: `docs/src/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
-Curated public-API inventory, not an exhaustive rustdoc dump. Module headings
-are source paths; their public items are glob-re-exported at the crate root.
-Names were checked in source; CLI examples were source-checked but not executed.
-Cfg-gated availability and runtime behavior require compiler/device verification.
+# `euv-docs` public API
 
-The docs crate combines a native viewer, static-site generator, and
-multi-locale WASM site builder that emits no external `.js`/`.css` assets
-(inline WASM glue is still JavaScript).
+Source: `docs/src/` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1` / `0.59.1`.
+Curated public-API inventory, not an exhaustive rustdoc dump. The standalone
+binary was built at this SHA; `--help`, static generation (75 pages), and the
+headless viewer were exercised. Multi-locale WASM compilation and browser/device
+behavior were not executed and require `wasm-pack` plus the `wasm32` target.
 
+The crate combines a native viewer, static HTML/SVG generator, compressed
+documentation bundle codec, and multi-locale WASM site builder. Generated sites
+have no external `.js`/`.css` assets; the WASM shell still contains inline
+JavaScript glue.
 
-## Current architecture and minimal usage
-
-`euv-docs` is a native viewer plus static HTML/SVG generator and multi-locale
-WASM site builder with no external `.js`/`.css` assets. `codec` handles
-compressed documentation bundles; `bundle` (non-wasm host) provides compressed
-multi-locale site output.
-
-- `DocSiteConfig` and locale configuration live in `model/struct.rs`.
-- `load_site_config(src_dir)` reads site configuration and returns `Option<DocSiteConfig>`; parser APIs load locale
-  trees and catalogs.
-- `build_multilocale_wasm_site(...)` builds the multi-locale WASM site;
-  `build_docs_bundle(...)` remains the static/bundle entry point.
+## CLI and minimal usage
 
 ```sh
-cargo run -p euv-docs -- docs/docs/en --out dist/docs
 cargo run -p euv-docs -- docs/docs/en --out dist/docs --static-html
+cargo run -p euv-docs -- docs/docs/en --out dist/docs --static-html --title "Euv"
 cargo run -p euv-docs -- --headless
+cargo run -p euv-docs -- --generate docs/docs/en dist/docs
 ```
 
-`SRC_DIR` may be positional. `--generate` is also supported and can consume
-`SRC_DIR` and `OUT_DIR` positionally; `--out` remains the explicit output flag.
-`bundle` is host-only
-(`#[cfg(not(target_arch = "wasm32"))]`); codec/model/parser/generator/viewer are
-re-exported on every target.
+`SRC_DIR` may be positional. `--generate` also accepts source and output
+positionally; `--out` remains the explicit output flag. The standalone binary
+defaults to source `docs/docs/en`, output `dist/docs`, and
+`release_mode = true`; `--debug` flips it. `--locale <dir|prefix|lang|label>`
+filters multi-locale builds, and `--static-html` forces the single-locale
+static generator.
 
-### codec
+The `euv docs` wrapper defaults differently: source is the current directory,
+`--release` defaults to `false`, and multi-locale WASM output requires `--wasm`.
+See [CLI](api-cli.md).
 
-`PackedSiteBundle` / `PackedPageBody` are the compressed documentation bundle
-format. Public functions are `compress_docs_bytes`, `decompress_docs_bytes`,
-`pack_site_bundle`, and `unpack_site_bundle`; `CODEC_MAGIC`, `CODEC_VERSION`,
-and `CODEC_WINDOW_SIZE` describe the format. Decode failures use
-`DocsCodecError`.
+A minimal library flow (not compiled as a standalone example):
 
-### bundle
+```rust
+use euv_docs::{DocsBuildOptions, generate_static_docs_with_options, load_doc_site};
 
-Host-only (`#[cfg(not(target_arch = "wasm32"))]`) multi-locale WASM site
-builder. `build_multilocale_wasm_site(src_dir, out_dir, release, single_locale)`
-produces the site with no external `.js`/`.css` assets;
-`render_wasm_locale_shell_html` and `transform_wasm_glue_inline` are public
-generation helpers.
+fn main() -> std::io::Result<()> {
+    let site = load_doc_site(std::path::Path::new("docs/docs/en"))?;
+    let mut options = DocsBuildOptions::default();
+    options.set_clean_urls(true);
+    let report = generate_static_docs_with_options(
+        &site,
+        std::path::Path::new("dist/docs"),
+        &options,
+    )?;
+    println!("{}", report.get_page_count());
+    Ok(())
+}
+```
 
-### generator
-- (fn) pub fn build_docs_bundle( src_dir: &Path, out_dir: &Path, options: &DocsBuildOptions, ) -> io::Result<GeneratedSiteReport> {
-- (fn) pub fn generate_static_docs(site: &DocSite, out_dir: &Path) -> io::Result<GeneratedSiteReport> {
-- (fn) pub fn generate_static_docs_with_options( site: &DocSite, out_dir: &Path, options: &DocsBuildOptions, ) -> io::Result<GeneratedSiteReport> {
-- (fn) pub fn render_page_html(site: &DocSite, page: &DocPage, generated_at: &str) -> String {
-- (mod) pub use {r#fn::*, r#struct::*};
-- (struct) pub struct GeneratedSiteReport {
-- (struct) pub struct DocsBuildOptions {
+## Crate root and cfg gates
 
-### crate root
-- (lib) #[cfg(not(target_arch = "wasm32"))] pub use bundle::*;
-- (lib) pub use {codec::*, generator::*, model::*, parser::*, viewer::*};
+`bundle` is host-only (`#[cfg(not(target_arch = "wasm32"))]`);
+`codec`, `generator`, `model`, `parser`, and `viewer` are re-exported on every
+target. The wasm32 binary entry point is an empty stub.
 
-### model
-- (const) pub const DEFAULT_DOC_TITLE: &str = "Untitled Document";
-- (const) pub const DOCS_SITE_TITLE: &str = "Euv Documentation";
-- (const) pub const DOCS_SITE_TAGLINE: &str = "Cross-platform native Rust UI framework across Web, Android, iOS, iPadOS, macOS, Windows, and Linux.";
-- (enum) pub enum DocBlock {
-- (impl) pub fn search(&self, query: &str) -> Vec<&DocPage> {
-- (impl) pub fn find_by_route(&self, route: &str) -> Option<&DocPage> {
-- (impl) pub fn search_entries(&self) -> Vec<SearchIndexEntry> {
-- (impl) pub fn matches_query(&self, needle: &str) -> bool {
-- (mod) pub use {r#const::*, r#enum::*, r#struct::*};
-- (struct) pub struct DocFooterItem {
-- (struct) pub struct DocNavbarItem {
-- (struct) pub struct DocHomeAction {
-- (struct) pub struct DocHomeStat {
-- (struct) pub struct DocHomeFeature {
-- (struct) pub struct DocSiteFrontmatter {
-- (struct) pub struct DocSiteConfig {
-- (struct) pub struct DocLocaleConfig {
-- (struct) pub struct DocDirFrontmatter {
-- (struct) pub struct DocFrontmatter {
-- (struct) pub struct DocCatalogNode {
-- (struct) pub struct DocTocTreeNode {
-- (struct) pub struct DocsCatalogArtifact {
-- (struct) pub struct SearchIndexEntry {
-- (struct) pub struct DocTocItem {
-- (struct) pub struct DocPage {
-- (struct) pub struct DocSite {
+## `codec`
 
-### parser
-- (fn) pub fn parse_markdown_page(route: &str, default_section: &str, raw: &str) -> DocPage {
-- (fn) pub fn unique_locales(locales: &[DocLocaleConfig]) -> Vec<DocLocaleConfig> {
-- (fn) pub fn load_site_config(src_dir: &Path) -> Option<DocSiteConfig> {
-- (fn) pub fn load_locale_site( src_dir: &Path, config_spec: &DocSiteConfig, locale: &DocLocaleConfig, exclude_dir: Option<&Path>, ) -> io::Result<DocSite> {
-- (fn) pub fn load_doc_site(root_dir: &Path) -> io::Result<DocSite> {
-- (fn) pub fn load_doc_site_with_options( root_dir: &Path, title_override: Option<&str>, ) -> io::Result<DocSite> {
-- (mod) pub use r#fn::*;
+- `PackedSiteBundle` pairs plaintext shell JSON with compressed page bodies;
+  `PackedPageBody` stores Markdown plus fallback structured blocks.
+- `compress_docs_bytes(&[u8]) -> Vec<u8>` and
+  `decompress_docs_bytes(&[u8]) -> Result<Vec<u8>, DocsCodecError>`.
+- `pack_site_bundle(&DocSite) -> Result<PackedSiteBundle, DocsCodecError>` and
+  `unpack_site_bundle(&str, &[u8]) -> Result<DocSite, DocsCodecError>`.
+- Format constants: `CODEC_MAGIC = *b"EUVZ"`, `CODEC_VERSION = 1`,
+  `CODEC_WINDOW_SIZE = 1 << 20`.
+- `DocsCodecError` covers bad magic/version, truncation, invalid Huffman data,
+  invalid symbols/distances, length mismatch, page-count mismatch, and invalid
+  JSON payloads.
 
-### viewer
-- (const) pub const DOCS_WINDOW_TITLE: &str = "Euv Documentation Viewer";
-- (const) pub const DOCS_WINDOW_WIDTH: u32 = 1200;
-- (const) pub const DOCS_WINDOW_HEIGHT: u32 = 800;
-- (const) pub const DOCS_FLAG_HEADLESS: &str = "--headless";
-- (const) pub const DOCS_FLAG_GENERATE: &str = "--generate";
-- (const) pub const DOCS_FLAG_INTERACTIVE: &str = "--interactive";
-- (fn) pub fn mount_docs_viewer( site: &DocSite, active_route: Signal<String>, search_query: Signal<String>, tokens: ThemeTokens, ) -> NodeId {
-- (fn) pub fn mount_doc_page(page: &DocPage, tokens: ThemeTokens) -> NodeId {
-- (fn) pub fn render_docs_smoke(site: &DocSite, headless: bool) -> Result<FrameStats, PlatformError> {
-- (fn) pub fn render_docs_app( site: &DocSite, headless: bool, interactive: bool, ) -> Result<FrameStats, PlatformError> {
-- (mod) pub use {r#const::*, r#fn::*, r#struct::*};
+## `bundle` (host-only)
 
-Additional public viewer entry points include `DocsViewerState`,
-`mount_docs_viewer_with_state`, `mount_doc_page_with_context`,
-`mount_docs_catalog`, `mount_docs_footer`, `build_locale_switch_url`,
-`normalize_docs_history_target`, `apply_docs_history_navigation`,
-`parse_catalog_artifacts_json`, `format_catalog_bytes`, `format_catalog_utc`,
-`docs_default_render_config`, `boot_wasm_docs_bundle`, and
-`boot_wasm_docs_compressed_bundle`.
+- `build_multilocale_wasm_site(src_dir: &Path, out_dir: &Path, release: bool,
+  single_locale: Option<&str>) -> io::Result<GeneratedSiteReport>`.
+- `render_wasm_locale_shell_html(lang, title, description, inline_glue,
+  wasm_file) -> String`.
+- `render_wasm_locale_shell_html_with_size(lang, title, description,
+  inline_glue, wasm_file, wasm_bytes: u64) -> String`.
+- `transform_wasm_glue_inline(raw_js: &str, wasm_file: &str) -> String`.
 
+The builder reads `site:`/`locales:` frontmatter from `<src>/README.md` or
+`<src>/../README.md`, deduplicates locale directories, copies public assets,
+and invokes `wasm-pack build --target web --no-typescript` per locale.
+
+## `generator`
+
+- `build_docs_bundle(src_dir: &Path, out_dir: &Path, options: &DocsBuildOptions)
+  -> io::Result<GeneratedSiteReport>`.
+- `generate_static_docs(site: &DocSite, out_dir: &Path)
+  -> io::Result<GeneratedSiteReport>`.
+- `generate_static_docs_with_options(site: &DocSite, out_dir: &Path,
+  options: &DocsBuildOptions) -> io::Result<GeneratedSiteReport>`.
+- `render_page_html(site: &DocSite, page: &DocPage, generated_at: &str) -> String`.
+- `GeneratedSiteReport` exposes `page_count`, `generated_at`, and `index_path`.
+- `DocsBuildOptions` controls `title`, `base_url`, `hmr_endpoint`, `assets_root`,
+  and `clean_urls`; fluent setters are generated for these fields.
+
+## `model`
+
+Core types are `DocSite`, `DocPage`, `DocBlock`, `DocTocItem`,
+`DocTocTreeNode`, `DocCatalogNode`, `SearchIndexEntry`, `DocFrontmatter`,
+`DocSiteConfig`, `DocSiteFrontmatter`, `DocLocaleConfig`, `DocNavbarItem`,
+`DocFooterItem`, `DocHomeAction`, `DocHomeStat`, `DocHomeFeature`,
+`DocDirFrontmatter`, and `DocsCatalogArtifact`.
+
+Useful `DocSite` methods include `search`, `find_by_route`, `search_entries`,
+`find_by_route_or_key`, `catalog_tree`, `resolve_readable_route`,
+`catalog_ordered_routes`, and `resolved_lang`. `DocTocTreeNode::from_flat`
+builds the nested TOC. Public constants include `DEFAULT_DOC_TITLE`,
+`DOCS_SITE_TITLE`, `DOCS_SITE_TAGLINE`, `DOCS_OFFICIAL_LOGO_URL`,
+`EUV_DOCS_RELEASE_MARKER`, `DOCS_CATALOG_CARD_CLASS`, and
+`DOCS_CATALOG_API_PATH = "/api/page-artifacts"`.
+
+## `parser`
+
+- `parse_markdown_page(route: &str, default_section: &str, raw: &str) -> DocPage`.
+- `unique_locales(locales: &[DocLocaleConfig]) -> Vec<DocLocaleConfig>`.
+- `load_site_config(src_dir: &Path) -> Option<DocSiteConfig>`.
+- `load_locale_site(src_dir: &Path, config_spec: &DocSiteConfig,
+  locale: &DocLocaleConfig, exclude_dir: Option<&Path>) -> io::Result<DocSite>`.
+- `load_doc_site(root_dir: &Path) -> io::Result<DocSite>`.
+- `load_doc_site_with_options(root_dir: &Path, title_override: Option<&str>)
+  -> io::Result<DocSite>`.
+
+The loader recursively reads `.md` files, derives canonical routes, applies
+frontmatter/sidebar ordering, inherits directory passwords, and skips hidden
+or build/cache directories.
+
+## `viewer`
+
+Native entry points:
+
+- `mount_docs_viewer(site: &DocSite, active_route: Signal<String>,
+  search_query: Signal<String>, tokens: ThemeTokens) -> NodeId`.
+- `mount_doc_page(page: &DocPage, tokens: ThemeTokens) -> NodeId`.
+- `render_docs_smoke(site: &DocSite, headless: bool) -> Result<FrameStats, PlatformError>`.
+- `render_docs_app(site: &DocSite, headless: bool, interactive: bool)
+  -> Result<FrameStats, PlatformError>`.
+- `docs_default_render_config(headless: bool) -> RenderConfig`.
+- `DocsViewerState::new(...)`, `mount_docs_viewer_with_state`,
+  `mount_doc_page_with_context`, `mount_docs_catalog`, and `mount_docs_footer`.
+- Locale/history helpers: `build_locale_switch_url`,
+  `resolve_locale_switch_href`, `normalize_docs_history_target`, and
+  `apply_docs_history_navigation`.
+- Catalog helpers: `parse_catalog_artifacts_json`, `format_catalog_bytes`, and
+  `format_catalog_utc`.
+
+WASM exports include `boot_wasm_docs_bundle`,
+`boot_wasm_docs_compressed_bundle`, `wasm_docs_render_route`, pointer, scroll,
+keyboard/text-input, resize, safe-area, tick, idle-settle, and frame-demand
+functions. Public constants include `DOCS_WINDOW_TITLE`,
+`DOCS_WINDOW_WIDTH = 1200`, `DOCS_WINDOW_HEIGHT = 800`, `DOCS_FLAG_HEADLESS`,
+`DOCS_FLAG_GENERATE`, `DOCS_FLAG_INTERACTIVE`, `DOCS_DIRECTORY_ROUTE`, and
+`DOCS_BNAV_CATALOG_ROUTE`.

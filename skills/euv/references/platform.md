@@ -1,112 +1,154 @@
 # Platforms, window and OS integration
 
-Source: `core/src/platform/`, `core/src/window/`, `core/src/system/` at `7259c7bc376ba91d97bfd89a1bf66a4ec5d6d663` / `0.57.0`.
-Verification: names/signatures checked against this source tree; code examples are illustrative and not compiled as standalone crates. Runtime behavior requires target/device verification.
+Source baseline: `euv` `0.59.1` at `2e40c5e0e8c6eda202747ced6f68f339177fcee1`.
 
+Public items from `core/src/platform/`, `core/src/window/`, and the relevant
+`core/src/system/` modules are root-re-exported by `euv-core` and `euv`.
+The `viewport` source module is declared `pub mod` inside the private
+`platform` group and its items are glob-re-exported; external callers use
+crate-root paths, not `euv_core::platform::viewport`. Names/signatures were checked
+against source; the Rust snippet was compile-checked in a scratch crate against
+this source but was not executed. Runtime behavior requires target/device
+verification.
 
 euv's default UI path does not require a WebView or browser shell; native
 backends call OS APIs directly, while Web uses browser Canvas/WebGPU/WebGL2.
-Optional host bridges can embed a WebView sheet. `PlatformKind` models 13
-production values plus `Headless`; actual compilation and available backends
-are target/cfg-dependent, and platform-specific modules extend beyond the
-`PlatformBackend` implementation.
+Optional host bridges can embed a WebView sheet.
 
-## `PlatformKind` and the backends
+## `PlatformKind` and target counts
 
-| `PlatformKind` | triple | backend / API |
+`PlatformKind` has 14 variants: 13 production values plus `Headless`.
+
+- `PlatformKind::all_targets() -> [Self; 7]` returns Web, Android, iOS, iPadOS,
+  macOS, Windows, and Linux.
+- `PlatformKind::all_supported_targets() -> [Self; 13]` returns the production
+  set and excludes `Headless`.
+- The CLI is a different model: `TargetArg` has 38 concrete targets including
+  `ios-sim`/`ipad-sim`; `TargetArg::All` expands to 36 production targets.
+  Verified with `euv targets --json` (38 entries) and
+  `euv build --target all --plan --json` (36 plans) from the `0.59.1` binary.
+
+| `PlatformKind` | Representative CLI/Rust target | Backend / API |
 |---|---|---|
 | `Web` | `wasm32-unknown-unknown` | DOM Canvas 2D / WebGPU / WebGL2 via `web-sys` |
-| `Android` | `aarch64-linux-android` | NDK `ANativeWindow` + `AInput`, Vulkan / GLES |
-| `Ios` | `aarch64-apple-ios` | `libobjc` + UIKit, Metal |
-| `IpadOs` | `aarch64-apple-ios` | UIKit + Stage Manager / Apple Pencil, Metal |
-| `MacOs` | `aarch64-apple-darwin`, `x86_64-apple-darwin` | `libobjc` + AppKit `NSWindow`, CoreGraphics, `CAMetalLayer` |
-| `Windows` | `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc` | Win32 `user32`/`gdi32`/`kernel32`, Direct3D 12/11 |
-| `Linux` | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | runtime `dlopen` of Wayland and X11, Vulkan / OpenGL |
-| `HarmonyOs` | HarmonyOS/OpenHarmony triples | ArkUI `XComponent` / `OHNativeWindow` / NAPI, EGL / Vulkan |
-| `Wearable` | Wear OS / watchOS / HarmonyOS Watch / Vela / vivo BlueOS / OPPO ColorOS / Garmin / Zepp OS targets | compact native watch backends |
-| `MiniApp` | WeChat / Alipay / Douyin / Baidu / QQ / Kuaishou / JD / Xiaohongshu / DingTalk / Feishu / Taobao / Meituan / HarmonyOS Atomic Service | super-app mini-program runtime |
-| `QuickApp` | QuickApp Alliance / Huawei QuickApp | native-like quick-app runtime |
-| `Terminal` | host | PTY character-cell grid with ANSI/VT output |
-| `TerminalCli` | host | non-interactive UTF-8 static/pipe output with exit-code propagation |
+| `Android` | `aarch64-linux-android` | NDK `ANativeWindow` + input, Vulkan / GLES |
+| `Ios` / `IpadOs` | `aarch64-apple-ios`; simulator `aarch64-apple-ios-sim` | UIKit + CoreGraphics, Metal |
+| `MacOs` | host-selected `aarch64-apple-darwin` or `x86_64-apple-darwin` | AppKit `NSWindow`, CoreGraphics, `CAMetalLayer` |
+| `Windows` | host-selected `x86_64-pc-windows-msvc` or `aarch64-pc-windows-msvc` | Win32/GDI, Direct3D 12/11 |
+| `Linux` | host-selected `x86_64-unknown-linux-gnu` or `aarch64-unknown-linux-gnu` | runtime `dlopen` of Wayland and X11, Vulkan / OpenGL |
+| `HarmonyOs` | `aarch64-unknown-linux-ohos` | ArkUI `XComponent` / `OHNativeWindow` / NAPI, EGL / Vulkan |
+| `Wearable` | vendor-specific: Android, watchOS, OHOS, musl, or wasm | compact native/watch backends |
+| `MiniApp` | usually `wasm32-unknown-unknown`; Harmony Atomic uses OHOS | super-app mini-program runtime |
+| `QuickApp` | `wasm32-unknown-unknown` | QuickApp Alliance / Huawei runtime |
+| `Terminal` / `TerminalCli` | host target | PTY ANSI/VT grid or non-interactive UTF-8 pipe output |
 | `Headless` | any | deterministic offscreen surface for parity tests and benchmarks |
 
-`PlatformKind::all_targets()` returns seven targets. Use
-`PlatformKind::all_supported_targets() -> [Self; 13]` for the production set;
-`Headless` is excluded. Cargo targets, CLI target selectors and platform kinds
-are different counts; see [CLI API](api-cli.md). Source modules under
-`core/src/platform/` also include `harmony`, `miniapp`, `quickapp`, `terminal`,
-`viewport`, and `wearable`; their public items are re-exported at the crate
-root. See [Platform API](api-platform.md).
+Source modules under `core/src/platform/` include `harmony`, `miniapp`,
+`quickapp`, `terminal`, `viewport`, and `wearable`, plus OS-gated `android`,
+`ios`, `linux`, `macos`, `web`, and `windows`. See [Platform API](api-platform.md).
 
 `DeviceFormFactor` (`Desktop`, `Tablet`, `Phone`, `Foldable`, `Watch`, `Tv`,
-`Automotive`, `MiniProgram`, `Browser`, `Terminal`, `Headless`) drives
-adaptive layout; on iPadOS the UIKit idiom is detected through
+`Automotive`, `MiniProgram`, `Browser`, `Terminal`, `Headless`) drives adaptive
+layout; on iPadOS the UIKit idiom is detected through
 `UIDevice.userInterfaceIdiom`.
 
 ## Window handles
 
-`App::raw_window_handle()` returns a `RawWindowHandle` — `AppKit { ns_window,
-ns_view, metal_layer }`, `UiKit { ui_window, ui_view, metal_layer, is_ipad }`,
-`Win32 { hwnd, hinstance }`, `Xlib { window, display }`, `Wayland { surface,
-display }`, `AndroidNdk { native_window }`, `WebCanvas { canvas_id }` or
+`App::raw_window_handle()` returns euv's zero-dependency `RawWindowHandle` —
+`AppKit { ns_window, ns_view, metal_layer }`, `UiKit { ui_window, ui_view,
+metal_layer, is_ipad }`, `Win32 { hwnd, hinstance }`, `Xlib { window, display }`,
+`Wayland { surface, display }`, `AndroidNdk { native_window }`,
 `HarmonyXComponent { native_window, xcomponent }`,
-`WearableSurface { native_handle, vendor_tag }`,
+`WearableSurface { native_handle, vendor_tag }`, `WebCanvas { canvas_id }`,
 `MiniAppCanvas { canvas_id, vendor_tag }`, `TerminalPty { fd, is_tty }`, or
-`Headless`. It exists so a caller can create its own GPU surface; it is **not**
-a raw-window-handle crate dependency.
+`Headless`. It exists so a caller can create its own GPU surface; it is not a
+`raw-window-handle` crate dependency.
 
 ## `AppConfig` / `WindowConfig` / `WindowState`
 
 ```rust
-let mut window: WindowConfig = WindowConfig::default();
-window
-    .set_title("Hello euv".to_string())
-    .set_size(1024, 720)
-    .set_render(RenderConfig::default());
-let mut config: AppConfig = AppConfig::default();
-config.set_window(window);
-let mut app: App = App::new(config)?;          // native host backend
-let mut app: App = App::headless(config)?;     // deterministic offscreen
-let mut app: App = App::with_platform(config, Box::new(HeadlessPlatform::emulating(
-    PlatformKind::Android, 1.0, SafeAreaInsets::default(),
-)))?;                                          // emulate another platform
+use euv::{
+    App, AppConfig, HeadlessPlatform, PlatformError, PlatformKind,
+    RenderConfig, SafeAreaInsets, WindowConfig,
+};
+
+fn example() -> Result<(), PlatformError> {
+    let mut window = WindowConfig::default();
+    window
+        .set_title("Hello euv".to_string())
+        .set_size(1024, 720)
+        .set_render(RenderConfig::default());
+    let mut config = AppConfig::default();
+    config.set_window(window);
+    let _app = App::headless(config)?; // deterministic offscreen
+
+    let config = AppConfig::default();
+    let _app = App::with_platform(
+        config,
+        Box::new(HeadlessPlatform::emulating(
+            PlatformKind::Android,
+            1.0,
+            SafeAreaInsets::default(),
+        )),
+    )?; // emulate another platform
+    Ok(())
+}
 ```
 
 `WindowConfig` carries `title`, `width`/`height`, `min_size`/`max_size`,
 `position`, `resizable`, `decorations`, `transparent`, `always_on_top`,
 `fullscreen: FullscreenMode`, `immersive`, `visible`, `render: RenderConfig`,
 `orientation: OrientationLock`, `status_bar: StatusBarStyle`,
-`preferred_theme: Option<ThemeMode>`, `icon`/`icon_path`. Setters are generated
-by `lombok-macros` and return `&mut Self` for chaining.
+`preferred_theme: Option<ThemeMode>`, `icon`/`icon_path`. Setters generated by
+`lombok-macros` return `&mut Self` for chaining.
 
-`App` exposes live state through the same generated getters:
+`WindowState` exposes live logical/physical size, `scale_factor`, `safe_area`,
+`display`, focus/minimized/maximized, fullscreen, and system theme through
+generated getters. `SafeAreaInsets` and `DisplayInfo` are logical/physical
+metadata, not layout containers.
+
+`App` exposes live state through generated getters including
 `get_window_state()`, `platform_kind()`, `platform_capabilities()`,
 `get_running()`, `get_last_rendered_revision()`, `get_deep_link()`,
-`get_scene()`, `get_renderer()`, `get_context()`, `get_input_state()`.
+`get_scene()`, `get_renderer()`, `get_context()`, and `get_input_state()`.
 
 ## Imperative window commands
 
-`App::queue_window_command(WindowCommand)` defers OS work to the frame loop
-(never mutate the OS window from inside a render closure):
+`App::queue_window_command(command)` defers OS work to the frame loop; never
+mutate the OS window from inside a render closure.
 
-`SetTitle`, `SetSize`, `SetPosition`, `SetResizable`, `SetDecorations`,
-`SetAlwaysOnTop`, `SetFullscreen`, `SetVisible`, `SetCursor`, `SetIme`,
-`SetStatusBarStyle`, `RequestRedraw`, `SetRenderMode`, `Close` — each takes the
-target `WindowId`.
+`WindowCommand` variants: `SetTitle`, `SetSize`, `SetPosition`, `SetResizable`,
+`SetDecorations`, `SetAlwaysOnTop`, `SetFullscreen`, `SetVisible`, `SetCursor`,
+`SetIme`, `SetStatusBarStyle`, `RequestRedraw`, `SetRenderMode`, and `Close`.
+Each carries the target `WindowId`; `SetIme` also carries visibility and rect,
+and `SetRenderMode` carries `RenderMode`.
 
 ## Services and system integration
 
-`core/src/system/` holds `a11y` (`A11yTree`, `A11yProps`, `A11yRole`),
-`capabilities`, `permissions` and `protocol` (custom scheme / universal link
-registration). `App::a11y_tree()` snapshots the semantic tree, and incoming
-deep links arrive on the `deep_link` signal.
+`core/src/system/` holds:
 
-`PlatformServiceHub` covers the platform-native extras: Dynamic Island,
-haptics, tray, protocol registration and permission prompts.
+- `a11y`: `A11yTree`, `A11yNode`, `A11yProps`, `A11yRole`,
+  `A11yLiveRegion`, and `A11yAction`.
+- `capabilities`: `PlatformServiceHub`, native action/clipboard/theme/WebView
+  bridges, Live Activities, haptics, biometrics, tray, notifications, and
+  sharing.
+- `permissions`: `PermissionManager`, `PermissionDescriptor`,
+  `SystemPermission`, and `PermissionStatus`.
+- `protocol`: `ProtocolRegistry`, `ProtocolRegistration`,
+  `ProtocolManifestEntry`, and `DeepLinkEvent`.
+
+`App::a11y_tree()` snapshots the semantic tree. Incoming deep links arrive on
+the `deep_link` signal and can also be drained through `ProtocolRegistry`.
+Handle permission denial, unavailable native services, and malformed links
+explicitly.
 
 ## Safe areas and DPI
 
-`SafeAreaInsets` and `DisplayInfo` ride on `WindowState`; `euv-ui`'s
-`use_window()` hook returns `(Signal<SafeAreaInsets>, Signal<ThemeMode>)` so a
-view can pad itself without reading the platform directly. Layout uses
-**logical** pixels; the renderer applies the physical scale factor.
+`euv-ui`'s `use_window()` hook returns
+`(Signal<SafeAreaInsets>, Signal<ThemeMode>)` so a view can react without reading
+the platform directly. Layout uses logical pixels; the renderer applies the
+physical scale factor. `ViewportMetrics` and tiled-surface helpers preserve
+exact logical/physical mappings for lossless scaling.
+
+Relevant source tests: `core/tests/platform/`, `platform_bridge/`,
+`window_platform/`, `hidpi_lossless/`, and `perf_platforms/`.

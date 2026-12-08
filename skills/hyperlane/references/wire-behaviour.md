@@ -1,6 +1,6 @@
 # HTTP/1.x wire behaviour (RFC 9110 / 9112)
 
-> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
 
 Source: `type/src/response/impl.rs`, `type/src/chunked/`, `type/src/stream/`, `core/src/protocol/`, and `request/src/request/parser/` at the baseline above.
 
@@ -261,9 +261,7 @@ the redirect target, or `None` for an interim `1xx` response other than `101`.
 
 The rules:
 
-- a status below `100` or above `599`, a status line that is not
-  `HTTP/x.y <code>`, or a malformed status line is
-  `RequestError::Request(INVALID_RESPONSE_FRAMING)`;
+- a status below `100` or above `599`, a missing `HTTP/` prefix, a missing space before the three-digit code, a non-digit code, or a missing space/CR after the code is `RequestError::Request(INVALID_RESPONSE_FRAMING)`; the version token is not strictly validated as `x.y`;
 - `101 Switching Protocols`, `204 No Content`, `205 Reset Content` and
   `304 Not Modified` end the body at the headers;
 - a **HEAD** response ends at the headers regardless of the framing fields it

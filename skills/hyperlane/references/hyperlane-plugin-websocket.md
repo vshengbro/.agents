@@ -1,8 +1,8 @@
 # hyperlane-plugin-websocket
 
-> Source baseline: Hyperlane `23.4.1` / `c112428af5fa118623a285ec4d723a4e20e322e5`.
+> Source baseline: Hyperlane `23.5.0` / `7d8939e4dbab079f97e99c7c1957ccedc1180a12`.
 
-Source: `plugin/websocket/`. The crate provides room-based WebSocket fan-out, slow-consumer lag recovery, and connection lifecycle hooks. It uses the workspace's `tokio-broadcast = 11.2.0`; the external `hyperlane-broadcast` repository is not a workspace member.
+Source: `plugin/websocket/`. The crate provides room-based WebSocket fan-out, slow-consumer lag recovery, and connection lifecycle hooks. It uses the workspace's `tokio-broadcast = 11.3.0`; the external `hyperlane-broadcast` repository is not a workspace member.
 
 ## Minimal route
 
@@ -52,6 +52,12 @@ impl ServerHook for WsRoute {
 ```
 
 `WebSocketConfig::new(&mut Stream, &mut Context)` borrows both values. `take_parts()` returns the borrows; `set_capacity`, `set_context`, `set_broadcast_type`, `set_connected_hook`, `set_request_hook`, `set_sended_hook`, and `set_closed_hook` configure the connection. The hook setters are generic over `S: ServerHook` and take no hook instance. Validate `Sec-WebSocket-Key` with `WebSocketFrame::try_generate_accept_key`; `generate_accept_key` hashes arbitrary input without validating the RFC 6455 key shape.
+
+## Hub and broadcast API
+
+`WebSocketPlugin` exposes `init(WebSocket)`, `init_default()`, `get() -> Option<&'static Self>`, and `get_websocket() -> &WebSocket`. `WebSocket` exposes `new`, `receiver_count`, `receiver_count_before_connected`, `receiver_count_after_closed`, `try_send`, and `send`.
+
+`WebSocket::run` uses the sparse room hub by default: idle rooms allocate no delivery ring, broadcasts share pre-framed bytes, and lagging subscribers advance to the oldest retained frame. The legacy `BroadcastMap<Vec<u8>>` remains public through `get_broadcast_map`, `get_mut_broadcast_map`, and `set_broadcast_map`; any of these calls marks legacy-room probing active. `try_send` returns `Result<Option<usize>, SendError<Vec<u8>>>`, where `Some(n)` is the delivered receiver count and `None` means no subscriber path matched. `send` unwraps that result and panics on failure.
 
 ## Broadcast
 
