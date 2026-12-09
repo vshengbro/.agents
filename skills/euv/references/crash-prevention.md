@@ -13,6 +13,13 @@ Mandatory cross-platform stability, lock standardization, and panic-prevention r
      - If `Err(_)` (plain OS thread outside Tokio), call `lock.blocking_read()` / `lock.blocking_write()`.
 3. **Short Critical Sections**: Never hold a lock guard across `.await`, network or disk I/O, child-process waits, or user/UI callbacks. Clone or snapshot the required value, drop the guard immediately, then perform side effects.
 
+## 1.1 Exhaustive Concurrency & Async Branch Handling
+
+1. **Zero Dropped or Wedged Branches**: Every concurrent or async operation (`select!`, `join!`, channel `send`/`recv`/`try_recv`, `Future`, timer, stream, background worker, or state transition) MUST explicitly handle ALL outcome branches — **Ok/data**, **Err**, **Timeout**, **Cancelled/Aborted**, **Channel Closed/Disconnected**, and **Channel Full/Backpressure** — transitioning the owning state machine to a valid terminal or retryable state so UI spinners, queues, locks, or tasks can NEVER hang indefinitely.
+2. **Monotonic Generation Guards for Stale Async Completions**: Tag overlapping async requests (thread switches, search queries, camera flips, route transitions, model reloads, streaming turns) with a monotonic `u64` generation or request ID; verify the generation before committing results so out-of-order completions never overwrite newer state or trigger stale transitions.
+3. **Guaranteed Cleanup on Every Exit Path**: Pair busy/running flags, active handles, temp files, audio/camera leases, and cancellation tokens with RAII drop guards or deterministic `finally`-style cleanup so early returns, errors, cancellations, or caught panics always restore clean idle state and wake the UI frame loop.
+4. **Lock-Ordering & Contention Discipline**: Establish a strict acyclic lock acquisition order whenever multiple `tokio::sync::RwLock` instances are involved; never re-acquire a write lock while holding a read or write lock on the same `RwLock` (self-deadlock), and never silently swallow `try_send` / `send` failures without updating task status or surfacing a deterministic fallback.
+
 ## 2. Re-Entrant `RefCell` and Reactive Safety
 
 1. **Drop Borrows Before Reactivity**: Never hold `RefCell::borrow()` or `RefCell::borrow_mut()` across `Signal::set`, `Signal::set_if_changed`, `Effect` flushes, `EventBus::emit`, or event/UI callbacks. Synchronous reactive listeners can re-enter state methods and trigger `BorrowMutError`.
@@ -52,6 +59,7 @@ Mandatory cross-platform stability, lock standardization, and panic-prevention r
 Every crash-hardening change or new runtime/UI feature MUST include automated unit tests verifying:
 
 - `tokio::runtime::Builder::new_current_thread()` lock contention acquires `tokio::sync::RwLock` without panicking.
+- Async and concurrent branch tests cover timeout, cancellation, closed/disconnected channel, out-of-order stale generation completion, and error cleanup proving state machines never wedge or drop workflow transitions.
 - Extreme, zero, and narrow mobile viewports (`0x0`, `1x1`, `120x200`, `320x480` with soft keyboard open) and `NaN`/inverted numeric bounds render with zero panics.
 - Rapid re-entrant overlay, drawer, theme, and voice-call state toggles trigger zero `RefCell` `BorrowMutError` panics.
 - Multi-byte CJK and emoji strings survive truncation and SSE chunk splitting without UTF-8 boundary panics.
