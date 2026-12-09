@@ -30,6 +30,7 @@ Use this as a pre-change checklist. Details live in the linked reference; source
 | Assuming no-arg `#[send]` has a retry | It unwraps the first send result and panics on failure | [send/flush](hyperlane-macros-send-flush.md) |
 | Assuming `prologue_hooks` can reject | Helper return values are discarded; use a normal hook or filter macro | [composition](hyperlane-macros-composition.md) |
 | Assuming stream macros read once | `try_get_http_request` / `try_get_websocket_request` loop until failure or closure | [send/flush](hyperlane-macros-send-flush.md) |
+| Assuming direct flush macros run last | `#[try_flush]` / `#[flush]` inject at entry; use `#[epilogue_macros(try_send, flush)]` for post-body flushing | [send/flush](hyperlane-macros-send-flush.md), [composition](hyperlane-macros-composition.md) |
 | Assuming filter macros reject the connection | `filter`, `reject`, method/host/version filters return `Status::Continue` to skip the current function | [filter](hyperlane-macros-filter.md) |
 | Wrong dynamic route syntax | Use `{id}`; `[id]` is literal and `:id` is not a parameter | [route params](hyperlane-macros-route-params.md) |
 | Wrong regex escaping | In a Rust string, write `/users/{id:\\d+}` | [route params](hyperlane-macros-route-params.md) |
@@ -46,6 +47,8 @@ Use this as a pre-change checklist. Details live in the linked reference; source
 | One plugin `init` contract | Most return `&'static Self`; logger/negotiate/static-files/rewrite have fallible contracts | [plugins](plugins.md#configuration-contracts-are-not-uniform) |
 | Six CLI subcommands | Four subcommands: `watch`, `new`, `template`, `fmt`; help/version are flags | [api-cli](api-cli.md) |
 | Duplicate fmt passes | Unified fmt already runs `cargo fmt`; Hyperlane reruns it only after attribute changes | [api-cli](api-cli.md) |
+| Using `--locked` in a clean checkout | `Cargo.lock` is ignored; run `cargo fetch` first | [bench](bench.md), [release](release-bump-flow.md) |
+| Relying on route registration order | Static routes win; dynamic/regex candidates use `RoutePattern` order, then tail regex | [route params](hyperlane-macros-route-params.md) |
 | Publishing from `PACKAGES` order | `crate publish` publishes; `PACKAGES` only builds release notes | [release](release-bump-flow.md) |
 | Editing every member version manually | Bump the root version and internal workspace pins together; run `crate sync`, never member-file `sed` | [release](release-bump-flow.md) |
 | Treating external cascade policy as source fact | Tier/cascade and English-gate requirements are not verified by this repository | [SKILL](../SKILL.md) |

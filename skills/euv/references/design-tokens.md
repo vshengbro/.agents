@@ -1,6 +1,6 @@
-# `euv-ui` 0.62.0 theme and design tokens
+# `euv-ui` 0.67.0 theme and design tokens
 
-> Baseline: `euv` `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
+> Baseline: `euv` `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
 > This reference describes the typed token model in `ui/src/theme/` and offline brand image pipeline in `ui/src/brand/`. It does not describe a CSS variable layer. Examples are illustrative and were not compiled for this reference.
 
 ## 1. Token architecture
@@ -33,7 +33,7 @@ Evidence: `ui/src/theme/token/struct.rs`, `ui/src/theme/token/static.rs`, `ui/sr
 
 Each variant has a lowercase `as_str()` identifier in `ui/src/theme/scheme/const.rs`. There are 17 schemes × 2 modes = 34 token combinations. All schemes share canonical geometry; schemes differ in palette colors.
 
-`euv-ui` has **no Cargo features** in 0.62.0. Do not document or invoke `theme-*` feature flags for this crate. Scheme selection is runtime through `DesignScheme`; `ThemeMode::{Light, Dark}` is defined in `euv-core` and imported from `euv`.
+`euv-ui` has **no Cargo features** in 0.67.0. Do not document or invoke `theme-*` feature flags for this crate. Scheme selection is runtime through `DesignScheme`; `ThemeMode::{Light, Dark}` is defined in `euv-core` and imported from `euv`.
 
 Evidence: `ui/src/theme/scheme/enum.rs`, `ui/src/theme/scheme/impl.rs`, `ui/src/theme/scheme/const.rs`, `ui/Cargo.toml`, `core/src/style/sheet/enum.rs`.
 
@@ -170,9 +170,9 @@ Evidence: `ui/src/theme/token/const.rs`, `ui/src/component/layout/const.rs`, `co
 | `MOTION_STANDARD_SECS` | 0.30 |
 | `MOTION_EMPHASIZED_SECS` | 0.36 |
 | `MOTION_REDUCED_SECS` | 0.001 |
-| `IDLE_SETTLE_SECS` | 0.35 |
+| `IDLE_SETTLE_SECS` (crate-private) | 0.35 |
 
-Enter easing is `Easing::EaseOutQuint`; exit easing is `Easing::EaseOutCubic`. Both are monotonic with no overshoot. After `IDLE_SETTLE_SECS` (`350 ms`) with no active frame, `AppRunner` schedules one low-power settle paint transitioning the topbar FPS pill to `SHELL_FPS_IDLE_LABEL` (`"Idle"`) before parking without a continuous frame loop (`0.0` FPS; CPU should be measured, not assumed).
+Enter easing is `Easing::EaseOutQuint`; exit easing is `Easing::EaseOutCubic`. Both are monotonic with no overshoot. After the crate-private `IDLE_SETTLE_SECS` (`350 ms`) with no active frame, the example shell schedules one low-power settle paint transitioning the topbar FPS pill through the crate-private `SHELL_FPS_IDLE_LABEL` (`"Idle"`) before parking without a continuous frame loop (`0.0` FPS; CPU should be measured, not assumed).
 
 Public helpers in `ui/src/theme/token/fn.rs` include:
 

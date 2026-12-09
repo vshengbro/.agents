@@ -1,15 +1,15 @@
-# euv-ui 0.62.0 rich content and public component index
+# euv-ui 0.67.0 rich content and public component index
 
-> Baseline: euv **0.62.0** / `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
-> Examples are illustrative and were not compiled; no builds or tests were run during this documentation sync.
+> Baseline: euv **0.67.0** / `7c6e0c1c79f47fce3bab949bf9f88728369a3e08`.
+> Examples are illustrative and were not compiled as standalone crates. Focused HTML-preview, code-preview, font, layout, render, and anomaly tests listed in [verification.md](verification.md) passed at this baseline.
 > Component, type, and helper names below are publicly re-exported by `euv_ui`; module rows are source lookup paths. Verify signatures in the cited module before changing call sites.
 > See [public-api.md](public-api.md) for non-component exports and [verification.md](verification.md) for runtime gates.
 
 ## 1. Rendering and style boundary
 
-`euv-ui` composes a retained native scene graph. Styles are typed `Style` values resolved from `ThemeTokens`; there is no CSS class registry, stylesheet injection, DOM template layer, or browser `class!` macro in `euv-ui`. The token bundle is exactly 23 `ThemePalette` color fields plus 16 `ThemeGeometry` fields, shared by 17 schemes and two modes.
+`euv-ui` composes a retained native scene graph. Styles are typed `Style` values resolved from `ThemeTokens`; native component styling has no CSS class registry, stylesheet injection, DOM template layer, or browser `class!` macro. The crate-private HTML preview separately applies a bounded CSS subset to preview content. The token bundle is exactly 23 `ThemePalette` color fields plus 16 `ThemeGeometry` fields, shared by 17 schemes and two modes.
 
-- Layout display modes are `Display::{Flex, Block, Grid, None}` and length units include `Length::{Auto, FitContent, Number, Percent, Fraction, ViewportWidth, ViewportHeight}`. Use `Size::Width(Length::FitContent)` (never `Flex::AlignSelf(Start)`) for compact inline pills that must hug text in columns and vertically center in rows.
+- Layout display modes are `Display::{Flex, Block, Grid, None}` and length units include `Length::{Auto, FitContent, Px, Percent, Fraction, ViewportWidth, ViewportHeight}`. Use `Width::new(Length::FitContent)` with default `AlignSelf::Auto` for compact inline pills that must hug text in columns and vertically center in rows.
 - Use typed text properties (`TextAlign`, font size/weight, line height, wrapping) and component-owned layout for wrapping labels and badges. Do not port browser-only inline-box fixes into Rust styles.
 - Native `euv-docs` uses `DocsViewerState::home_route()` (`/` when present, otherwise the home/first page), mounts the recursive catalog tree as its sidebar, and exposes a real sidebar-free `/directory` page. Sidebars are hidden on home and `/directory` and project-scoped inside project routes. `DOCS_BNAV_CATALOG_ROUTE = "/__euv_docs_catalog__"` is only the mobile drawer sentinel. Static HTML and native catalog copy feedback reset after 1800 ms.
 - Overlay layers use the nine public `Z_INDEX_*` constants in `ui/src/theme/token/const.rs`: 1, 100, 140, 150, 200, 201, 1000, 1100, 1200. There is no class-registry z-index test; exercise `EuvOverlayStack` and scene tests instead.
@@ -17,23 +17,24 @@
 
 Evidence: `ui/src/lib.rs`, `ui/src/theme/token/struct.rs`, `core/src/style/layout_prop/enum.rs`, `ui/src/theme/token/const.rs`, `docs/src/viewer/impl.rs`, `docs/src/viewer/const.rs`, `docs/src/viewer/fn.rs`, `docs/src/generator/const.rs`.
 
-## 2. Twenty-eight component modules
+## 2. Component module inventory
 
-`ui/src/component/mod.rs` declares 28 modules and publicly re-exports their items. The module name is a lookup path, not necessarily a namespace visible to consumers; slash suffixes abbreviate shared prefixes (for example `EuvKanbanBoard`/`Column`/`Card`).
+`ui/src/component/mod.rs` declares 30 modules: 29 public component modules and crate-private `html_preview`. Module names are lookup paths, not consumer namespaces; use full public type names such as `EuvKanbanBoard`, `EuvKanbanColumn`, and `EuvKanbanCard`.
 
 | Module | Public entry points / models |
 |---|---|
 | `ai_dev` | `EuvChatMessage`, `EuvChatThread`, `EuvChatComposer`, `ChatMessageData`, `ChatToolCall`, `ChatAttachment`, `EuvDiffViewer`, `DiffLine`, `DiffHunk`, `DiffSummary`, `EuvJsonTree`, `EuvLogViewer`, `EuvRichTextToolbar`, diff/log/JSON helpers |
+| `ai_dynamic` | `EuvAiDynamicUi`, `AiDynamicSpec`, `AiDynamicNode`, `AiDynamicOp`, `AiDynamicSource`, `AiDynamicStateMap`, `AiDynamicEvalScope`, `AiDynamicHostEvent`, `AiDynamicParseError`, `AiDynamicHostCallback`, spec/streaming parsers, prompt/schema helpers, expression/template/ops helpers |
 | `button` | `EuvButton`, `EuvButtonVariant`, `EuvButtonSize` |
 | `card` | `EuvCard`, `EuvHeader`, `EuvStatCard` |
 | `chart` | `EuvEChart`, `EuvChartOption`, `EuvChartSeries`, `EuvChartSeriesData`, `EuvChartState`, `EuvChartRenderResult`, hit/legend/slider results, coordinate/series models and enums; rendering and formatting helpers |
 | `data_display` | `EuvTag`, `EuvAvatar`, `EuvIcon`, `EuvIconName`, `EuvKbd`, `EuvTypography`, `EuvTypographyVariant`, `EuvEmpty`, `EuvSkeleton`, `EuvSpinner`, `EuvTimelineItem`, `EuvTimeline`, `EuvList`, `EuvTreeNode`, `EuvTree` |
-| `data_kit` | `EuvDataGrid`, `EuvDataGridColumn`, `EuvDataGridSort`, `EuvDataGridSortDir`, `EuvKanbanBoard`/`Column`/`Card`, `EuvDescriptions`, `EuvDescriptionItem`, `EuvResult`, `EuvEmptyState`, `EuvTour`, `EuvNotificationCenter`, `EuvPropertyInspector`, `EuvPropertyGroup`, `EuvPropertyField` |
+| `data_kit` | `EuvDataGrid`, `EuvDataGridColumn`, `EuvDataGridSort`, `EuvDataGridSortDir`, `EuvKanbanBoard`, `EuvKanbanColumn`, `EuvKanbanCard`, `EuvDescriptions`, `EuvDescriptionItem`, `EuvResult`, `EuvEmptyState`, `EuvTour`, `EuvNotificationCenter`, `EuvPropertyInspector`, `EuvPropertyGroup`, `EuvPropertyField` |
 | `display` | `EuvBadge`, `EuvAlert`, `EuvProgress`, `EuvTone`, `EuvVirtualList`, `EuvVirtualListHandle`, `FenwickHeightTree`, `EuvTable` |
 | `doc_kit` | `EuvDocTocItem`, `EuvDocToc`, `EuvDocPagerLink`, `EuvDocPager`, `EuvDocSectionGroup`, `EuvDocSectionNav`, `EuvDocMetaBar` |
 | `form` | `EuvInput`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented` |
 | `form_extra` | `EuvLabel`, `EuvForm`, `EuvTextarea`, `EuvNumberInput`, `EuvRadioGroup`, `EuvSlider`, `EuvSelect`, `EuvRating`, `EuvColorPicker`, `EuvTimePicker`, `EuvTagInput` |
-| `forms_kit` | `EuvAutocomplete`, `EuvSearchBar`, `EuvMentionInput`/`Candidate`, `EuvDateRangePicker`/`DateRange`/`CalendarDate`, `EuvRangeSlider`, `EuvFileUpload`/`UploadFileItem`, `EuvMultiSelect`, `EuvRichSelect`/`Option`, `EuvCascader`/`Option`, `EuvTransfer`/`Item`, `EuvFormValidator`, `EuvFormField`, `EuvValidationRule`, `EuvValidationPredicate`, `EuvValidationState` |
+| `forms_kit` | `EuvAutocomplete`, `EuvSearchBar`, `EuvMentionInput`, `EuvMentionCandidate`, `EuvDateRangePicker`, `EuvDateRange`, `EuvCalendarDate`, `EuvRangeSlider`, `EuvFileUpload`, `EuvUploadFileItem`, `EuvMultiSelect`, `EuvRichSelect`, `EuvRichSelectOption`, `EuvCascader`, `EuvCascaderOption`, `EuvTransfer`, `EuvTransferItem`, `EuvFormValidator`, `EuvFormField`, `EuvValidationRule`, `EuvValidationPredicate`, `EuvValidationState` |
 | `fullscreen_btn` | `EuvFullscreenButton`, `EuvFullscreenButtonMode`, icon/surface/style/corner helpers, toolbar parity helpers, portal animations, `schedule_copy_feedback_reset`, `COPY_FEEDBACK_RESET_MS` |
 | `layout` | `EuvAppShell`, `EuvShellLayoutMode`, `EuvDivider`, `EuvPage`, `EuvActionRow`, `EuvStatGrid`, public shell layout constants |
 | `layout_kit` | `EuvPageScaffold`, `EuvSection`, `EuvSettingRow`, `EuvGameViewportFrame`, `EuvStack`, `EuvResponsiveGrid`, `EuvMasonry`, `EuvSplitPane`, `EuvToolbar`, `EuvActionBar`, `EuvBackToTop`, `EuvAnchorNav`, `EuvAffix`, `EuvWatermark` |
@@ -47,7 +48,7 @@ Evidence: `ui/src/lib.rs`, `ui/src/theme/token/struct.rs`, `core/src/style/layou
 | `scene_studio` | `EuvSceneStudio`, `EuvFluidViewport`, `EuvFluidSolverKind`, `EuvRaytraceViewport`, `EuvRaytracePreset`, target-dimension/preset/scene helpers |
 | `shadcn_complete` | `EuvChart`, `EuvChartPoint`, `EuvChartKind`, `EuvCombobox`, `EuvDataTable`, `EuvDatePicker`, `EuvInputGroup`, `EuvItem`, `EuvNativeSelect`, `EuvNavigationMenu`, `EuvResizable`, `EuvSeparator`, `EuvSonner`, `EuvDirection`, `EuvTextDirection`, `EuvTraceSpan`, `EuvTrace`, `EuvAttachment`, `EuvBubble`, `EuvMarker`, `EuvQuestionnaire`, `EuvContextMenu` |
 | `shadcn_extra` | `EuvAlertDialog`, `EuvCollapsible`, `EuvToggleGroup`, `EuvInputOtp`, `EuvCommand`, `EuvHoverCard`, `EuvCalendar`, `EuvAspectRatio`, `EuvMenubar`, `EuvCarousel` |
-| `streaming_md` | `EuvStreamingMarkdown`, `StreamingMarkdownParser`, `StreamingMdBlock`/`Inline`/`ParseDelta`, `CitationSource`, `HealedMarkdownTail`, math parser/layout/paint helpers, `EuvMathCanvas` |
+| `streaming_md` | `EuvStreamingMarkdown`, `StreamingMarkdownParser`, `StreamingMdBlock`, `StreamingMdInline`, `StreamingMdListItem`, `StreamingParseDelta`, `CitationSource`, `StreamingFootnote`, `HealedMarkdownTail`, math parser/layout/paint helpers, `EuvMathCanvas` |
 | `surface` | `EuvPageContainer`, `EuvPanel`, `EuvSpace`, `EuvGrid`, `EuvScrollArea`, `EuvSplitter`, `EuvNavbar`, `EuvFooter`, `EuvButtonGroup`, `EuvToggle` |
 | `viewport3d` | `EuvViewport3D`, camera/node/material/scene/live-link models, painter/key/node/material/live-link callbacks, projection/grid/readout helpers |
 | `vscode_explorer` | `EuvVscodeExplorerRow`, `VscodeIconTheme`, `VscodeExplorerPalette`, `VscodeGitStatus`, `mount_vscode_explorer_rows`, `rasterize_vscode_svg_icon` (returns `None` on `wasm32`) |
@@ -56,9 +57,9 @@ Evidence: `ui/src/component/mod.rs` and each module's `mod.rs` / `pub use`.
 
 ## 3. Markdown, code, and Mermaid
 
-`EuvMarkdown` takes raw `source: String`, `tokens: ThemeTokens`, and optional `style`, `text_select`, `asset_base`, `code_block_size_mode`, `code_blocks_collapsed_by_default`, `on_link`, `on_copy`, and `on_toggle_task`. It natively composes headings, rich inline text, GFM tables/lists/tasks, definition lists, footnotes, images, details, math, fenced code, Mermaid, and ECharts blocks.
+`EuvMarkdown` takes raw `source: String`, `tokens: ThemeTokens`, and optional `style`, `text_select`, `asset_base`, `code_block_size_mode`, `code_blocks_collapsed_by_default`, `code_preview_disabled`, `on_link`, `on_copy`, and `on_toggle_task`. It natively composes headings, rich inline text, GFM tables/lists/tasks, definition lists, footnotes, images, details, math, fenced code, Mermaid, and ECharts blocks.
 
-`EuvCodeBlock` source lives in `ui/src/component/markdown/`, not the display or overlay module. Its sizing variants are `AutoExpand`, `AutoExpandHeight`, `AutoExpandWidth`, and `Fixed`. Its `language` prop accepts `EuvCodeLanguage` (`Rust`, `Markdown`, `Html`, `Auto`, `Custom(...)`, etc.); for `Markdown` and `Html` blocks, `EuvCodeBlock` exposes native `Preview`/`Code` toggling (`default_preview`, `allow_preview`). `collapsed_by_default` mounts only the header until the user expands the block (default `false`). `CodeThemePalette::{from_name, resolve, token_style}` provides Eva Light/Dark Bold syntax colors; `parse_code_fence_info` returns `(language, filename, highlighted_lines)`. `EuvMarkdownQuote`, `EuvMarkdownList`, and `EuvMarkdownDetails` also expose `code_blocks_collapsed_by_default` for nested fenced blocks.
+`EuvCodeBlock` source lives in `ui/src/component/markdown/`, not the display or overlay module. Its sizing variants are `AutoExpand`, `AutoExpandHeight`, `AutoExpandWidth`, and `Fixed`. Its `language` prop accepts `EuvCodeLanguage` (`Rust`, `Markdown`, `Html`, `Auto`, `Custom(...)`, etc.); for explicit `Markdown` and `Html` blocks, and for `Auto` when a supplied filename resolves to Markdown (`.md`/`.mdx`/`.markdown`) or HTML (`.htm`/`.html`), `EuvCodeBlock` exposes native `Preview`/`Code` toggling. `default_preview: true` starts in Preview; the builder `.allow_preview(false)` sets `preview_disabled: true`; other languages or unrecognized/missing filenames show no toggle. Parent Markdown uses `code_preview_disabled` and `.allow_code_preview(false)`; nested Markdown previews disable their own code preview to prevent recursion. `collapsed_by_default` mounts only the header until the user expands the block (default `false`). `CodeThemePalette::{from_name, resolve, token_style}` provides Eva Light/Dark Bold syntax colors; `parse_code_fence_info` returns `(language, filename, highlighted_lines)`. `EuvMarkdownQuote`, `EuvMarkdownList`, and `EuvMarkdownDetails` expose `code_blocks_collapsed_by_default` and `code_preview_disabled` for nested fenced blocks.
 
 `EuvMermaid { source, tokens, style, on_copy }` parses and draws native vector diagrams. `MermaidDiagram` has exactly 11 variants: `Flowchart`, `Sequence`, `State`, `Class`, `Er`, `Pie`, `Gantt`, `Timeline`, `Mindmap`, `XyChart`, and `GitGraph`. Public helpers are `parse_mermaid_diagram`, `measure_mermaid_diagram`, and `draw_mermaid_diagram`.
 
@@ -95,6 +96,47 @@ Evidence: `ui/src/component/markdown/struct.rs`, `ui/src/component/markdown/enum
 - `EuvDiffViewer`, `EuvJsonTree`, `EuvLogViewer`, and `EuvRichTextToolbar` cover word/line diffs, JSON inspection, virtualized logs, and Markdown formatting actions.
 
 Evidence: `ui/src/component/streaming_md/widget/struct.rs`, `ui/src/component/streaming_md/widget/impl.rs`, `ui/src/component/streaming_md/parser/struct.rs`, `ui/src/component/streaming_md/healer/fn.rs`, `ui/src/component/streaming_md/math_layout/fn.rs`, `ui/src/component/ai_dev/chat/struct.rs`, `ui/src/component/ai_dev/chat/impl.rs`.
+
+### HTML code preview
+
+`html_preview` is a crate-private source module, not a public component. Its
+`HtmlPreviewDocument`, tokenizer, CSS subset, and renderer are reached through
+`EuvCodeBlock` with explicit `EuvCodeLanguage::Html` or `Auto` plus an HTML
+filename (`.htm`/`.html`). It renders headings, paragraphs, lists, tables, links,
+code, basic inline formatting, and limited CSS into the native scene graph.
+Scripts/comments/head/style/noscript content is not rendered; supported CSS rules
+extracted from `<style>` elements are applied while the stylesheet text itself is
+omitted. Interactive HTML controls and images are represented as preview
+badges/placeholders. Limits
+are 64 nesting levels, 4096 scene nodes, and 256 style rules. Use `EuvHtmlView`
+only for the separate parsed `HtmlDocument` media component.
+
+### AI Dynamic UI
+
+`EuvAiDynamicUi::new(source, tokens)` mounts `AiDynamicSpec` JSON into native
+widgets. `AiDynamicSource::{Spec,SpecSignal,JsonSignal}` selects static,
+reactive, or raw JSON input. Progressive partial-JSON auto-closing and the live
+streaming badge for `JsonSignal` require the explicit `.streaming_mode(true)`
+builder flag (or `streaming_mode: true` in `view!`); the default is `false`.
+Public helpers include `parse_ai_dynamic_spec`, `parse_streaming_ai_dynamic_spec`,
+`ai_dynamic_ui_prompt_contract`, `ai_dynamic_ui_json_schema`,
+`eval_ai_dynamic_expr`, `eval_ai_dynamic_bool`,
+`interpolate_ai_dynamic_template`, and `execute_ai_dynamic_ops`.
+`eval_ai_dynamic_expr` and `eval_ai_dynamic_bool` take `&AiDynamicStateMap` and
+`&AiDynamicEvalScope`. `AiDynamicHostCallback` consumes `AiDynamicHostEvent`
+by value; its variants are `EmitAction`, `OpenWebView`, `CloseWebView`, and
+`CopyText`. `parse_ai_dynamic_spec` returns
+`Result<AiDynamicSpec, AiDynamicParseError>`.
+Supporting public models are `AiDynamicTone`, `AiDynamicButtonVariant`,
+`AiDynamicTextStyle`, `AiDynamicChartKind`, `AiDynamicAlign`,
+`AiDynamicTabPane`, `AiDynamicKeyValue`, `AiDynamicChartDatum`,
+`AiDynamicFileNode`, and `AiDynamicToastState`; see
+[public-api.md](public-api.md#2-thirty-component-modules) and
+[api-ui.md](api-ui.md#kit-entry-points) for the complete `ai_dynamic` inventory.
+`AI_DYNAMIC_MAX_DEPTH = 16`, `AI_DYNAMIC_MAX_NODES = 512`, and
+`AI_DYNAMIC_MAX_OPS_PER_HANDLER = 64` bound untrusted specifications; the module
+also exports the expression-depth, repeat-item, grid-column, schema, default,
+and prompt constants.
 
 ## 4. Charts
 
@@ -175,4 +217,4 @@ Evidence: `ui/src/component/viewport3d/struct.rs`, `ui/src/component/viewport3d/
 
 ## 7. Validation status
 
-Public exports, prop names, enum variants, and helper signatures were checked against the pinned `0.62.0` source. Relevant suites include `ui/tests/{chart,chart_layout,theme,components,fullscreen_btn,forms_kit,layout_data_kit,markdown_fixes,mermaid_layout,scene_studio,streaming_md,viewport3d,webview_sheet}`. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior is proven by source inspection; run the cited tests and protocol suites for runtime evidence. Native Markdown/Mermaid/catalog copy feedback now auto-resets after 1800 ms, and `/directory` is a real native docs route.
+Public exports, prop names, enum variants, and helper signatures were checked against the pinned `0.67.0` source. Relevant suites include `ui/tests/{chart,chart_layout,theme,components,fullscreen_btn,forms_kit,layout_data_kit,html_preview,markdown_fixes,mermaid_layout,scene_studio,streaming_md,viewport3d,webview_sheet}`. The five HTML-preview tests, the code-preview toggle test, and the mixed CJK/English Markdown test passed at this baseline. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior is proven by source inspection; run the cited tests and protocol suites for runtime evidence. Native Markdown/Mermaid/catalog copy feedback auto-resets after 1800 ms, and `/directory` is a real native docs route.

@@ -1,9 +1,11 @@
 # `euv-cli` public API
 
-Source: `cli/src/` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
+Source: `cli/src/` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
 Curated API, not an exhaustive rustdoc dump. Names and signatures were checked
-against this source baseline. CLI commands, device builds, Blender/GPU execution,
-and live update delivery were not rerun for this reconciliation.
+against this source baseline. The pinned CLI was built and its top-level,
+`verify`, `inspect`, `docs`, `build`, `dev`, and `update` help screens were
+inspected; device builds, Blender/GPU execution, and live update delivery were
+not run.
 
 `cli/src/lib.rs` glob-re-exports `args`, `blender`, `builder`, `command`,
 `config`, `dx`, `fmt`, `hot`, `platform`, `update_server`, and `verify`.
@@ -108,6 +110,11 @@ clamps `--bytes` to `16..=128`; use `--json` for the export hint. Prefer
 `--signing-key-env` over literal secrets for later commands. Device delivery,
 proxy auth, and rollback require platform-level verification.
 
+`inspect` accepts `--url`, `--dist`, `--anomalies`, and `--json`. Its help text
+still says “9-rule”; the authoritative `UiAnomalyRule` enum has 11 variants,
+including `PaintedTextOverlap`. The default live URL is
+`http://127.0.0.1:17890`.
+
 ## Blender asset pipeline
 
 `BlenderAction` has **nine subcommands**: `doctor`, `inspect`, `import`,
@@ -157,3 +164,7 @@ GPU upload, and device Live-Link require target/device verification. See
   `OTA_MANIFEST_ENDPOINT = "/__euv_ota/manifest.json"`,
   `OTA_MODULE_ENDPOINT = "/__euv_ota/module.wasm"`,
   `DEV_STATUS_ENDPOINT = "/__euv_status"`, `DEFAULT_DOCS_OUT_DIR = "dist/docs"`.
+
+Verified at this baseline: `euv --version` reports `0.67.0`;
+`euv targets --json` returns 38 concrete targets;
+`euv build --target all --plan --json` returns 36 production plans.

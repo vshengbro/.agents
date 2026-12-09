@@ -18,7 +18,7 @@
 >
 > - `stream.try_send` and `stream.send`: Send caller-provided bytes (usually after calling `Response::build()`); subsequent keep-alive handling determines whether the connection is retained.
 > - `stream.try_send_list` and `stream.send_list`: Send byte chunks in order, useful for lists of WebSocket frames and similar cases.
-> - `stream.try_flush` and `stream.flush`: Flush the network buffer.
+> - `stream.try_flush` and `stream.flush`: Flush the network buffer. The direct attribute forms run at function entry; use `epilogue_macros` for post-body flushing.
 
 ## Sending Raw Bytes (Usually a Complete HTTP Response)
 
@@ -224,6 +224,10 @@ impl ServerHook for CombinedRoute {
 >
 > Attempt to flush the network buffer. The macro expands to `let _: Result<(), ResponseError> = stream.try_flush().await;` and discards the result; call `stream.try_flush().await` explicitly when the error must be handled.
 
+> [!important]
+>
+> Direct `#[try_flush]` / `#[flush]` inject at function entry. To send and then flush after the handler body, use `#[epilogue_macros(try_send, flush)]` (or the fallible pair).
+
 ```rust
 use hyperlane::*;
 use hyperlane_macros::*;
@@ -236,9 +240,7 @@ impl ServerHook for TryFlushRoute {
         Self
     }
 
-    #[response_body("try_flush")]
-    #[try_send]
-    #[try_flush]
+    #[epilogue_macros(response_body("try_flush"), try_send, try_flush)]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
         Status::Continue
     }
@@ -263,9 +265,7 @@ impl ServerHook for FlushRoute {
         Self
     }
 
-    #[response_body("flush")]
-    #[send]
-    #[flush]
+    #[epilogue_macros(response_body("flush"), send, flush)]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
         Status::Continue
     }

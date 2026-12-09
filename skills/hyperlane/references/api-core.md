@@ -166,7 +166,7 @@ impl Server {
 }
 ```
 
-Registration methods are synchronous. `run().await` performs TLS/DNS/TCP/QUIC setup and returns startup errors; propagate them. `Server::config_from_json` unwraps deserialization and panics on invalid JSON; use `ServerConfig::from_json` when configuration errors are recoverable.
+Registration methods are synchronous. `run().await` performs TLS/DNS/TCP/QUIC setup and returns startup errors; propagate them. `Server::config_from_json` unwraps deserialization and panics on invalid JSON; use `ServerConfig::from_json` when configuration errors are recoverable. `route` and the `HookType::Route` arm of `handle_hook` unwrap `RouteError`, so an invalid regex, duplicate dynamic/regex parsed pattern, or exact duplicate static pattern panics during registration. Static duplicate detection uses the raw string; `/foo` and `foo` can both register.
 
 Generated server accessors expose configuration and hook collections where intended; route/middleware registration should go through the methods above:
 

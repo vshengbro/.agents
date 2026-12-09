@@ -148,6 +148,8 @@ The crate root glob-re-exports public items from private implementation modules,
 
 - `struct` **`HttpUrlComponents`** — `pub struct HttpUrlComponents {`
 
+`HttpUrlComponents` is the URL component type at this baseline; there are no `HttpUrl` or `HttPUrl` types. `HttpUrlComponents::parse` accepts any absolute URL accepted by `url::Url::parse`, including non-HTTP schemes. The lowercase `http://` / `https://` fast path omits default ports `80` / `443` and normalizes an empty path to `/`; the fallback preserves the same `Url` semantics, including an explicitly empty query. Fields stay crate-private, while generated `get_*` and `set_*` accessors are public. See `type/tests/http_url/fn.rs` and `request/tests/url/fn.rs` for the parsed-component contracts.
+
 ### `http_version::enum`
 
 - `enum` **`HttpVersion`** — `pub enum HttpVersion {`

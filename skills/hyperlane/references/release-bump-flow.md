@@ -13,11 +13,11 @@ cargo metadata --no-deps --format-version 1 \
 
 Expected at this baseline: `49 49` and `['23.6.0']`.
 
-The root `hyperlane` package is a workspace member too. `hyperlane-performance` is an ordinary publishable member; there is no second workspace or second `Cargo.lock`.
+The root `hyperlane` package is a workspace member too. `hyperlane-performance` is an ordinary publishable member; there is no second workspace or second tracked `Cargo.lock`. `Cargo.lock` is ignored by `.gitignore`, so a clean checkout must run `cargo fetch` (or an initial unlocked build) before `--locked` commands.
 
 ## Manual bump
 
-Follow `AGENTS.md`: update `[workspace.package].version` and the internal `[workspace.dependencies]` version pins together, then run `crate sync` to verify canonical aliases/alignment. Do not hand-edit member manifests.
+Follow `AGENTS.md`: update `[workspace.package].version` and the internal `[workspace.dependencies]` version pins together, then run `crate sync` to verify canonical aliases/alignment. The seven internal pins are `hyperlane`, `http-type`, `hyperlane-core`, `http-request`, `http-compress`, `http-constant`, and `hyperlane-macros`. Do not hand-edit member manifests.
 
 ```bash
 cd /path/to/hyperlane

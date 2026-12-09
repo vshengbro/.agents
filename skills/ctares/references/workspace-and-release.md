@@ -4,53 +4,53 @@
 
 - Repository: `crates-dev/ctares`.
 - Audited HEAD: `c63dd24c527ff2394c6b982c4d5858312a6ca046`.
-- Workspace version: `11.4.0`; edition `2024`; resolver `2` (`Cargo.toml`).
+- Workspace version: `11.4.0`; edition `2024`; resolver `2` (`Cargo.toml:1-6,22-24`).
 - The root is virtual: `[workspace.package]` and `[workspace]` exist, but no root `[package]`.
 - `cargo metadata --no-deps --format-version 1` reports **35 workspace members**, all at version `11.4.0`.
 
-## Workspace members and order
+## Workspace members, order, and package names
 
-Preserve the exact root `[workspace.members]` order:
+Preserve the exact root `[workspace.members]` order (`Cargo.toml:24-60`):
 
-```text
-bin-encode-decode
-chinese-identification-card
-clonelicious
-compare-version
-future-fn
-instrument-level
-lombok-macros
-jwt-service
-recoverable-spawn
-std-macro-extensions
-tcp-request
-tcplane
-udp
-udp-request
-chunkify
-recoverable-thread-pool
-system-time
-color-output
-crate-cli
-color-log
-tokio-broadcast
-stripe-pay-core
-stripe-pay-server
-stripe-pay-client
-atomic-circuit-breaker
-cidr-radix
-token-bucket
-atomic-snowflake
-wildcard-glob
-ketama-hash-ring
-bloom-bitset
-jitter-backoff
-utc-cron-expr
-dotenv-typed
-hmac-sha256-sign
-```
+| # | Member path | Package name |
+| ---: | --- | --- |
+| 1 | `bin-encode-decode` | `bin-encode-decode` |
+| 2 | `chinese-identification-card` | `chinese-identification-card` |
+| 3 | `clonelicious` | `clonelicious` |
+| 4 | `compare-version` | `compare_version` |
+| 5 | `future-fn` | `future-fn` |
+| 6 | `instrument-level` | `instrument-level` |
+| 7 | `lombok-macros` | `lombok-macros` |
+| 8 | `jwt-service` | `jwt-service` |
+| 9 | `recoverable-spawn` | `recoverable-spawn` |
+| 10 | `std-macro-extensions` | `std-macro-extensions` |
+| 11 | `tcp-request` | `tcp-request` |
+| 12 | `tcplane` | `tcplane` |
+| 13 | `udp` | `udp` |
+| 14 | `udp-request` | `udp-request` |
+| 15 | `chunkify` | `chunkify` |
+| 16 | `recoverable-thread-pool` | `recoverable-thread-pool` |
+| 17 | `system-time` | `system-time` |
+| 18 | `color-output` | `color-output` |
+| 19 | `crate-cli` | `crate-cli` |
+| 20 | `color-log` | `color-log` |
+| 21 | `tokio-broadcast` | `tokio-broadcast` |
+| 22 | `stripe-pay-core` | `stripe-pay-core` |
+| 23 | `stripe-pay-server` | `stripe-pay-server` |
+| 24 | `stripe-pay-client` | `stripe-pay-client` |
+| 25 | `atomic-circuit-breaker` | `atomic-circuit-breaker` |
+| 26 | `cidr-radix` | `cidr-radix` |
+| 27 | `token-bucket` | `token-bucket` |
+| 28 | `atomic-snowflake` | `atomic-snowflake` |
+| 29 | `wildcard-glob` | `wildcard-glob` |
+| 30 | `ketama-hash-ring` | `ketama-hash-ring` |
+| 31 | `bloom-bitset` | `bloom-bitset` |
+| 32 | `jitter-backoff` | `jitter-backoff` |
+| 33 | `utc-cron-expr` | `utc-cron-expr` |
+| 34 | `dotenv-typed` | `dotenv-typed` |
+| 35 | `hmac-sha256-sign` | `hmac-sha256-sign` |
 
-The member path `compare-version` has package name `compare_version`; preserve the path spelling in `[workspace.members]`. Root `README.md` and `AGENTS.md` independently state 35 crates. A historical comment in `crate-cli/src/publish/fn.rs` mentions “24 crates”; it is not the current membership count and must not be copied into skills or docs.
+The path `compare-version` has package name `compare_version`; preserve the path spelling in `[workspace.members]`. Root `README.md` and `AGENTS.md:9` independently state 35 crates. A comment in `crate-cli/src/publish/fn.rs:334` mentions "24 crates"; runtime publishing uses the current 35-member workspace order.
 
 Actual workspace-local dependency edges reported by `cargo metadata`:
 
@@ -80,7 +80,7 @@ stripe-pay-client -> stripe-pay-core
 
 ## Verification gates
 
-`AGENTS.md` defines this mandatory pre-merge sequence:
+`AGENTS.md:54-58` defines this mandatory pre-merge sequence:
 
 1. Run `cargo run -p crate-cli -- fmt` twice.
 2. Require `cargo run -p crate-cli -- fmt --check` and `cargo fmt --all -- --check` to pass.
@@ -88,7 +88,14 @@ stripe-pay-client -> stripe-pay-core
 4. Pass `cargo run --release -p crate-cli -- coverage --line-threshold 100 --branch-threshold 100 --inc-line-threshold 100 --inc-branch-threshold 100 --base-ref origin/master --show-missed`.
 5. Bump `[workspace.package].version`, run `cargo run -p crate-cli -- sync`, verify docs, and merge via PR before cascading downstream upgrades.
 
-The repository hook `.githooks/pre-commit` runs double `crate fmt`, both formatting checks, Clippy with `-D warnings`, workspace tests, the same 100% full/incremental line/branch coverage gate, and the release workspace check. It builds release `crate-cli`, may auto-stage newly formatter-created changes, and invokes staged Rust/TOML gates unless the global pre-commit wrapper is already active. Never bypass it.
+The repository hook `.githooks/pre-commit`:
+
+- builds release `crate-cli` (`.githooks/pre-commit:24-27`);
+- runs double `crate fmt` and auto-stages newly modified tracked files, not untracked files (`:49-71`);
+- invokes staged Rust/TOML gates unless the global pre-commit wrapper is active (`:74-103`);
+- runs both formatting checks, Clippy with `-D warnings`, workspace tests, the same 100% full/incremental line/branch coverage gate, and the release workspace check (`:105-138`).
+
+Never bypass it.
 
 ### Commit-message hook
 
@@ -99,22 +106,25 @@ The repository hook `.githooks/pre-commit` runs double `crate fmt`, both formatt
 - requires `: ` followed by a lowercase letter or digit, a maximum subject length of 72 characters, and no trailing period;
 - rejects any non-ASCII character on every non-comment line, not only the subject.
 
-CI `.github/workflows/rust.yml` has jobs `setup`, `check`, `tests`, `coverage`, `clippy`, `build`, `publish`, and `release`:
+## CI and release workflow
 
-- Formatting: `cargo fmt --all -- --check`, then `cargo run -p crate-cli -- fmt --check`.
-- Tests: `cargo test --workspace --all-features -- --nocapture`.
-- Coverage: release `crate-cli`, nightly `llvm-tools-preview`, `cargo-llvm-cov`, and 100% full/incremental line/branch thresholds; base ref is the PR base or `HEAD~1`/`HEAD` for pushes.
-- Clippy: `cargo clippy --workspace --all-features --all-targets -- -D warnings`.
-- Release build: `cargo check --release --workspace --all-features`.
+`.github/workflows/rust.yml` has jobs `setup`, `check`, `tests`, `coverage`, `clippy`, `build`, `publish`, and `release`:
+
+- Formatting: `cargo fmt --all -- --check`, then `cargo run -p crate-cli -- fmt --check` (`rust.yml:71-74`).
+- Tests: `cargo test --workspace --all-features -- --nocapture` (`:89-90`).
+- Coverage: release `crate-cli`, nightly `llvm-tools-preview`, `cargo-llvm-cov`, and 100% full/incremental line/branch thresholds; base ref is the PR base or `HEAD~1`/`HEAD` for pushes (`:92-142`).
+- Clippy: `cargo clippy --workspace --all-features --all-targets -- -D warnings` (`:144-159`).
+- Release build: `cargo check --release --workspace --all-features` (`:161-175`).
+- Publish runs only on `master` pushes after all gates pass. It runs `crate sync`, `crate fmt` twice, commits/pushes any resulting tracked changes, rechecks formatting and a clean tree, then runs `crate publish` (`:177-252`).
+- Release waits for publish, creates or updates tag `v<version>`, builds a source archive, and creates or updates the GitHub release (`:254-378`).
 
 Supporting global scripts are `~/.agents/skills/rust-standards/scripts/rust_pre_commit.py`, `~/.agents/skills/rust-standards/scripts/staged_file_gate.py`, `~/.agents/skills/rust-standards/scripts/verify_dep_order.py`, and `~/.agents/skills/git-standards/scripts/verify_english_only.py`.
 
 ## Release behavior
 
 - `bump` updates `[workspace.package].version` for a shared-version workspace; run `sync` afterward to propagate it. It also supports single crates and heterogeneous virtual workspaces.
-- `sync` updates existing `[workspace.dependencies]` entries whose `path` matches a member. It rewrites version literals to the shared root version (or the member version in a heterogeneous workspace) and renames aliases to the member's actual `[package].name`. It preserves unrelated TOML formatting and skips already-aligned entries.
-- `publish` runs `sync`, resolves and validates member order, skips `publish = false`, retries per package, and returns `Vec<PublishResult>`. Already-published versions count as success for idempotent retries.
-- On `master`, CI builds `crate`, runs `sync`, runs `fmt` twice, commits/pushes any resulting changes, rechecks formatting and a clean tree, publishes, and creates the release. Format workflows before push so CI does not need to commit workflow edits with `GITHUB_TOKEN`.
+- `sync` updates existing `[workspace.dependencies]` entries whose `path` matches a member. It rewrites version literals to the shared root version, or the member version in a heterogeneous workspace, and renames aliases to the member's actual `[package].name`. It preserves unrelated TOML formatting and skips already-aligned entries.
+- `publish` runs `sync`, resolves and validates member order, skips `publish = false`, retries per package, and returns `Vec<PublishResult>`. Already-published versions count as success for idempotent retries. Package publication uses `cargo publish --allow-dirty --no-verify`, so the preceding gates are the verification barrier.
 - A release is not fully delivered until `setup`, `check`, `tests`, `coverage`, `clippy`, `build`, `publish`, and `release` are green and the expected version is live on `crates.io`.
 
 ## Tier 1 downstream cascade
@@ -124,20 +134,33 @@ The available authoritative downstream sources are:
 | Consumer | Source HEAD | Version | Direct ctares dependencies |
 | --- | --- | --- | --- |
 | `hyperlane` | `2748202b1b32b42730b1be121cf45ae4b7aa44d3` | `23.6.0` | `crate-cli`, `color-output`, `lombok-macros`, `tokio-broadcast` |
-| `euv` | `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` | `0.62.0` | `crate-cli`, `lombok-macros` |
+| `euv` | `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` | `0.67.0` | `crate-cli`, `lombok-macros` |
 
-Evidence: `hyperlane/Cargo.toml`, its member manifests and `[workspace.dependencies]`, and the corresponding `euv` manifests in the synchronized source set. All four direct ctares pins and the euv `crate-cli` pin are `11.4.0`.
+Evidence:
 
-`euv` also depends on optional `hyperlane = 23.6.0` and `hyperlane-plugin-sse = 23.6.0` through `update-server = ["dep:hyperlane", "dep:hyperlane-plugin-sse"]` in `euv-cli`. Therefore the verified Tier 1 cascade order is:
+- `hyperlane/Cargo.toml:14-15` gives version `23.6.0`; `:112`, `:118`, `:121`, and `:123` pin the four direct ctares crates to `11.4.0`.
+- `euv/Cargo.toml:14-15` gives version `0.67.0`; `:66` and `:70` pin `crate-cli` and `lombok-macros` to `11.4.0`.
+- `euv/cli/Cargo.toml:22-24` enables `hyperlane` and `hyperlane-plugin-sse` through the default `update-server` feature; `:37-38` marks both dependencies optional. `euv/Cargo.toml:67,73` pins both to `23.6.0`.
 
-1. Publish and verify ctares `11.4.0` (or the intended next shared version).
+All six direct ctares pins are `11.4.0`. The verified Tier 1 cascade order is:
+
+1. Publish and verify ctares `11.4.0`, or the intended next shared version.
 2. Upgrade and publish `hyperlane` against the new ctares crates.
 3. Upgrade and publish `euv` against both the new ctares crates and the upgraded `hyperlane` crates.
 
-The available authoritative sources do not contain manifests for `hyperlane-quick-start`, `commerce-suite`, or `web-frameworks`. Do not assert Tier 3/4 assignments from stale prose; resolve later-tier consumers and ordering from their current manifests before cascading.
+The available authoritative sources do not contain manifests for `hyperlane-quick-start`, `commerce-suite`, or `web-frameworks`. Resolve later-tier consumers and ordering from their current manifests before cascading.
 
-## Known source-documentation mismatches
+## Current source-documentation mismatches
 
 - `crate-cli/README.md` shows `crate bump minor`, but the parser accepts bump flags only and ignores unknown positional arguments. Use `crate bump --minor`.
-- `crate-cli/src/publish/fn.rs` contains a historical “24 crates” comment. Runtime publishing uses the current 35-member workspace order.
-- Older skill text described CI Clippy as lacking `-D warnings`; the pinned workflow now includes it and also has a mandatory `coverage` job.
+- `crate-cli/src/publish/fn.rs:334` mentions "24 crates"; the current workspace has 35 members.
+- Coverage help describes `--target-dir` as forwarded; implementation sets `CARGO_TARGET_DIR` and `CARGO_LLVM_COV_TARGET_DIR` instead.
+
+## Source evidence index
+
+- Workspace shape and order: `Cargo.toml:1-6,22-60`; `AGENTS.md:9,28-38`.
+- Public CLI surface: `crate-cli/Cargo.toml:14-16`; `crate-cli/src/lib.rs:7-28`.
+- Mandatory local gates: `AGENTS.md:54-58`; `.githooks/pre-commit:24-138`.
+- CI gates and publication: `.github/workflows/rust.yml:57-252`.
+- GitHub release creation: `.github/workflows/rust.yml:254-378`.
+- Downstream pins: `hyperlane/Cargo.toml:112,118,121,123`; `euv/Cargo.toml:66-73`; `euv/cli/Cargo.toml:22-24,34-38`.

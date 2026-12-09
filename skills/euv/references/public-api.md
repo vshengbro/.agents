@@ -1,7 +1,7 @@
-# euv-ui 0.62.0 public API index
+# euv-ui 0.67.0 public API index
 
-> Baseline: `euv` `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
-> Examples are illustrative and were not compiled; no builds or tests were run during this documentation sync.
+> Baseline: `euv` `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
+> Examples are illustrative and were not compiled as standalone crates. Focused tests executed for this synchronization are listed in [verification.md](verification.md).
 > Root export evidence: `ui/src/lib.rs`, `ui/src/component/mod.rs`, and each module's `mod.rs` / `pub use`. Generated getter/setter/builder methods come from `Getter`, `Data`, `New`, and `Props` derives and are additional to the top-level names below.
 
 ## 1. Crate and import boundary
@@ -14,7 +14,7 @@ use euv_ui::*;    // components, themes, hooks, router, chrome policy, overlays,
 - Root `euv` (`src/lib.rs`) exports `euv_core::*` and `euv_macros::*`; on wasm32 it also exports `console_error_panic_hook`, `js_sys`, `wasm_bindgen`, `wasm_bindgen_futures`, and `web_sys`. It never exports `euv-ui`.
 - Root `euv-ui` glob-re-exports items from its private source modules `brand`, `chrome_policy`, `component`, `hook`, `overlay_stack`, `router`, and `theme`, plus `euv::TextSelectMode`. Those source module names are not public namespace paths; consume the re-exported items from the `euv_ui` root.
 - Core types such as `ThemeMode`, `Signal`, `Style`, `NodeId`, `Context`, `SceneTree`, `SafeAreaInsets`, `Breakpoint`, and `PageRetention` are imported from `euv`, not `euv-ui`.
-- `euv-ui` has no Cargo features in 0.62.0. All 17 schemes are runtime `DesignScheme` variants.
+- `euv-ui` has no Cargo features in 0.67.0. All 17 schemes are runtime `DesignScheme` variants.
 
 Minimal theme/component shape:
 
@@ -31,13 +31,14 @@ let button: NodeId = view! {
 };
 ```
 
-## 2. Twenty-eight component modules
+## 2. Thirty component modules
 
-`ui/src/component/mod.rs` declares and re-exports exactly 28 modules. Module names are source lookup paths, not public namespaces. The component tree contains 172 public `Props` structs; the router adds `EuvLink`, for 173 public `Props` derives in `ui/src/**`.
+`ui/src/component/mod.rs` declares 30 modules: 29 public component modules and the crate-private `html_preview` module. Module names are source lookup paths, not public namespaces. The component tree contains 174 public `Props` structs; the router adds `EuvLink`, for 175 public `Props` derives in `ui/src/**`.
 
 | Module | Public entry points / models |
 |---|---|
 | `ai_dev` | `EuvChatMessage`, `EuvChatThread`, `EuvChatComposer`, `ChatMessageData`, `ChatToolCall`, `ChatAttachment`, `ChatRole`, `ChatToolStatus`, `EuvDiffViewer`, `DiffLine`, `DiffHunk`, `DiffSummary`, `EuvJsonTree`, `EuvLogViewer`, `EuvRichTextToolbar`, `LogEntry`, `LogLevel`, `JsonFlatRow`, diff/log/JSON helpers |
+| `ai_dynamic` | `EuvAiDynamicUi`, `AiDynamicSpec`, `AiDynamicNode`, `AiDynamicOp`, `AiDynamicSource`, `AiDynamicStateMap`, `AiDynamicEvalScope`, `AiDynamicHostEvent`, `AiDynamicParseError`, `AiDynamicHostCallback`, `parse_ai_dynamic_spec`, `parse_streaming_ai_dynamic_spec`, `ai_dynamic_ui_prompt_contract`, `ai_dynamic_ui_json_schema`, `eval_ai_dynamic_expr`, `eval_ai_dynamic_bool`, `interpolate_ai_dynamic_template`, `execute_ai_dynamic_ops` |
 | `button` | `EuvButton`, `EuvButtonVariant`, `EuvButtonSize` |
 | `card` | `EuvCard`, `EuvHeader`, `EuvStatCard` |
 | `chart` | `EuvEChart`, `EuvChartOption`, `EuvChartSeries`, `EuvChartSeriesData`, `EuvChartState`, `EuvChartRenderResult`, Cartesian/polar/radar/single-axis/calendar/geo models, series payloads, hit/legend/slider results, rendering/formatting helpers |
@@ -65,6 +66,18 @@ let button: NodeId = view! {
 | `surface` | `EuvPageContainer`, `EuvPanel`, `EuvSpace`, `EuvGrid`, `EuvScrollArea`, `EuvSplitter`, `EuvNavbar`, `EuvFooter`, `EuvButtonGroup`, `EuvToggle` |
 | `viewport3d` | `EuvViewport3D`, camera/node/material/scene/live-link/animation/frame models, painter/key/node/material/live-link callbacks, projection/grid/readout/world-render helpers |
 | `vscode_explorer` | `EuvVscodeExplorerRow`, `VscodeIconTheme`, `VscodeExplorerPalette`, `VscodeGitStatus`, `mount_vscode_explorer_rows`, `rasterize_vscode_svg_icon` (returns `None` on `wasm32`) |
+
+`html_preview` is intentionally absent from the public table: its module and
+`HtmlPreviewDocument` type are crate-private. HTML preview is exposed through
+`EuvCodeBlock` (`EuvCodeLanguage::Html`, `default_preview`, `.allow_preview`).
+`EuvAiDynamicUi` is the public JSON-driven UI entry point. The same module also
+exports `AiDynamicTone`, `AiDynamicButtonVariant`, `AiDynamicTextStyle`,
+`AiDynamicChartKind`, `AiDynamicAlign`, `AiDynamicTabPane`,
+`AiDynamicKeyValue`, `AiDynamicChartDatum`, `AiDynamicFileNode`,
+`AiDynamicToastState`, and `AiDynamicEvalScope`, plus the `AI_DYNAMIC_*`
+schema/budget/default/prompt constants. `AiDynamicHostCallback` consumes
+`AiDynamicHostEvent` by value; `eval_ai_dynamic_expr` and
+`eval_ai_dynamic_bool` take `&AiDynamicStateMap` and `&AiDynamicEvalScope`.
 
 `EuvVirtualList::with_item_heights(Vec<f32>) -> Self` installs variable-height indexing and sets `total_items` from the supplied heights. `FenwickHeightTree` provides `uniform`, `from_heights`, `set_height`, `offset_of`, `total_height`, `lower_bound`, and `visible_range`; mount the list with `mount_with` or `mount_with_handle`.
 
@@ -138,7 +151,7 @@ Public constants: `CHROME_SIDE_SAFE_RAIL_MIN_WIDTH`, `CHROME_SIDE_SAFE_RAIL_ASYM
 | Macro | Form / purpose |
 |---|---|
 | `view!` | `view! { EuvButton { ... } }`; named component props only; no inline style blocks |
-| `style!` | keyless 7-domain enum rules (`Flex`, `Layout`, `Size`, `Space`, `Paint`, `Text`, `Interact`), one per line, no semicolons |
+| `style!` | keyless public `StyleApply` values (`FlexDirection::Row`, `Width::new(...)`, `Padding::new(...)`, `Background::new(...)`, `FontSize::new(...)`), one per line, no semicolons |
 | `var!` | typed `const` declarations |
 | `watch!` | reactive effects from signals or global state |
 | `computed!` | memoized derived signals |
@@ -187,4 +200,4 @@ Public constants: `CHROME_SIDE_SAFE_RAIL_MIN_WIDTH`, `CHROME_SIDE_SAFE_RAIL_ASYM
 
 ## 11. Validation status
 
-Names, module counts, route counts, macro entry points, and signatures above were checked against the pinned source. Examples are illustrative and were not compiled, and no builds or tests were run during this documentation sync. Run the commands in [verification.md](verification.md); source inspection alone does not prove rendering, GPU, WebView, IME, or device behavior.
+Names, module counts, route counts, macro entry points, and signatures above were checked against the pinned source. Examples are illustrative and were not compiled as standalone crates. Run the commands in [verification.md](verification.md); source inspection alone does not prove rendering, GPU, WebView, IME, or device behavior.

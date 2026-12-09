@@ -1,6 +1,6 @@
 # Rendering: modes, backends and parity
 
-Source baseline: `euv` `0.62.0` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
+Source baseline: `euv` `0.67.0` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08`.
 
 Public items from `core/src/render/` are root-re-exported by `euv-core` and then
 by the `euv` facade. Names/signatures were checked against source. Examples are
@@ -17,14 +17,14 @@ eagerly own one software, one hardware, and one hybrid pipeline simultaneously.
 | `RenderMode` | Pipeline |
 |---|---|
 | `Auto` (default) | hardware GPU when available, falling back through `Hybrid` to `Software` |
-| `Software` | analytical SDF tile rasterizer, dirty-rect damage tracking, deterministic pixel hashing, zero GPU |
+| `Software` | analytical SDF tile rasterizer, dirty-rect damage tracking, deterministic frame hashing (headless pixels or display-list commands), zero GPU |
 | `Hardware` | instanced quad/SDF/glyph batching emitting WGSL, MSL, GLSL or HLSL |
 | `Hybrid` | CPU vector rasterization composited by GPU textured quads |
 
 Switch at runtime with `App::set_render_mode(mode)` or by queueing
 `WindowCommand::SetRenderMode(window_id, mode)`.
 
-`Renderer::{new,with_display_hz,with_font_provider,active_backend_ref,software,hardware,hybrid,has_fallback_software,allocated_cpu_framebuffer_bytes,get_mut_software,set_timing_telemetry_enabled,set_high_frequency_active,set_direct_gpu_present,set_display_refresh_rate_hz,adaptive_router_snapshot,adaptive_switch_mode,set_adaptive_switch_mode,adaptive_frame_metrics,apply_adaptive_candidate,semantics_contract,capture_reference_framebuffer,apply_fallback_trigger,resolve_mode_and_backend,switch_mode,render_frame,render_frame_composite_aware,with_direct_gpu_submission,build_direct_gpu_submission,recover_gpu_present_fault,render_with,record_skipped_frame,paint_fragment_cache_stats,framebuffer}`.
+`Renderer::{new,with_display_hz,active_backend_ref,software,hardware,hybrid,has_fallback_software,allocated_cpu_framebuffer_bytes,get_mut_software,set_timing_telemetry_enabled,set_high_frequency_active,set_direct_gpu_present,set_display_refresh_rate_hz,adaptive_router_snapshot,adaptive_switch_mode,set_adaptive_switch_mode,adaptive_frame_metrics,apply_adaptive_candidate,semantics_contract,capture_reference_framebuffer,apply_fallback_trigger,resolve_mode_and_backend,switch_mode,render_frame,render_frame_composite_aware,with_direct_gpu_submission,build_direct_gpu_submission,recover_gpu_present_fault,render_with,record_skipped_frame,paint_fragment_cache_stats,framebuffer}`.
 
 ## `RenderConfig`
 
@@ -84,9 +84,19 @@ the unified `PresentOutcome` state.
 
 ## Pixel parity
 
-`frame_hash` is a deterministic 64-bit FNV-1a value over the framebuffer when
-software/readback is active. For identical scene, viewport, scale, backend, and
-configuration, compare hashes from:
+`FrameStats::get_frame_hash()` is a deterministic 64-bit value whose input
+depends on the active path. A headless platform or backend enables
+`do_pixel_hash`, but does not make every path hash framebuffer pixels.
+Software rendering and CPU fallback/readback use the FNV-1a framebuffer hash
+only when `do_pixel_hash` is active; otherwise they use
+`DisplayList::fast_hash()` (an FNV-1a command-stream digest). Hybrid uses its
+software framebuffer hash only when `do_pixel_hash && sparse_active` (CPU
+effect tiles are present); otherwise it uses `DisplayList::fast_hash()`,
+including headless hybrid frames without CPU tiles. Hardware direct draw
+(readback disabled) uses `HardwareRenderer::batch_hash()` even when headless
+enables pixel hashing. Reused/no-damage paths can carry forward the previous
+hash. For identical scene, viewport, scale, backend, and configuration,
+compare hashes from:
 
 ```sh
 cargo run -p euv-example -- --headless --software
@@ -116,6 +126,18 @@ hash as if the paths were identical.
 
 See [GPU API](api-render-gpu.md) for compute, render-graph, staging, adaptive,
 and shader-precompilation details.
+
+## Native text metrics and glyph parity
+
+`PaintPass` selects native metrics for non-headless platforms and deterministic
+metrics for headless rendering (`core/src/render/pipeline/impl.rs:1218`). Use
+`with_native_text_metrics(enabled, scale, body)` to scope an explicit override.
+`RasterizedGlyph::advance_px()` supplies fractional physical advances, while
+`get_bearing_x()` positions italic/overhanging glyphs. Hardware and software
+renderers share these values for mixed CJK/Latin/symbol runs, spaces, and tabs;
+`TextOverflow::Clip` emits a clip instead of shrinking glyph advances. The
+focused render tests in `core/tests/render/fn.rs:9304`, `:9498`, and `:9587`
+passed at this baseline. See [Fonts](api-fonts.md).
 
 ## GPU compute and render graph
 

@@ -1,6 +1,6 @@
 # `euv-docs` public API
 
-Source: `docs/src/` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
+Source: `docs/src/` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
 Curated public-API inventory, not an exhaustive rustdoc dump. Names and
 signatures were checked in source; examples are not compiled as standalone
 crates. No builds, docs generation, headless viewer, WASM compilation, or
@@ -20,7 +20,7 @@ cargo run -p euv-docs -- --headless
 cargo run -p euv-docs -- --generate docs/docs/en dist/docs
 ```
 
-`SRC_DIR` may be positional. `--generate` also accepts source and output
+The source directory may be positional. `--generate` also accepts source and output
 positionally; `--out` remains the explicit output flag. The standalone binary
 defaults to source `docs/docs/en`, output `dist/docs`, and
 `release_mode = true`; `--debug` flips it. `--locale <dir|prefix|lang|label>`

@@ -1,5 +1,7 @@
 # `euv` Crash Prevention & Concurrency Safety Standards
 
+Source baseline: `euv` `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
+
 Mandatory cross-platform stability, lock standardization, and panic-prevention rules for `euv` framework crates and downstream `euv` applications (Desktop, Android, iOS, Web/WASM, HarmonyOS, TUI).
 
 ## 1. Lock Standardization (`tokio::sync::RwLock` Only)

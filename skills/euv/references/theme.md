@@ -1,13 +1,14 @@
 # `euv-ui` design system, themes, hooks and routing
 
-Source: `ui/src/` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
+Source: `ui/src/` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
 Names/signatures checked in source; examples were not compiled as standalone
 crates.
 
 `euv-ui` is a **separate crate** — it is not re-exported by `euv`, so
 `use euv::*` does not bring components in. Add it (`cargo add euv-ui`) and
-`use euv_ui::*`. Its direct dependencies are `euv` and `lombok-macros`; it ships
-no CSS runtime. The manifest declares **no features**, so there is no
+`use euv_ui::*`. Its direct dependencies are `euv`, `flate2`,
+`lombok-macros`, `resvg`, `serde`, and `serde_json`; it ships
+no general CSS runtime (the crate-private HTML preview has its own bounded CSS parser). The manifest declares **no features**, so there is no
 `active_feature_scheme()` and no compile-time `theme-*` selection. All schemes
 are resolved at runtime.
 
@@ -88,16 +89,17 @@ segmented-pill, and dropdown transition helpers are public, including
 
 ## Components and hooks
 
-28 child source modules live under `ui/src/component/`: `ai_dev`, `button`,
-`card`, `chart`, `data_display`, `data_kit`, `display`, `doc_kit`, `form`,
-`form_extra`, `forms_kit`, `fullscreen_btn`, `layout`, `layout_kit`,
+30 child source modules live under `ui/src/component/`: 29 public modules
+plus crate-private `html_preview`. Public modules are `ai_dev`, `ai_dynamic`,
+`button`, `card`, `chart`, `data_display`, `data_kit`, `display`, `doc_kit`,
+`form`, `form_extra`, `forms_kit`, `fullscreen_btn`, `layout`, `layout_kit`,
 `markdown`, `media`, `mermaid`, `nav_extra`, `navigation`, `overlay`,
 `overlay_extra`, `scene_studio`, `shadcn_complete`, `shadcn_extra`,
 `streaming_md`, `surface`, `viewport3d`, and `vscode_explorer`.
 
 Notable components include `EuvEChart`, `EuvMarkdown`, `EuvMermaid`,
-`EuvDocToc`, `EuvViewport3D`, `EuvStreamingMarkdown`, `EuvDataGrid`,
-`EuvKanbanBoard`, `EuvSceneStudio`, `EuvRaytraceViewport`, and
+`EuvDocToc`, `EuvViewport3D`, `EuvStreamingMarkdown`, `EuvAiDynamicUi`,
+`EuvDataGrid`, `EuvKanbanBoard`, `EuvSceneStudio`, `EuvRaytraceViewport`, and
 `EuvFullscreenButton`. Root re-exports also include brand image helpers and
 `euv::TextSelectMode`. See [UI API](api-ui.md).
 

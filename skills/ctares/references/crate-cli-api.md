@@ -1,16 +1,13 @@
 # crate-cli public API and formatting contract
 
-## Source baseline
+## Source baseline and inventory
 
 - Workspace version: `11.4.0`.
 - Authoritative checkout: `c63dd24c527ff2394c6b982c4d5858312a6ca046`.
-- Binary name: `crate` (`crate-cli/Cargo.toml`).
-- `crate-cli/src/lib.rs` publicly re-exports all public items from `bump`, `command`, `config`, `coverage`, `fmt`, `help`, `logger`, `manifest`, `publish`, `runner`, `sync`, and `version`. `cli`, `message`, and `tool` remain crate-private.
-- `crate-cli/src/fmt/mod.rs` publicly re-exports all public items from its private `driver`, `json`, `markdown`, `text`, `toml`, `web`, and `yaml` submodules. Formatter option builders remain crate-private.
-
-Public exports and signatures are unchanged in this release. The coverage evaluator now excludes root `target/` and `tests/` prefixes as well as those path segments. Raw-export destination precedence is `--input-json` (load directly without running coverage), then `--raw-json-out`, then passthrough `--output-path`; only the latter two are caller-owned files preserved after a successful run. The examples in this reference are source-checked but not compiled unless stated otherwise.
-
-The public root inventory contains **11 structs, 6 enums, 4 constants, and 43 functions**. The inventory below includes the coverage and runner APIs.
+- Binary name: `crate` (`crate-cli/Cargo.toml:14-16`).
+- `crate-cli/src/lib.rs:7-28` publicly re-exports all public items from `bump`, `command`, `config`, `coverage`, `fmt`, `help`, `logger`, `manifest`, `publish`, `runner`, `sync`, and `version`. `cli`, `message`, and `tool` remain crate-private.
+- `crate-cli/src/fmt/mod.rs:1-12` publicly re-exports all public items from its private `driver`, `json`, `markdown`, `text`, `toml`, `web`, and `yaml` submodules. Formatter option builders remain crate-private.
+- Rustdoc for the pinned source reports **11 public structs, 6 public enums, 4 public constants, and 43 public free functions**. Generated methods are additional public API and are specified below.
 
 ## Public types and constants
 
@@ -29,7 +26,17 @@ Enum variants:
 - `PublishError`: `ManifestParseError`, `CircularDependency`, `InvalidPublishOrder(String)`, `SyncFailed(SyncError)`, `IoError(io::Error)`.
 - `SyncError`: `ManifestParseError`, `ManifestSerializeError`, `WorkspaceVersionMissing(String)`, `WorkspaceMembersMissing(String)`, `MemberManifestMissing(String)`, `MemberNameMissing(String)`, `IoError(io::Error)`.
 
-Struct fields are private; use the generated public methods:
+`CoverageError` implements `Display`, `Error`, and `From<io::Error>`.
+
+## Generated accessor contract
+
+No struct fields are public; fields are `pub(crate)` or private. Lombok-generated public methods follow these rules:
+
+- `get_<field>(&self)` returns a copy for `Copy` fields, otherwise `&FieldType`.
+- `get_mut_<field>(&mut self)` returns `&mut FieldType` where generated.
+- `set_<field>(&mut self, value: FieldType) -> &mut Self` consumes the value.
+- For `Option<T>` fields without `#[get(type(copy))]`, `get_<field>` clones and unwraps `T` and panics when `None`; `try_get_<field>` returns `&Option<T>`.
+- For `Option<T>` fields with `#[get(type(copy))]`, both `get_<field>` and `try_get_<field>` return `Option<T>` by value and do not panic.
 
 | Type | Public methods / constructors |
 | --- | --- |
@@ -37,7 +44,7 @@ Struct fields are private; use the generated public methods:
 | `CoverageOptions` | `Default` plus `get_<field>`, `get_mut_<field>`, and `set_<field>` for every field below; optional fields also expose `try_get_<field>` |
 | `CoverageReport` | `get_full_lines`, `get_full_branches`, `get_full_regions`, `get_full_functions`, `get_full_instantiations`, `get_inc_lines`, `get_inc_branches`, `get_inc_regions`, `get_inc_functions`, `get_failed_gates`, `get_passed`, `get_files` |
 | `FileCoverageStat` | `get_path`, `get_lines_covered`, `get_lines_total`, `get_branches_covered`, `get_branches_total`, `get_regions_covered`, `get_regions_total`, `get_functions_covered`, `get_functions_total`, `get_missed_lines`, `get_missed_branches` |
-| `Logger` | `new`, `init(log::LevelFilter)` |
+| `Logger` | `new()`, `init(log::LevelFilter)`; `init` returns `()` and ignores `log::set_logger` errors |
 | `MetricCoverage` | `get_covered`, `get_total`, `get_percent`, `new(covered, total, percent)` |
 | `Package` | `get_name`, `get_version`, `get_path`, `get_local_dependencies`, `get_publish`, `new(name, version, path, local_dependencies, publish)` |
 | `PublishResult` | `get_package_name`, `get_success`, `get_error`, `try_get_error`, `get_retries`, `new(package_name, success, error, retries)` |
@@ -45,9 +52,9 @@ Struct fields are private; use the generated public methods:
 | `UnifiedFmtReport` | `get_files_scanned`, `get_files_formatted`, `get_check_mode`, `get_changed_files`, `new(files_scanned, files_formatted, check_mode, changed_files)`, `Default` |
 | `Version` | `get_major`, `get_minor`, `get_patch`, `get_prerelease`, `try_get_prerelease`, `new(major, minor, patch, prerelease)` |
 
-`CoverageOptions` fields: `manifest_path`, `line_threshold`, `branch_threshold`, `region_threshold`, `function_threshold`, `instantiation_threshold`, `inc_line_threshold`, `inc_branch_threshold`, `inc_region_threshold`, `inc_function_threshold`, `base_ref`, `toolchain`, `target_dir`, `packages`, `excludes`, `all_features`, `keep_profraw`, `branch`, `show_missed`, `json_out`, `raw_json_out`, `input_json`, `cargo_args`, `test_args`, `cargo_bin`, and `git_bin`. Defaults leave every threshold as `None`, enable `all_features`, and use `cargo`/`git`.
+`CoverageOptions` fields: `manifest_path`, `line_threshold`, `branch_threshold`, `region_threshold`, `function_threshold`, `instantiation_threshold`, `inc_line_threshold`, `inc_branch_threshold`, `inc_region_threshold`, `inc_function_threshold`, `base_ref`, `toolchain`, `target_dir`, `packages`, `excludes`, `all_features`, `keep_profraw`, `branch`, `show_missed`, `json_out`, `raw_json_out`, `input_json`, `cargo_args`, `test_args`, `cargo_bin`, and `git_bin`.
 
-For optional fields, `get_<field>` returns an owned/default value and can panic when unset; use `try_get_<field>` when absence is valid.
+Defaults leave every threshold as `None`, set `manifest_path` to `Cargo.toml`, `base_ref` to `HEAD`, `all_features` to `true`, all other booleans to `false`, all vectors empty, and `cargo_bin`/`git_bin` to `cargo`/`git` (`crate-cli/src/coverage/impl.rs:4-39`).
 
 ## Root function inventory
 
@@ -57,7 +64,7 @@ For optional fields, `get_<field>` returns an owned/default value and can panic 
 | --- | --- |
 | `parse_args() -> Args` | Parses `std::env::args()`. |
 | `parse_args_from<I, S>(iter: I) -> Args where I: IntoIterator<Item = S>, S: Into<String>` | Parses an explicit iterator including `argv[0]`. |
-| `execute_cli(args: &Args) -> i32` (async) | Dispatches a command and returns `0` or `1`. |
+| `execute_cli(args: &Args) -> i32` (async) | Dispatches a command and returns `0` or `1`; any failed per-package publish result also produces `1`. |
 | `print_help()` | Logs the complete command/option help. |
 | `print_version()` | Logs `crate <CARGO_PKG_VERSION>`. |
 
@@ -65,21 +72,23 @@ For optional fields, `get_<field>` returns an owned/default value and can panic 
 
 | Signature | Behavior |
 | --- | --- |
-| `execute_bump(manifest_path: &str, bump_type: &BumpVersionType) -> Result<String, Box<dyn Error>>` (async) | Bumps a single crate, shared workspace version, or all independent virtual-workspace members; preserves unrelated TOML formatting. |
-| `execute_sync(manifest_path: &str) -> Result<SyncReport, SyncError>` (async) | Aligns existing local `[workspace.dependencies]` aliases and versions with member package names/versions; no-op runs do not write. |
-| `resolve_publish_order(manifest_path: &str) -> Result<Vec<Package>, PublishError>` (async) | Resolves member order, positions a root package when required, and rejects invalid local dependency order. |
-| `execute_publish(manifest_path: &str, max_retries: u32) -> Result<Vec<PublishResult>, PublishError>` (async) | Runs `sync`, publishes in resolved order, skips `publish = false`, and reports per-package results. |
+| `execute_bump(manifest_path: &str, bump_type: &BumpVersionType) -> Result<String, Box<dyn Error>>` (async) | Shared-version workspaces bump only `[workspace.package].version`; run `sync` afterward. Heterogeneous virtual workspaces bump every member and realign local path dependencies. Single crates bump `[package].version`. Unrelated TOML formatting is preserved. |
+| `execute_sync(manifest_path: &str) -> Result<SyncReport, SyncError>` (async) | Aligns existing local `[workspace.dependencies]` aliases and versions with member package names/versions; it does not add missing entries, and no-op runs do not write. |
+| `resolve_publish_order(manifest_path: &str) -> Result<Vec<Package>, PublishError>` (async) | Uses member declaration order, positions a root package when required, and rejects invalid local dependency order. |
+| `execute_publish(manifest_path: &str, max_retries: u32) -> Result<Vec<PublishResult>, PublishError>` (async) | Ignores the supplied filename and uses its parent directory's `Cargo.toml` for both `sync` and order resolution, then publishes in resolved order, skips `publish = false`, and returns per-package results. Each package uses `cargo publish --allow-dirty --no-verify`; prior gates are therefore mandatory. Already-published versions count as success. |
 | `is_already_published(stderr: &str) -> bool` | Recognizes registry messages treated as idempotent success. |
 | `is_rate_limited(stderr: &str) -> bool` | Recognizes registry rate-limit responses. |
-| `parse_rate_limit_wait_secs(stderr: &str) -> Option<u64>` | Extracts a clamped retry delay from registry output. |
+| `parse_rate_limit_wait_secs(stderr: &str) -> Option<u64>` | Parses the registry deadline relative to current time, clamps it to 0..=5 hours, and adds 30 seconds of skew allowance. |
+
+`execute_publish` retries non-rate-limit failures up to `max_retries` times after the initial attempt. Rate-limit waits are tracked separately, capped at 24 per package, and included in `PublishResult::retries`.
 
 ### Formatting entry points
 
 | Signature | Behavior |
 | --- | --- |
 | `detect_format_kind(path: &Path) -> FileFormatKind` | Classifies a filename/extension. |
-| `format_text_by_path(path: &Path, input: &str) -> String` | Pure in-memory dispatch; no filesystem writes. |
-| `format_workspace_text_files(root: &Path, check: bool) -> Result<UnifiedFmtReport, io::Error>` | Scans/formats active non-Rust text files; check mode errors when any file differs. |
+| `format_text_by_path(path: &Path, input: &str) -> String` | Pure in-memory dispatch; no filesystem writes. Invalid JSON is preserved by the dispatcher. |
+| `format_workspace_text_files(root: &Path, check: bool) -> Result<UnifiedFmtReport, io::Error>` | Scans/formats active non-Rust text files. Check mode returns `Err` when any file differs, so no report is returned on that path. |
 | `execute_unified_fmt(root: &Path, check: bool) -> Result<UnifiedFmtReport, io::Error>` (async) | Shared pipeline: text files, derive sorting in write mode, then `cargo fmt`; never runs Clippy fix. |
 | `execute_fmt(args: &Args) -> Result<(), io::Error>` (async) | CLI pipeline: text files, derive sorting in write mode, `cargo fmt`, then `cargo clippy --fix` in write mode. |
 | `format_path(path: &Path) -> Result<(), io::Error>` (async) | Formats one supported text file/directory; Rust or directory paths also invoke `cargo fmt -- <path>`. The child exit status is ignored. |
@@ -88,8 +97,9 @@ Pipeline details:
 
 - `execute_unified_fmt` accepts a workspace directory or a manifest file. It runs the Rust stages only when the selected manifest exists.
 - `execute_fmt` resolves the workspace root from `--manifest-path` (default `Cargo.toml`). It invokes `cargo fmt` only after text scanning and, in write mode, derive sorting succeed; either earlier stage can return early with an error.
-- Write-mode Clippy command: `cargo clippy --fix --workspace --all-targets --allow-dirty`, plus `--manifest-path` when supplied.
-- `UnifiedFmtReport` counters cover only the text pass, not derive sorting, `cargo fmt`, or Clippy. In check mode, `files_formatted` means files needing changes.
+- Write-mode Clippy command: `cargo clippy --fix --workspace --all-targets --allow-dirty`, plus `--manifest-path` when supplied. If `cargo-clippy` is missing, crate-cli attempts `rustup component add clippy`.
+- `UnifiedFmtReport` counters cover only the text pass, not derive sorting, `cargo fmt`, or Clippy. In write mode, `files_formatted` counts changed files; in check mode it would count files needing changes, but a nonzero count is returned as `Err`.
+- Derive sorting handles single-line `#[derive(...)]` attributes, sorts trait names by lowercase Unicode order, and scans only the root/member `src/` trees.
 
 ### Direct text formatters
 
@@ -99,18 +109,18 @@ All direct formatters are synchronous and operate on `&str`:
 | --- | --- |
 | `format_markdown(input: &str) -> String` | Markdown/MDX formatting with embedded-language handling. |
 | `format_yaml(input: &str) -> String` | YAML formatting; invalid input falls back unchanged. |
-| `format_json(input: &str) -> Result<String, io::Error>` | JSON parser with `objectWrap: preserve`; invalid input returns `Err`. |
-| `format_json_stringify(input: &str) -> Result<String, io::Error>` | JSON stringify parser for package manifests; invalid input returns `Err`. |
+| `format_json(input: &str) -> Result<String, io::Error>` | JSON parser with `objectWrap: preserve`; invalid input returns `InvalidData`. |
+| `format_json_stringify(input: &str) -> Result<String, io::Error>` | JSON stringify parser for package manifests; invalid input returns `InvalidData`. |
 | `format_jsonc(input: &str) -> String` | JSONC formatting; invalid input falls back unchanged. |
 | `format_toml(input: &str) -> String` | Taplo-aligned TOML; invalid input falls back unchanged. |
-| `format_javascript(input: &str) -> String` | JavaScript formatting. |
-| `format_typescript(input: &str) -> String` | TypeScript formatting. |
-| `format_tsx(input: &str) -> String` | TSX formatting. |
-| `format_css(input: &str) -> String` | CSS formatting. |
-| `format_scss(input: &str) -> String` | SCSS formatting. |
-| `format_less(input: &str) -> String` | Less formatting. |
-| `format_html(input: &str) -> String` | HTML formatting. |
-| `format_vue(input: &str) -> String` | Vue SFC formatting. |
+| `format_javascript(input: &str) -> String` | JavaScript formatting; invalid input falls back unchanged. |
+| `format_typescript(input: &str) -> String` | TypeScript formatting; invalid input falls back unchanged. |
+| `format_tsx(input: &str) -> String` | TSX formatting; invalid input falls back unchanged. |
+| `format_css(input: &str) -> String` | CSS formatting; invalid input falls back unchanged. |
+| `format_scss(input: &str) -> String` | SCSS formatting; invalid input falls back unchanged. |
+| `format_less(input: &str) -> String` | Less formatting; invalid input falls back unchanged. |
+| `format_html(input: &str) -> String` | HTML formatting; invalid input falls back unchanged. |
+| `format_vue(input: &str) -> String` | Vue SFC formatting; invalid input falls back unchanged. |
 | `format_plain_text(input: &str, preserve_tabs: bool) -> String` | Normalizes line endings/trailing whitespace; non-blank output ends with one newline, while empty or whitespace-only input returns `""`. Public helper but not used by the dispatcher for classified plain text. |
 | `normalize_line_endings(input: &str) -> String` | Converts CRLF/lone CR to LF. |
 | `char_display_width(ch: char) -> usize` | Returns terminal/Prettier display width. |
@@ -120,13 +130,26 @@ All direct formatters are synchronous and operate on `&str`:
 
 | Signature | Behavior |
 | --- | --- |
-| `check_metric_threshold(covered: usize, total: usize, threshold_pct: f64) -> (f64, bool)` | Computes percentage; empty totals are 100%; thresholds >= 100 require exact equality. |
+| `check_metric_threshold(covered: usize, total: usize, threshold_pct: f64) -> (f64, bool)` | Empty totals are 100%; thresholds >= 100 require exact equality; lower thresholds allow a `1e-9` epsilon. |
 | `check_optional_threshold(covered: usize, total: usize, threshold_pct: Option<f64>) -> (f64, bool)` | Same, with `None` always passing. |
-| `parse_unified_diff_lines(repo_root: &Path, diff_text: &str) -> HashMap<PathBuf, HashSet<usize>>` | Parses unified-zero diff output into changed 1-based lines. |
-| `should_apply_dev_profile_overrides(options: &CoverageOptions) -> bool` | Detects whether unoptimized dev-profile overrides should be applied. |
+| `parse_unified_diff_lines(repo_root: &Path, diff_text: &str) -> HashMap<PathBuf, HashSet<usize>>` | Parses unified-zero diff output into changed 1-based lines keyed by a canonical file path when canonicalization succeeds, otherwise by the joined candidate path. |
+| `should_apply_dev_profile_overrides(options: &CoverageOptions) -> bool` | Returns false when cargo args explicitly select `--release` or `--profile`. |
 | `evaluate_llvm_cov_export(repo_root: &Path, raw_json: &str, changed_lines: &HashMap<PathBuf, HashSet<usize>>, options: &CoverageOptions) -> Result<CoverageReport, CoverageError>` | Evaluates an existing LLVM export and optional gates. |
 | `build_cargo_llvm_cov_args(manifest_path: &Path, repo_root: &Path, raw_json_path: &Path, options: &CoverageOptions) -> Vec<String>` | Builds the `cargo llvm-cov` argument vector, including toolchain/branch/target/package/passthrough handling. |
-| `execute_coverage(options: &CoverageOptions) -> Result<CoverageReport, CoverageError>` (async) | Runs `cargo llvm-cov` or loads `input_json`, then evaluates the report. `input_json` bypasses coverage execution; `raw_json_out` overrides passthrough `--output-path`. |
+| `execute_coverage(options: &CoverageOptions) -> Result<CoverageReport, CoverageError>` (async) | Runs `cargo llvm-cov` or loads `input_json`, computes the Git diff, then evaluates the report. |
+
+Coverage constraints:
+
+- The intended threshold range is `0.0..=100.0`; CLI parsing and setters do not enforce it, so library callers should validate values.
+- Coverage accounting canonicalizes each `file_path` when possible and falls back to the original path on failure, then requires the resulting path to be under `repo_root` and end in `.rs`. It excludes root `target/`, nested `/target/`, root `tests/`, nested `/tests/`, and `/tests.rs`; caller excludes match package names or relative directory prefixes on a segment boundary.
+- Duplicate file records and generic instantiations are folded by source coordinates. Full function coverage is deduplicated by function span; instantiation coverage counts raw function entries.
+- Each branch region contributes two outcomes. Incremental lines/branches are selected by changed start line; incremental regions/functions are selected when their spans intersect changed lines.
+- `json_out` is written before threshold failure is returned, so a structured report remains available for a failed gate.
+- `input_json` bypasses Cargo execution but not manifest canonicalization, Git diffing, evaluation, or `json_out`.
+- Raw export selection is `input_json`, else `raw_json_out`, else passthrough `--output-path`, else a temporary file removed after reading. An explicit passthrough `--output-path` remains in the Cargo argument vector; do not combine it with `raw_json_out`.
+- `target_dir` is passed through `CARGO_TARGET_DIR` and `CARGO_LLVM_COV_TARGET_DIR`, not as a Cargo CLI argument.
+- Unless cargo args select `--release` or `--profile`, execution disables incremental compilation and overrides dev/test optimization, LTO, debuginfo, stripping, and overflow checks for instrumentation.
+- Git diff runs even without incremental gates; diff failures are fatal only when an incremental gate is configured.
 
 ## Commands and flags
 
@@ -134,21 +157,27 @@ All direct formatters are synchronous and operate on `&str`:
 | --- | --- |
 | `fmt` | `--check`, `--manifest-path <PATH>` |
 | `bump` | `--patch`, `--minor`, `--major`, `--alpha`, `--beta`, `--rc`, `--release`, `--manifest-path <PATH>` |
-| `publish` | `--manifest-path <PATH>`, `--max-retries <N>` (default `8`) |
+| `publish` | `--manifest-path <PATH>` (its parent directory selects the sibling `Cargo.toml`; the supplied filename is ignored), `--max-retries <N>` (default `8`) |
 | `sync` | `--manifest-path <PATH>` |
 | `coverage` / `cov` | `--manifest-path <PATH>`; full/incremental `--line-threshold`, `--branch-threshold`, `--region-threshold`, `--function-threshold`, `--instantiation-threshold`, `--inc-line-threshold`, `--inc-branch-threshold`, `--inc-region-threshold`, `--inc-function-threshold`; `--branch`, `--base-ref <REF>`, `--toolchain <NAME>`, `--target-dir <DIR>`, repeatable `-p`/`--package`, repeatable `--exclude`, `--no-all-features`, `--keep-profraw`, `--show-missed [N]`, `--json-out <PATH>`, `--raw-json-out <PATH>`, `--input-json <PATH>`, repeatable `--cargo-arg <ARG>`, and `-- <TEST_ARGS>...` |
 | help/version | `-h`/`--help`, `-v`/`--version` |
 
-The parser recognizes bump flags only. Unknown positional arguments are ignored, so `crate bump minor` silently retains default patch behavior. Use `crate bump --minor`. `crate-cli/README.md` still shows the misleading positional form.
+Parser constraints:
 
-In coverage mode, unrecognized options (and their separate value tokens) are forwarded in `CoverageOptions::cargo_args` to `cargo llvm-cov`; tokens after `--` go to `test_args`. `--manifest-path` configures both `Args` and coverage options. For example, `crate coverage --manifest-path ws/Cargo.toml --features extra -- --nocapture` selects the manifest, forwards `--features extra`, and passes `--nocapture` to test binaries.
+- The parser is permissive and returns `Args`, not a parsing error. Unknown positional arguments are ignored outside coverage mode.
+- `crate bump minor` silently retains default patch behavior. Use `crate bump --minor`.
+- In coverage mode, unrecognized tokens are forwarded in order through `CoverageOptions::cargo_args`; tokens after `--` go to `test_args`.
+- `--manifest-path` configures both `Args` and coverage options.
+- `--show-missed` without a numeric value uses 50. When omitted, missed files print only on gate failure, using the same default limit.
+- `--branch` or either branch threshold implies branch collection and auto-selects nightly when no nonempty toolchain is supplied.
+- `crate-cli/README.md` shows the misleading positional bump form. The help text describes `--target-dir` as forwarded, while implementation passes it through environment variables.
 
 ## Formatting matrix
 
 | Format | Names/extensions | Dispatcher behavior |
 | --- | --- | --- |
 | Markdown | `.md`, `.markdown`, `.mdx` | Active |
-| YAML | `.yml`, `.yaml`, `.prettierrc` | Active; `.prettierrc` uses path-aware YAML handling |
+| YAML | `.yml`, `.yaml`, `.prettierrc` | Active; `.prettierrc` uses path-aware YAML/JSON handling |
 | JSON | `.json` | Active; invalid input preserved by dispatcher |
 | JSON stringify | `package.json`, `package-lock.json`, `composer.json` | Active; invalid input preserved by dispatcher |
 | JSONC | `.jsonc`, `.cjson` | Active; invalid input preserved |
@@ -164,15 +193,24 @@ In coverage mode, unrecognized options (and their separate value tokens) are for
 | Plain text | Scripts, `.txt`, config/dotenv names, `Makefile`, `.gitattributes`, etc. | Classified but left verbatim |
 | Unsupported | Binary, lockfile, certificate, unknown extensions | Left untouched |
 
-Recursive scanning skips symlinks and these directory names: `.git`, `.worktrees`, `.codegraph`, `.cache`, `target`, `node_modules`, `dist`, `tmp`, `results`, `results2`, `data`, `logs`, `uploads`, `debug`, and `pkg`. It reads `.prettierignore` only from the scan root, supports gitignore-style globs/negation, sorts discovered files, and uses a thread pool for four or more files.
+Canonical options use `tidy`, not external Prettier/Taplo binaries: two-space indentation, width 80, LF, single quotes for JavaScript/TypeScript strings, double quotes for TSX JSX attributes, JavaScript semicolons, bracket spacing, trailing commas, and preserved Markdown/YAML prose wrapping. TOML uses four-space indentation, width 80, LF, no key/array/inline-table reordering, and at most two consecutive blank lines.
 
-Canonical options: Prettier-backed output uses two-space indentation, width 80, LF, single quotes, JavaScript semicolons, bracket spacing, trailing commas, and preserved Markdown/YAML prose wrapping. TOML uses Taplo 0.7.0-aligned four-space indentation, width 80, LF, no key/array reordering, and at most two consecutive blank lines.
+Recursive scanning skips symlinks and these directory names: `.git`, `.worktrees`, `.codegraph`, `.cache`, `target`, `node_modules`, `dist`, `tmp`, `results`, `results2`, `data`, `logs`, `uploads`, `debug`, and `pkg`. It reads `.prettierignore` only from the scan root, supports gitignore-style globs/negation, sorts discovered files, and uses a thread pool for four or more files. Unreadable/non-UTF-8 files are skipped silently but remain in the scanned count.
 
 ## Downstream consumers
 
 Both downstream CLIs import `UnifiedFmtReport`, `execute_unified_fmt`, and `format_workspace_text_files`:
 
-- `euv/cli/src/lib.rs` and `euv/cli/src/fmt/fn.rs`.
-- `hyperlane/cli/src/lib.rs` and `hyperlane/cli/src/fmt/fn.rs`.
+- `euv/cli/src/lib.rs:69` and `euv/cli/src/fmt/fn.rs:152-159`.
+- `hyperlane/cli/src/lib.rs:34` and `hyperlane/cli/src/fmt/fn.rs:13-53`.
 
-Hyperlane calls `format_workspace_text_files` directly for a non-manifest single file and `execute_unified_fmt` for workspace/manifest targets, then applies its own attribute formatting and may run another `cargo fmt`. Do not remove or narrow these shared entry points during a ctares minor release.
+Both call `format_workspace_text_files` directly for a non-manifest single file and `execute_unified_fmt` for workspace/manifest targets. Hyperlane then applies its own attribute formatting and may run another `cargo fmt`; euv applies its own macro formatting and cargo formatting. Do not remove or narrow these shared entry points, change their report semantics, or add Clippy fix to `execute_unified_fmt` during a ctares minor release.
+
+## Source evidence
+
+- Public re-exports: `crate-cli/src/lib.rs:7-28`, `crate-cli/src/fmt/mod.rs:1-12`.
+- Parser and help: `crate-cli/src/config/fn.rs:80-362`, `crate-cli/src/help/fn.rs:2-97`.
+- Formatting pipeline and scanning: `crate-cli/src/fmt/driver/fn.rs:171-395`, `431-509`, `775-1092`, `1133-1275`.
+- Formatter options: `crate-cli/src/fmt/options/fn.rs:8-58`, `crate-cli/src/fmt/driver/const.rs:1-148`.
+- Coverage accounting and execution: `crate-cli/src/coverage/fn.rs:17-164`, `336-773`, `890-1109`.
+- Publishing: `crate-cli/src/publish/fn.rs:219-325`, `417-448`, `481-623`.

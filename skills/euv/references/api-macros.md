@@ -1,6 +1,6 @@
 # euv-macros syntax reference
 
-Source baseline: `macros/src/` at `c03f207518627ca6842dd100d3147903023ea6fe` / `0.66.0`.
+Source baseline: `macros/src/` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
 
 Scope: names, grammar, generated contracts, and target gates checked against the macro implementations and `macros/tests/expansion/`. Code examples are illustrative and were not compiled as standalone crates. The macro expansion suite was not run for this reconciliation.
 
@@ -33,9 +33,9 @@ use euv::*;
 use euv_ui::{SPACE_LG, SPACE_MD};
 
 let panel_style: Style = style! {
-    Size::Width(Length::Percent(100.0))
-    Space::Padding(Edges::all(SPACE_LG))
-    Space::Gap(SPACE_MD)
+    Width::new(Length::Percent(100.0))
+    Padding::new(Edges::all(SPACE_LG))
+    Gap::new(SPACE_MD)
 };
 
 let root: NodeId = view! {
@@ -87,7 +87,7 @@ pub struct DemoBtn {
     pub label: String,
     #[prop(default = 0)]
     pub clicks: u32,
-    pub on_click: Option<EventHandler>,
+    pub on_click: Option<UiEventHandler>,
 }
 
 view! {
@@ -157,7 +157,7 @@ var! {
 
 ## `style!`
 
-Named blocks generate `#[must_use] fn <name>(...) -> Style`; an inline block is an expression. Every rule is one of the 7 typed `StyleApply` domain enums (`Flex`, `Layout`, `Size` -> `StyleSize`, `Space`, `Paint`, `Text`, `Interact`) with automatic bare-variant shorthands (`Flex::Direction(Column)`, `Flex::AlignItems(Center)`, `Layout::Overflow(Hidden)`, `Text::Weight(Medium)`, `Interact::Cursor(Pointer)`), one per line with zero semicolons. Legacy bare enums (`FlexDirection::Column`), legacy single-field wrappers (`Width::new(...)`), bare tuple calls (`Width(...)`), `key: value` entries, trailing `;`, and two rules on one line are compile errors.
+Named blocks generate `#[must_use] fn <name>(...) -> Style`; an inline block is an expression. Every rule is a public `StyleApply` value, one per line with zero semicolons. Common rules are `FlexDirection::Column`, `FlexWrap::Wrap`, `AlignItems::Center`, `Overflow::Hidden`, `Width::new(Length::Px(100.0))`, `Padding::new(Edges::all(8.0))`, `Gap::new(8.0)`, `Background::new(color)`, `FontSize::new(14.0)`, `FontWeight::Medium`, and `TextOverflow::Ellipsis`. `Style` and `Option<Style>` are also valid rules for presets and overrides. `key: value` entries, trailing `;`, and two rules on one line are compile errors.
 
 ```rust
 use euv::*;
@@ -165,10 +165,10 @@ use euv_ui::SPACE_SM;
 
 style! {
     c_action_row(width: Length) {
-        Size::Width(width)
+        Width::new(width)
         FlexWrap::Wrap
         AlignItems::Center
-        Space::Gap(SPACE_SM)
+        Gap::new(SPACE_SM)
     }
 }
 ```

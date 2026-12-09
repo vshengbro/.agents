@@ -72,12 +72,12 @@ Preserve one-way dependencies from constants/codecs through wire types to core, 
 - No-argument `#[try_send]` discards the `Result`. No-argument `#[send]` calls `ctx.try_send_response(stream).await.unwrap()` and panics on the first error; there is no NUL-byte retry.
 - `#[try_get_http_request]` and `#[try_get_websocket_request]` loop until read failure/closure and append the final `Status::Continue`; decorated bodies must not end with an unsemicolonized tail expression. The HTTP form without a variable fills the current request in place; the WebSocket form stores each payload in the request body.
 - `prologue_hooks`/`epilogue_hooks` await each expression and discard its return value; returning `Status::Reject` from such a helper does not reject the pipeline.
-- `epilogue_macros` executes generated statements in macro-list order; use `try_send, flush` when the response must be sent before flushing.
+- `epilogue_macros` executes generated statements in macro-list order; use `try_send, flush` when the response must be sent before flushing. Direct `#[try_flush]` / `#[flush]` inject at function entry; `prologue_macros` forces every listed injection before the body, while `epilogue_macros` places it after the body.
 - Prefer `ctx.build_response()` or `ctx.try_send_response(stream)` for HEAD-aware serialization. Explicit `stream.send(...)` writes bytes verbatim.
 - Neither core WebSocket helpers nor `hyperlane-plugin-websocket` sends the `101` handshake automatically; applications must send it before entering the WebSocket read/broadcast loop.
 - `#[closed]` is not a closed-connection detector: it injects `stream.set_closed(true)` at function entry, before the body.
 - `#[openapi]` only registers static metadata; it does not register a route or install a plugin. Apply `#[route]` separately, and initialize `OpenApiPlugin` before `#[hyperlane(server: Server)]` installs `OpenapiHook`. `#[derive(OpenApiSchema)]` emits `OPENAPI_SCHEMA_NAME` and `OPENAPI_SCHEMA_JSON`; attach them with `request_schema = Type` or `response(status = 200, schema = Type)`.
-- Unconfigured attribute hooks remain transparent; explicit helpers and special plugins follow their own contracts (for example, negotiate can still perform default compression negotiation before initialization). Read each `init` signature and plugin contract; fallible initializers may validate before returning an existing singleton.
+- All 48 attribute-registered plugin hooks return `Status::Continue` when uninitialized. Explicit helpers and special plugins follow their own contracts (for example, negotiate can still perform default compression negotiation before initialization). Read each `init` signature and plugin contract; fallible initializers may validate before returning an existing singleton.
 
 ## 6. Error handling
 
@@ -103,6 +103,7 @@ cargo check --release --workspace --all-features
 crate coverage --line-threshold 100 --branch-threshold 100 --inc-line-threshold 100 --inc-branch-threshold 100 --base-ref origin/master --show-missed
 ```
 
+- `Cargo.lock` is ignored and not tracked at this baseline. Run `cargo fetch` (or an initial unlocked build) before any `--locked` command in a clean checkout; `cargo metadata --no-deps` does not need a lockfile.
 - `hyperlane fmt` runs unified `crate-cli` formatting, workspace `cargo fmt` for workspace/`Cargo.toml` targets, Hyperlane attribute normalization, then a second `cargo fmt` only when attributes changed and not checking. A single non-manifest file skips the workspace `cargo fmt` passes.
 - Release preparation must satisfy both source mandates: bump `[workspace.package].version` **and internal `[workspace.dependencies]` pins together**, then run `crate sync` and verify alignment/diffs. The `master` publish workflow also runs `crate sync`; that automation does not replace the aligned pre-merge release diff required by `AGENTS.md`. The workflow then runs formatting, publishing, and release jobs, with `coverage` as a required gate.
 - `crate coverage` with 100% full and incremental line/branch thresholds is mandatory. Apply `~/.agents/skills/rust-standards` and `~/.agents/skills/unit-testing-standards` gates: test new behavior first under real wire bytes and never weaken assertions to pass.

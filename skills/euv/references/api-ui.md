@@ -1,14 +1,14 @@
 # `euv-ui` public API
 
-Source: `ui/src/` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
+Source: `ui/src/` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
 Curated public API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source; examples are **not compiled** as standalone crates.
 
 `euv-ui` is a separate crate, not re-exported by `euv`. Add it with
-`cargo add euv-ui` and import `euv_ui::*`. Its only direct dependencies are
-`euv` and `lombok-macros`. The manifest declares **no features**: there is no
-`default` feature block and no `theme-*` feature set. All 17 schemes are
-runtime-resolved through `ThemeTokens`.
+`cargo add euv-ui` and import `euv_ui::*`. Its direct dependencies are `euv`,
+`flate2`, `lombok-macros`, `resvg`, `serde`, and `serde_json`. The manifest
+declares **no features**: there is no `default` feature block and no `theme-*`
+feature set. All 17 schemes are runtime-resolved through `ThemeTokens`.
 
 The private source modules `brand`, `chrome_policy`, `component`, `hook`,
 `overlay_stack`, `router`, and `theme` are glob-re-exported at the crate root;
@@ -16,13 +16,15 @@ the root also re-exports `euv::TextSelectMode`.
 
 ## Component module map
 
-`component` has **28 child source modules**:
+`component` has **30 child source modules**: 29 are publicly re-exported and
+`html_preview` is crate-private:
 
-- `ai_dev`, `button`, `card`, `chart`, `data_display`, `data_kit`, `display`,
-  `doc_kit`, `form`, `form_extra`, `forms_kit`, `fullscreen_btn`, `layout`,
-  `layout_kit`, `markdown`, `media`, `mermaid`, `nav_extra`, `navigation`,
-  `overlay`, `overlay_extra`, `scene_studio`, `shadcn_complete`,
-  `shadcn_extra`, `streaming_md`, `surface`, `viewport3d`, `vscode_explorer`.
+- `ai_dev`, `ai_dynamic`, `button`, `card`, `chart`, `data_display`, `data_kit`,
+  `display`, `doc_kit`, `form`, `form_extra`, `forms_kit`, `fullscreen_btn`,
+  `html_preview` (private), `layout`, `layout_kit`, `markdown`, `media`,
+  `mermaid`, `nav_extra`, `navigation`, `overlay`, `overlay_extra`,
+  `scene_studio`, `shadcn_complete`, `shadcn_extra`, `streaming_md`, `surface`,
+  `viewport3d`, and `vscode_explorer`.
 
 Component descriptors implement `Component` and mount through
 `Component::mount(self)`. Most derive `Props` for named attributes such as
@@ -123,26 +125,99 @@ non-`wasm32`; SVG rasterization returns `None` on `wasm32`.
   `markdown_heading_slug`, `resolve_markdown_asset_url`, `tokenize_code_line`,
   `format_latex_math`, `EuvMarkdownBlock`, `EuvMarkdownInline`,
   `CodeThemePalette`, `CodeSpan`, `EuvCodeBlockSizeMode`.
+- `EuvCodeBlock::default_preview(bool)` starts Markdown/HTML blocks in Preview;
+  `.allow_preview(false)` suppresses the toggle. The underlying prop is
+  `preview_disabled`; `default_preview` is the matching prop. `EuvMarkdown`
+  exposes `code_preview_disabled` and `.allow_code_preview(bool)` for nested
+  fenced blocks. Explicit `EuvCodeLanguage::{Markdown,Html}` enable preview;
+  `Auto` also enables preview when its filename resolves through
+  `EuvCodeLanguage::from_filename` to Markdown
+  (`.md`/`.mdx`/`.markdown`) or HTML (`.htm`/`.html`). Other languages or
+  unrecognized/missing filenames do not show Preview/Code buttons.
 - `EuvMermaid`, `parse_mermaid_diagram`, `measure_mermaid_diagram`,
   `draw_mermaid_diagram`, `MermaidDiagram`, `MermaidFlowchart`,
   `MermaidSequence`, `MermaidClassDiagram`, `MermaidErDiagram`,
   `MermaidPieChart`, `MermaidGanttChart`, `MermaidTimeline`, `MermaidMindmap`,
   `MermaidXyChart`, and `MermaidGitGraph`. `MermaidDiagram::State` reuses
   `MermaidFlowchart` for `stateDiagram`/`stateDiagram-v2`.
+
+### HTML preview
+
+There is no public standalone `HtmlPreview` component or exported
+`HtmlPreviewDocument` type. `ui/src/component/html_preview/` is private, has no
+feature gate, and its renderer is reached through `EuvCodeBlock` with explicit
+`EuvCodeLanguage::Html` or `Auto` plus an HTML filename (`.htm`/`.html`). The
+preview renders a bounded HTML5 subset directly
+into the native scene graph: headings, paragraphs, lists, tables, links, code,
+basic inline formatting, and a limited set of CSS declarations/selectors.
+Scripts, comments, `head`, `style`, and `noscript` content are not rendered;
+supported CSS rules extracted from `<style>` elements are applied, but the
+stylesheet text itself is not rendered. Buttons, inputs, and images become
+preview badges/placeholders rather than a browser DOM. Parser limits are depth
+64, 4096 scene nodes, and 256 style rules.
+
+```rust
+let preview: NodeId = view! {
+    EuvCodeBlock {
+        code: "<h1>Native preview</h1><p>No WebView.</p>".to_string()
+        language: EuvCodeLanguage::Html
+        default_preview: true
+        tokens: tokens
+    }
+};
+```
+
+The five `ui/tests/html_preview/` tests and the code-preview toggle test passed
+at this baseline. Public controls are the `default_preview` prop,
+`EuvCodeBlock::allow_preview(false)`, and the parent Markdown
+`allow_code_preview(false)` builder backed by `code_preview_disabled`; nested
+Markdown previews suppress their own code preview to prevent recursion. See
+[Rich Content](rich-content.md#3-markdown-code-and-mermaid).
+Source evidence: `ui/src/component/mod.rs:14`, `:40-48`;
+`ui/src/component/html_preview/fn.rs:1024`, `:1042`;
+`ui/src/component/html_preview/const.rs:1-8`;
+`ui/src/component/markdown/struct.rs:242-251`;
+`ui/src/component/markdown/impl.rs:659`, `:675`, `:695-705`;
+`ui/src/component/markdown/const.rs:785`, `:805-808`;
+`ui/src/component/html_preview/fn.rs:307-313`, `:434-438`.
+
 - Documentation: `EuvDocToc`, `EuvDocTocItem`, `EuvDocPager`,
   `EuvDocPagerLink`, `EuvDocSectionNav`, `EuvDocSectionGroup`,
   `EuvDocMetaBar`.
 
 ## Kit entry points
 
-Constructors are generated from public fields by Lombok `New`/`Props`; consult
-the corresponding `struct.rs` for exact arguments or use the named setters.
+Lombok `New` generates field-based constructors; `Props` generates
+`ComponentProps::init_props()` plus fluent named-prop setters, not a field-based
+`new(...)` constructor. Consult the corresponding `struct.rs` for exact
+arguments or use the named setters.
 
 - AI dev: `EuvChatMessage`, `EuvChatThread`, `EuvChatComposer`,
   `ChatMessageData`, `ChatToolCall`, `ChatAttachment`, `EuvDiffViewer`,
   `EuvJsonTree`, `EuvLogViewer`, `EuvRichTextToolbar`; helpers include
   `compute_word_diff`, `compute_line_diff`, `flatten_json_tree`,
   `filter_log_entries`, and `apply_markdown_format`.
+- AI dynamic UI: `EuvAiDynamicUi`, `AiDynamicSpec`, `AiDynamicNode`,
+  `AiDynamicOp`, `AiDynamicSource`, `AiDynamicStateMap`, `AiDynamicEvalScope`,
+  `AiDynamicHostEvent`, `AiDynamicParseError`, `AiDynamicHostCallback`,
+  `parse_ai_dynamic_spec`, `parse_streaming_ai_dynamic_spec`,
+  `ai_dynamic_ui_prompt_contract`, `ai_dynamic_ui_json_schema`,
+  `eval_ai_dynamic_expr`, `eval_ai_dynamic_bool`,
+  `interpolate_ai_dynamic_template`, and `execute_ai_dynamic_ops`.
+  Supporting public models are `AiDynamicTone`, `AiDynamicButtonVariant`,
+  `AiDynamicTextStyle`, `AiDynamicChartKind`, `AiDynamicAlign`,
+  `AiDynamicTabPane`, `AiDynamicKeyValue`, `AiDynamicChartDatum`,
+  `AiDynamicFileNode`, and `AiDynamicToastState`; the module also exports its
+  `AI_DYNAMIC_*` schema, budget, default, and prompt constants.
+  `AiDynamicHostCallback` consumes `AiDynamicHostEvent` by value.
+  `EuvAiDynamicUi::new(source, tokens)` mounts static, signal-backed, or
+  raw JSON specifications with isolated reactive state. Progressive
+  partial-JSON auto-closing and the live streaming badge for
+  `AiDynamicSource::JsonSignal` require the explicit `.streaming_mode(true)`
+  builder flag (or `streaming_mode: true` in `view!`); the default is `false`.
+  Source: `ui/src/component/ai_dynamic/mod.rs:8`, `struct.rs:5-145`,
+  `enum.rs:94-140`, `type.rs:4-7`, and `fn.rs:153`, `:163`, `:814`, `:944`,
+  `:1340`.
 - Data kit: `EuvKanbanBoard`, `EuvKanbanColumn`, `EuvKanbanCard`,
   `EuvDataGrid`, `EuvDataGridColumn`, `EuvDataGridSort`, `EuvDescriptions`,
   `EuvResult`, `EuvEmptyState`, `EuvTour`, `EuvNotificationCenter`,

@@ -1,6 +1,6 @@
 # Platform backends, viewport tiling and host adapters
 
-Source baseline: `euv` `0.62.0` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
+Source baseline: `euv` `0.67.0` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08`.
 
 Public items from `core/src/platform/` are root-re-exported by `euv-core` and
 `euv`. The `viewport` source module is declared `pub mod` inside the private

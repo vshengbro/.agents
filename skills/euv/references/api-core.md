@@ -1,6 +1,6 @@
 # euv-core public API
 
-Source baseline: `euv` `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`, Rust edition 2024.
+Source baseline: `euv` `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`, Rust edition 2024.
 
 Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, module visibility, features, and target gates were checked against `Cargo.toml`, `core/src/lib.rs`, and the referenced source files. Examples are illustrative and are not compiled as standalone crates unless stated otherwise. Target/device behavior still requires verification on the intended target.
 
@@ -35,9 +35,9 @@ See [Platforms](platform.md) and [Scene](scene.md).
 - Mutation and query APIs include `append_child`, `append_children`, `replace_children`, `replace_child`, `get_node`, `get_node_mut`, `set_style`, `mutate_style`, `set_text`, `set_text_str`, `mutate_text`, `set_image`, `set_scroll_offset`, `set_virtual_scroll`, `dispose_subtree`, `attach_scope`, `attach_lifecycle`, `mark_dirty`, `collect_paint_damage`, `node_screen_bounds`, `start_transition`, `tick_transitions`, and `has_active_transitions`.
 - `SceneHandle::{new_tree, with_read, with_write, mutate, bind_text, bind_style}` shares the tree with services. `with_read` and `with_write` require an explicit fallback value for re-entrant borrow failures.
 - `Context` provides high-level builders, event handlers, `bind_children`, `bind_children_keyed`, responsive signals, clipboard/exit helpers, and one-shot timeouts. `Context::bind_style` returns `()`; `SceneHandle::bind_style` returns `Effect`.
-- Public scene types include `NodeId`, `NodeKind`, `NodeTransition`, `Easing`, `PageRetention`, `Lifecycle`, `LifecyclePhase`, `Component`, `ComponentProps`, `DirtyFlags`, `Event`, `EventKind`, `EventHandler`, `CanvasDrawCallback`, `DynamicSlotFallback`, `InputNodeState`, `SelectionState`, and `ContextTimeoutCallback`.
+- Public scene types include `NodeId`, `NodeKind`, `NodeTransition`, `Easing`, `PageRetention`, `Lifecycle`, `LifecyclePhase`, `Component`, `ComponentProps`, `DirtyFlags`, `UiEvent`, `UiEventKind`, `UiEventHandler`, `CanvasDrawCallback`, `DynamicSlotFallback`, `InputNodeState`, `SelectionState`, and `ContextTimeoutCallback`.
 - `CanvasCaching::{DynamicPerFrame, RetainedStatic}` controls canvas command retention. `AxisAlignedBox3D` is the 3D bounds type.
-- `Length` now includes `FitContent` in addition to `Auto`, `Px`, `Percent`, `Fraction`, `ViewportWidth`, and `ViewportHeight`. `Length::resolve` returns `None` for `Auto`, `FitContent`, and `Fraction`.
+- `Length` variants are `Auto`, `FitContent`, `Px`, `Percent`, `Fraction`, `ViewportWidth`, and `ViewportHeight`. `Length::resolve` returns `None` for `Auto`, `FitContent`, and `Fraction`.
 
 See [Scene](scene.md), [Layout](layout.md), and [Macros](api-macros.md).
 
@@ -96,10 +96,12 @@ See [Rendering](render.md) and [GPU](api-render-gpu.md).
 ## Font, media, and system
 
 - Font: `GlyphAtlas`, `GlyphKey::new(codepoint, size_tenths, bold)`, `RasterizedGlyph`, `SdfGlyphField`, `PackedGlyphAtlas`, `NativeSystemFont`, `SystemFontProvider`, `TextMeasurer`, `TextLayoutResult`, `measure_char_advance`, and `rasterize_glyph`.
+- Native/deterministic metric control: `set_native_text_metrics_enabled`, `set_native_text_metrics_scale`, `native_text_metrics_enabled`, `native_text_metrics_scale`, `with_native_text_metrics`, `measure_effective_char_advance`, `measure_effective_grapheme_advance`, and `measure_effective_glyph_advance_phys`.
+- Glyph metrics: `RasterizedGlyph::advance_px`, `with_subpixel_metrics`, `with_advance_q4_and_bearing`, and generated `get_bearing_x` / `get_advance_q4`. These APIs are available on all targets; OS font engines are target-gated internally and deterministic fallback remains available.
 - Media: `DecodedRgbaImage`, `DecodedHdrImage`, PNG/JPEG/HDR/OpenEXR helpers, `GifDecoder`, `GifStreamPlayer`, `GifEncoder`, `VideoPlaybackPipeline`, `Mp4Demuxer`, `SoftwareVideoDecoder`, `HardwareZeroCopyDecoder`, `MediaSource`, `MediaMetadata`, `ImageAsset`, `GifAnimation`, `LivePhotoAsset`, `VideoTrack`, `AudioTrack`, `PdfDocument`, `HtmlDocument`, `SvgDocument`, and `MediaCodecRegistry`.
 - System: `A11yTree`, `A11yProps`, `PlatformServiceHub`, `SystemPermission`, `PermissionManager`, `ProtocolRegistry`, `DeepLinkEvent`, `SystemEvent`, `SystemEventSubscription`, `TextEditHistory`, `TextSelection`, and `ImePreeditState`.
 
-See [Media and System](api-media-system.md) and [Platforms](platform.md).
+See [Media and System](api-media-system.md), [Fonts](api-fonts.md), and [Platforms](platform.md).
 
 ## Game and 3D
 

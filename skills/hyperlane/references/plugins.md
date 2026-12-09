@@ -53,7 +53,7 @@ Orders are the literal `#[hyperlane::request_middleware(N)]` / `#[hyperlane::res
 
 ## Attachment model
 
-**33 of 40** attach through attribute macros. The macro expands to `inventory::submit!`; `#[hyperlane(server: Server)]` collects submitted hooks, checks order uniqueness, sorts them, and installs them. A manually constructed `Server` must collect the submitted hooks, check order uniqueness, sort them, and then call `handle_hook` for each; adding a dependency alone does not mutate a server.
+**33 of 40** attach through attribute macros. The macro expands to `inventory::submit!`; `#[hyperlane(server: Server)]` collects submitted hooks, checks order uniqueness, sorts them, and installs them. A manually constructed `Server` must collect the submitted hooks, check order uniqueness, sort them, and then call `handle_hook` for each; adding a dependency alone does not mutate a server. The 33 crates register 48 request/response hooks in total.
 
 The seven non-attribute crates are:
 
@@ -91,7 +91,7 @@ Most plugins expose `pub fn init(...) -> &'static Self` backed by `OnceLock`. Su
 
 `scheduler` has no process-global `init`; construct it, add interval/cron jobs, and call `start()`.
 
-Most attribute hooks bypass with `Status::Continue` when their singleton is absent, but this is not a universal transparency rule: `negotiate` falls back to `CompressConfig::default()`, and configured hooks may reject after handling a request. Read each hook and `init` contract.
+All 48 attribute-registered hooks return `Status::Continue` when their singleton/configuration is absent. This is not a universal transparency rule for explicit helpers: `negotiate` falls back to `CompressConfig::default()`, and configured hooks may reject after handling a request. Read each hook and `init` contract.
 
 ## Ordering traps
 

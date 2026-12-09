@@ -2,6 +2,8 @@
 
 Authoritative contract for `euv-verify-protocol/v1`, `euv-verify-baseline/v1`, the five normalized runtime observability channels, their debug/`devtools` transport gates, always-active cold-path panic forensics, and release marker checks.
 
+Source baseline: `euv` `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
+
 ## 1. Measurement Truthfulness (`MeasuredValue<T>`)
 
 Every numeric metric in `VerifyProtocolReportV1` is serialized with `#[serde(tag = "status", rename_all = "snake_case")]`:
@@ -67,6 +69,10 @@ Every suite object carries `status` (`"pass"`, `"fail"`, or `"skipped"`), `elaps
 | `theme_pairs_checked`                 | u64  | `>= 34` for full suite (`>= 2` minimal) |
 | `min_wcag_contrast_ratio`             | f64  | `>= tolerances.min_wcag_contrast_ratio` (`4.5`) |
 | `single_fullscreen_button_violations` | u64  | `== 0` |
+
+`anomaly_error_count` includes all 11 `UiAnomalyRule` variants; the
+`PaintedTextOverlap` rule contributes error findings when unshielded painted
+text lines intersect in the same display-list layer.
 
 ### 3.2 `interaction_logic`
 
@@ -166,7 +172,7 @@ The dispatcher accepts `verify_protocol`, `display_snapshot`, `event_trace`, `ru
 
 Native HTTP `DevAutomationBridge`, native C-ABI `euv_ai_protocol_dispatch_json` / `euv_ai_protocol_free_string`, and WASM `install_wasm_ai_protocol_bridge` / `window.__euvAiProtocol` use `#[cfg(any(debug_assertions, feature = "devtools"))]` plus their target gates. Debug builds compile them automatically. A default release build uses the no-bridge/stub path; the zero-sized stub type is not evidence of zero call overhead or zero binary size.
 
-Hot-path `update_runtime_context` and `record_runtime_breadcrumb` use direct `#[cfg(any(debug_assertions, feature = "devtools"))]` and complementary production blocks inside `euv-core`. Business code calls them normally. There is no `euv_devtools_only!` family and no `install_web_ai_protocol` export.
+Hot-path `update_runtime_context` and `record_runtime_breadcrumb` use direct `#[cfg(any(debug_assertions, feature = "devtools"))]` and complementary production blocks inside `euv-core`. Business code calls them normally. The WASM bridge entry point is `install_wasm_ai_protocol_bridge`.
 
 The five normalized protocol channels are `verify_protocol`, `display_snapshot`, `event_trace`, `runtime_telemetry`, and `panic_forensics`. The bridge serves them under `/euv/*`; pure-Rust callers use the dispatcher and capture APIs. `dispatch_action` is a sixth dispatcher operation, not a sixth normalized report channel.
 

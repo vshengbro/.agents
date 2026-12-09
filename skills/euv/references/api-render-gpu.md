@@ -1,6 +1,6 @@
 # Rendering, adaptive GPU, compute and render graph
 
-Source baseline: `euv` `0.62.0` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
+Source baseline: `euv` `0.67.0` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08`.
 
 Public items from `core/src/render/` are root-re-exported by `euv-core` and the
 `euv` facade. Names/signatures were checked against source; examples are
@@ -171,3 +171,18 @@ upload/decode budgets.
 
 Relevant source tests: `core/tests/gpu_compute_render/`,
 `gpu_pbr_meshlet/`, `backdrop_blur_zorder/`, and `render/`.
+
+## Glyph advances and native metric parity
+
+`RasterizedGlyph::advance_px()` returns the exact fractional physical advance
+from 1/16-pixel storage when populated, otherwise the integer advance.
+`with_subpixel_metrics(advance_px, bearing_x)` and
+`with_advance_q4_and_bearing(advance_q4, bearing_x)` attach renderer metrics.
+Direct GPU text compilation uses the active font provider's native/deterministic
+mode, applies `bearing_x`, and steps spaces/tabs through
+`measure_effective_glyph_advance_phys`; line advances are not shrunk to fit,
+so wrapping, ellipsis, and clipping remain the only overflow controls
+(`core/src/render/gpu/fn.rs:5668-5723`).
+Software rendering uses the same advances and bearings
+(`core/src/render/software/impl.rs:3485`, `:3571`, `:3607`). See
+[Fonts](api-fonts.md) for feature/target gates and tests.

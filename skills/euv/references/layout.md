@@ -1,10 +1,10 @@
 # Layout and style
 
-Source baseline: `core/src/layout/` and `core/src/style/` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
+Source baseline: `core/src/layout/` and `core/src/style/` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
 
-Verification: names/signatures checked against this source tree. Tests and standalone examples were not run for this reference.
+Verification: names/signatures checked against this source tree. Focused layout tests listed in [verification.md](verification.md) passed; standalone examples were not compiled.
 
-Layout is a **deterministic Flexbox/Grid/Block/Positioned engine** implemented in Rust. There is no CSS cascade, selector matching, or CSS style sheet. Every style value is a typed Rust value; `Style` is a `Copy` builder struct with no heap allocation.
+Layout is a **deterministic Flexbox/Grid/Block/Positioned engine** implemented in Rust. The native layout path has no CSS cascade, selector matching, or CSS style sheet; the crate-private HTML preview separately resolves a bounded CSS subset for preview content. Native style values are typed Rust values; `Style` is a `Copy` builder struct with no heap allocation.
 
 ## `Style` builders
 
@@ -50,7 +50,7 @@ Compact and medium styles **replace** the base style for that breakpoint; `resol
 
 `style!` uses the public `StyleApply` trait. `apply_in_place(self, &mut Style)` mutates an accumulator; `into_base_style(self) -> Style` starts from `Style::default()`; `apply_to(self, Style) -> Style` returns an updated copy.
 
-The 7 domain enums implementing `StyleApply` are: `Flex` (`Direction`, `Wrap`, `AlignItems`, `AlignSelf`, `JustifyContent`, `Grow`, `Shrink`, `Basis`), `Layout` (`Display`, `Position`, `Overflow`, `ZIndex`, `GridColumns`, `Transform`), `StyleSize` (written `Size::...` inside `style!`: `Width`, `Height`, `MinWidth`, `MinHeight`, `MaxWidth`, `MaxHeight`, `AspectRatio`), `Space` (`Padding`, `Margin`, `Gap`, `RowGap`, `ColumnGap`, `Inset`), `Paint` (`Background`, `Gradient`, `Border`, `FocusRing`, `Radius`, `CornerRadius`, `Shadow`, `Opacity`), `Text` (`Color`, `Size`, `Weight`, `Family`, `Align`, `Overflow`, `LineHeight`, `LetterSpacing`, `Italic`, `Underline`, `Strikethrough`, `Selectable`, `SelectMode`, `SelectionColor`), and `Interact` (`Cursor`, `PointerEvents`, `StopScroll`, `StopEvent`). `Style` and `Option<Style>` also implement `StyleApply` for base presets and component overrides, and `Style` provides 1:1 fluent builder parity for every variant.
+Public `StyleApply` implementors are `Display`, `Position`, `FlexDirection`, `FlexWrap`, `JustifyContent`, `AlignItems`, `AlignSelf`, `Overflow`, `CursorIcon`, `PointerEvents`, `FontWeight`, `FontFamily`, `TextAlign`, `TextOverflow`, `TextSelectMode`, `Border`, `Shadow`, `LinearGradient`, `CornerRadius`, `Transform2D`, `Style`, `Option<Style>`, `Width`, `Height`, `MinWidth`, `MinHeight`, `MaxWidth`, `MaxHeight`, `FlexBasis`, `AspectRatio`, `Padding`, `Margin`, `Gap`, `RowGap`, `ColumnGap`, `FlexGrow`, `FlexShrink`, `ZIndex`, `GridColumns`, `Inset`, `Background`, `Radius`, `FocusRing`, `Opacity`, `StopScrollPropagation`, `StopEventPropagation`, `TextColor`, `FontSize`, `LineHeight`, `LetterSpacing`, `Italic`, `Underline`, `Strikethrough`, `Selectable`, and `SelectionColor`. Use these concrete public values in `style!`.
 
 See [Macros](api-macros.md) for the one-rule-per-line/no-semicolon grammar.
 
@@ -119,9 +119,13 @@ Public root-exported layout API also includes:
 
 Source tests cover serial/parallel geometry parity across grid, flex, scroll, and overlay scenes, SoA coherence across route swaps/resizes, dirty-span coalescing, worker-pool work stealing, and SIMD/reference parity.
 
+### Native text metrics and cache coherence
+
+`with_native_text_metrics(enabled, scale, body)` installs an unwind-safe thread-local override; `set_native_text_metrics_enabled` / `set_native_text_metrics_scale` set process-wide defaults. Native mode shares OS glyph advances across layout, wrapping, and rendering. The ASCII SIMD measurement fast path is disabled while native metrics are active (`core/src/layout/parallel/fn.rs:155`), and parallel workers receive the active mode and scale before solving (`core/src/layout/parallel/impl.rs:1342`). Text-size cache keys include native mode and quantized scale, so switching metric providers cannot reuse stale widths (`core/src/layout/cache/impl.rs:670`). The wrap boundary uses `WRAP_WIDTH_EPSILON` plus a small guard before treating a measurement as unwrapped, preventing a near-boundary cache entry from poisoning narrower mobile wrap heights (`core/src/layout/cache/impl.rs:445`).
+
 ## Behavioral constraints
 
-- **Logical pixels everywhere.** DPI scale is applied by the renderer; a `Size::Width(Length::Number(100.0))` box is 100 logical px on a 2x display.
+- **Logical pixels everywhere.** DPI scale is applied by the renderer; a `Width::new(Length::Px(100.0))` box is 100 logical px on a 2x display.
 - **No cascade.** Two rules never “win” over each other; the last builder call sets the property. Sharing styles means calling the same `style!`-generated constructor.
 - **Text measurement is part of layout** (`core/src/font/measurer/`), so intrinsic text size is known before paint and layout does not depend on paint-time reflow.
 - **Responsive behavior** comes from `ResponsiveStyle::resolve` plus the `Context` breakpoint signal, not media queries.

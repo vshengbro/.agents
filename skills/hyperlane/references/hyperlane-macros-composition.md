@@ -30,7 +30,7 @@ impl ServerHook for PrologueRoute {
 
 ## epilogue_macros
 
-Injects code after the function body; macros are applied in list order, and generated statements execute in list order; for example, to send before flushing, write `try_send, flush`:
+Injects code after the function body; macros are applied in list order, and generated statements execute in list order; for example, to send before flushing, write `try_send, flush`. The composition position overrides each macro's direct default: a macro that normally injects at entry (such as `flush`) runs after the body inside `epilogue_macros`, and a macro that normally injects at exit (such as `send`) runs before the body inside `prologue_macros`:
 
 ```rust
 #[response_middleware(1)]

@@ -1,6 +1,6 @@
-# euv-ui 0.62.0 verification and protocol gates
+# euv-ui 0.67.0 verification and protocol gates
 
-> Baseline: `euv` `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
+> Baseline: `euv` `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
 > Source of truth: `cli/src/args/enum.rs`, `cli/src/verify/`, `automation/src/verify_protocol/`, `performance/observability/scripts/validate_verify_protocol.py`, and `performance/observability/baselines/v1.json`.
 
 ## 1. CLI surface
@@ -19,7 +19,7 @@ Usage: euv verify [OPTIONS]
   -h, --help                 print help
 ```
 
-`euv --version` reports `euv 0.62.0`. The binary is named `euv` in package `euv-cli`; use `cargo run -p euv-cli --bin euv -- ...` when invoking through Cargo.
+`euv --version` reports `euv 0.67.0`. The binary is named `euv` in package `euv-cli`; use `cargo run -p euv-cli --bin euv -- ...` when invoking through Cargo. `euv inspect --help` still describes “9-rule” anomalies; the source enum has 11 rules, including `PaintedTextOverlap`.
 
 Suite selection:
 
@@ -70,6 +70,26 @@ cargo test -p euv-ui --lib viewport3d::
 
 `euv-ui` integration tests are included through `ui/src/lib.rs` (`#[path = "../tests/mod.rs"]`), so `--lib` is intentional. `euv-docs` and `euv-example` also expose their tests through library test targets.
 
+### Focused tests executed for this synchronization
+
+All commands below passed at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08`:
+
+```sh
+cargo test -p euv-ui --lib html_preview::
+cargo test -p euv-ui --lib code_block_preview_toggle_supports_markdown_html_recursion_guard_and_hides_for_other_langs
+cargo test -p euv-ui --lib markdown_and_streaming_md_mixed_cjk_english_symbols_and_emoji_never_overlap
+cargo test -p euv-core --lib native_text_metrics_single_source_matches_rasterized_advances_for_mixed_cjk_latin_symbols
+cargo test -p euv-core --lib layout_native_text_metrics_allocates_exact_non_overlapping_boxes_for_mixed_inline_runs
+cargo test -p euv-core --lib text_size_cache_wrap_epsilon_boundary_never_poisons_narrower_wrap_height
+cargo test -p euv-core --lib mixed_cjk_latin_symbols_hardware_and_software_renderers_zero_glyph_overlap_and_zero_fit_crush
+cargo test -p euv-core --lib paint_pass_and_renderers_clip_text_overflow_clip_without_sibling_bleed
+cargo test -p euv-core --lib software_and_hardware_renderers_tab_advance_parity_on_mixed_non_ascii_text
+cargo test -p euv-automation --lib painted_text_overlap_detector_catches_mixed_cjk_overflow_and_respects_shields_and_layers
+```
+
+The full workspace, live device/GPU paths, and the complete `euv verify`
+protocol were not run by this documentation synchronization.
+
 ## 3. Report schema and truthfulness
 
 Top-level `VerifyProtocolReportV1` keys are exactly:
@@ -111,7 +131,7 @@ The Python validator has no wall-clock budget assertion. Do not turn an observed
 
 ### UI consistency
 
-Zero required: `anomaly_error_count`, `overlap_count`, `clipping_overflow_count`, `blur_zorder_violation_count`, `single_fullscreen_button_violations`.
+Zero required: `anomaly_error_count`, `overlap_count`, `clipping_overflow_count`, `blur_zorder_violation_count`, `single_fullscreen_button_violations`. The anomaly engine has 11 rules, including `PaintedTextOverlap`.
 
 - `theme_pairs_checked >= 34` for `all` / `ui`.
 - `min_wcag_contrast_ratio >= 4.5` (or the baseline tolerance when explicitly supplied).
@@ -166,7 +186,7 @@ The CLI does not load this baseline implicitly. Pass `--baseline` explicitly to 
 |---|---|
 | `ui/tests/theme` | 17 schemes, 34 Light/Dark token pairs, 9 surface roles, 9 interaction roles, WCAG and hover invariance |
 | `automation` headless protocol | deterministic synthetic scenes under `/verify/*`, `/feed`, and `/docs`; it does not traverse `SHOWCASE_ROUTES` |
-| `example/tests/showcase/redesign` | `redesign_all_routes_mount_cleanly_with_zero_overflow_across_viewports`: 26 static routes plus injected `/promo-live` at 390×844, 1280×800, 1920×1080. `all_27_pages_four_viewports_light_dark_ui_consistency_and_anomaly_audit` retains its source test name but executes the current 26-route registry at four viewports × Light/Dark with zero anomaly errors and no static-route idle leaks, plus a 6-scheme × 2-mode overview audit. `redesign_wcag_contrast_across_all_routes_light_and_dark`: 26 routes × 6 theme pairs at 1280×800 with a 3.0 contrast threshold |
+| `example/tests/showcase/redesign` | `redesign_all_routes_mount_cleanly_with_zero_overflow_across_viewports`: 26 static routes plus injected `/promo-live` at 390×844, 1280×800, 1920×1080. `redesign_wcag_contrast_across_all_routes_light_and_dark`: 26 routes × 6 theme pairs at 1280×800 with a 3.0 contrast threshold. `all_26_pages_and_mixed_cjk_english_symbols_hidpi_2x_painted_text_zero_overlap`: 26 routes × 3 viewports × Light/Dark at 2x, plus mixed Markdown/HTML widgets, requiring zero `PaintedTextOverlap` findings |
 | `example/tests/showcase/fullscreen_parity` | 8 fullscreen routes × Light/Dark × compact/desktop with Shadcn; game exit-button checks |
 | `example/tests/showcase/platform` | 6 platform routes at 390×844 and 1920×1080 |
 | `docs/tests/viewer_fixes` | real `/directory` navigation, project-scoped sidebar behavior, catalog SHA copy auto-reset, static HTML copy reset |

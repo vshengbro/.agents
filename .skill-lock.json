@@ -30,16 +30,16 @@
       "sourceType": "local",
       "skillPath": "skills/ctares/SKILL.md",
       "installedAt": "2026-11-27T02:25:56.210Z",
-      "updatedAt": "2026-12-08T21:28:59.317Z",
-      "skillFolderHash": "dd717dbbc7d98be9e95b7f28caff30f3e3cf769c"
+      "updatedAt": "2026-12-09T21:30:49.475Z",
+      "skillFolderHash": "fa2e96cd23f5d31897f3d52786defcfbb82119ff"
     },
     "euv": {
       "source": "local",
       "sourceType": "local",
       "skillPath": "skills/euv/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-09T15:58:34.886Z",
-      "skillFolderHash": "416ec83c201e9859ff97b9d15064e64fdeff437a"
+      "updatedAt": "2026-12-09T22:40:52.466Z",
+      "skillFolderHash": "1a7b4ee34771d6334b93ce29f5b3c2306f91ef1b"
     },
     "git-standards": {
       "source": "local",
@@ -70,8 +70,8 @@
       "sourceType": "local",
       "skillPath": "skills/hyperlane/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-08T21:25:29.728Z",
-      "skillFolderHash": "9eaed2691eb9bedffea93f4fb456e2cb5b9c95ae"
+      "updatedAt": "2026-12-09T19:38:33.116Z",
+      "skillFolderHash": "16d175d8672dcd2b9486151bd2662ef845fc24a0"
     },
     "rust-standards": {
       "source": "local",

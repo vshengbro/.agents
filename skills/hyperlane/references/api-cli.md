@@ -8,6 +8,13 @@ The CLI has **four subcommands** — `watch`, `new`, `template`, `fmt` — plus 
 
 There is no separate subcommand help parser. `--help` is handled by the top-level parser wherever it is encountered; verified behavior is `watch --help` → top-level help/exit 0, `fmt --help` and `new --help` → top-level help/exit 0, but `template --help` → “Template type is required”/exit 1 because the template type remains unset. Use top-level `--help` for reliable usage output.
 
+Command behavior and parser constraints:
+
+- `watch` uses `notify` directly (the help text's `cargo-watch` wording is stale), requires a `src/` directory, watches it recursively, and restarts `cargo run` only for `.rs` events.
+- `new <PROJECT_NAME>` validates a single path segment, requires `git`, refuses an existing target, and clones `https://github.com/hyperlane-dev/hyperlane-quick-start` by default. `NewProjectConfig` can override the URL for library callers.
+- `template <TYPE> [SUBTYPE] <NAME>` writes under `./application/<type>/<name>`; `model` requires `application`, `request`, or `response` as the subtype. Component names are nonempty, cannot start with `-`, and otherwise allow only ASCII alphanumerics, `_`, and `-`.
+- Unknown arguments are ignored. A trailing `fmt --path` without a value leaves `fmt_path` unset, so formatting falls back to `.`; supply both `--check` and a path explicitly in automation.
+
 `fmt` accepts `--check`, `--path <PATH>`, and a positional path. For workspace or `Cargo.toml` targets, its exact order is:
 
 1. `crate_cli::execute_unified_fmt` (text files, derives, and `cargo fmt`).

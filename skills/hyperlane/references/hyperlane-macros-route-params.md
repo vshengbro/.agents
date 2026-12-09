@@ -101,3 +101,5 @@ struct FileRoute;
 >
 > - `{key}` — simple dynamic route matching one path segment
 > - `{key:regex}` — regex dynamic route matching all remaining path segments when placed at the end of the path
+
+Do not rely on registration order for overlapping patterns. Exact static routes win first; dynamic routes for the segment count are searched in `RoutePattern` order, then same-count regex routes in `RoutePattern` order, then shorter tail-regex routes. `RouteSegment` orders static literals before dynamic parameter names before regex segments, with lexical comparison inside each class. Dynamic/regex duplicate parsed patterns and invalid regexes are rejected; static duplicates are rejected only when the raw pattern strings match (so `/foo` and `foo` can both register). `Server::route` and `Server::handle_hook` unwrap the resulting error and panic.

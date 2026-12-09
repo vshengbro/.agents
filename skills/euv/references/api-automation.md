@@ -1,7 +1,7 @@
 # `euv-automation` public API
 
-Source: `automation/src/` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` /
-`0.62.0`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
+Source: `automation/src/` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` /
+`0.67.0`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source. The headless verify runner and Python validators were not
 rerun for this reconciliation. Live device and cross-platform behavior require
 the intended target/device.
@@ -110,11 +110,18 @@ five `/euv/*` verification endpoints.
 
 `UiAnomalyAuditor`, `UiAnomalyAuditConfig`, `UiAnomalyFinding`,
 `UiAnomalyReport`, `UiAnomalyRule`, and `UiAnomalySeverity` implement layout and
-interaction auditing. `UiAnomalyRule` currently has **10 variants**:
+interaction auditing. `UiAnomalyRule` currently has **11 variants**:
 `EdgeFlushInset`, `ClippedOrOverflowingContent`, `SafeAreaCollision`,
 `SiblingOverlap`, `ContrastFloor`, `SiblingControlHeightParity`,
 `ScrollTrapWithoutChaining`, `ReactiveRenderCoherency`,
-`DisplayListZOrder`, and `DualScrollRegion`.
+`DisplayListZOrder`, `DualScrollRegion`, and `PaintedTextOverlap`.
+
+`UiAnomalyAuditConfig::with_painted_text_overlap(bool)` controls the new rule;
+`ANOMALY_DEFAULT_PAINTED_TEXT_OVERLAP_TOLERANCE = 2.0` is the public default, and
+`get_painted_text_overlap_tolerance()` exposes the configured value. `audit_painted_text_overlaps(display_list, region, scale, tolerance)`
+uses native OS metrics, while `audit_painted_text_overlaps_with_mode(..., use_native)`
+can match deterministic headless metrics. `audit_text_native_box_fit` reports
+text whose native painted width exceeds its declared box.
 
 `UiAnomalyReport` provides `is_clean`, `is_strictly_clean`, `has_rule`,
 `findings_for_rule`, `assert_clean`, `assert_strictly_clean`,
@@ -186,3 +193,8 @@ Minimal dispatcher request:
 The CLI wrapper is `euv verify`; see [CLI](api-cli.md),
 [Protocol Schema](protocol-schema.md) for gates and report interpretation,
 and [Performance](api-performance.md) for baseline and validator commands.
+
+Source evidence: `automation/src/anomaly/enum.rs:6-29`,
+`automation/src/anomaly/struct.rs:146-190`, and
+`automation/src/anomaly/impl.rs:298`, `:966`, `:989`, `:1199`.
+`automation/tests/anomaly/fn.rs:1284` passed at this baseline.

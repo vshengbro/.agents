@@ -1,6 +1,6 @@
 # Runtime services and parallel/SoA layout
 
-Source baseline: `euv` `0.62.0` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
+Source baseline: `euv` `0.67.0` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08`.
 
 `euv-core` declares the source groups as private modules and root-re-exports their
 public items; the `euv` facade then does `pub use { euv_core::*, euv_macros::* }`.
@@ -187,6 +187,13 @@ fn example() {
 GPU eligibility is only a planning decision. Actual compute dispatch currently
 reports hardware readiness only for the Metal hardware backend; other targets
 use the CPU reference path or reject the subtree.
+
+Native text metrics are process-wide by default and thread-local inside
+`with_native_text_metrics`; parallel layout propagates both mode and DPI scale
+to workers. Text measurement caches key native mode and quantized scale, and
+the ASCII SIMD fast path is bypassed while native metrics are active. See
+[Layout](layout.md#native-text-metrics-and-cache-coherence) and
+[Fonts](api-fonts.md).
 
 ## Scene layout SoA and GPU packing
 

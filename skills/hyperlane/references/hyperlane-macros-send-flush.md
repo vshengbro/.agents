@@ -14,7 +14,7 @@
 
 > [!tip]
 >
-> `hyperlane-macros` provides attribute macros for sending and flushing network data, automatically sending a response or flushing the buffer after a route handler finishes.
+> `hyperlane-macros` provides attribute macros for sending and flushing network data. The send attributes run after the function body; direct flush attributes run at function entry, so use `epilogue_macros` when flushing must follow a send.
 
 ## Send Macros
 
@@ -78,6 +78,10 @@ async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
 
 Attempt to flush the network buffer. The macro expands to `let _: Result<(), ResponseError> = stream.try_flush().await;` and discards the result; call `stream.try_flush().await` explicitly when the error must be handled:
 
+> [!important]
+>
+> Direct `#[try_flush]` / `#[flush]` inject at function entry. Use `#[epilogue_macros(try_send, try_flush)]` to send and then flush after the body:
+
 ```rust
 use hyperlane::*;
 use hyperlane_macros::*;
@@ -90,9 +94,7 @@ impl ServerHook for TryFlushRoute {
         Self
     }
 
-    #[response_body("flush test")]
-    #[try_send]
-    #[try_flush]
+    #[epilogue_macros(response_body("flush test"), try_send, try_flush)]
     async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
         Status::Continue
     }
@@ -104,9 +106,7 @@ impl ServerHook for TryFlushRoute {
 Force-flush the network buffer and panic on failure:
 
 ```rust
-#[response_body("flush")]
-#[send]
-#[flush]
+#[epilogue_macros(response_body("flush"), send, flush)]
 async fn handle(self, stream: &mut Stream, ctx: &mut Context) -> Status {
     Status::Continue
 }

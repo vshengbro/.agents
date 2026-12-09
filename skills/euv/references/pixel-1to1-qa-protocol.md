@@ -1,5 +1,7 @@
 # Pixel, Layout, and Motion 1:1 QA Verification Protocol
 
+Source baseline: `euv` `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
+
 Deterministic verification loop ensuring every restored `euv` + `euv-ui` screen matches its source image, design mockup, video recording, or natural-language specification at 1:1 detail quality across desktop, mobile, Light/Dark modes, and high-refresh targets.
 
 ---
@@ -38,7 +40,7 @@ let capture: AiSameFrameCapture = AiSchemaProtocol::capture_same_frame(
 );
 assert!(capture.get_synced());
 
-// 2. Full 10-rule automated UI anomaly audit
+// 2. Full 11-rule automated UI anomaly audit
 let strict_config: UiAnomalyAuditConfig = UiAnomalyAuditConfig::strict();
 driver.assert_no_ui_anomalies(&strict_config)?;
 
@@ -58,9 +60,9 @@ Always inspect rendered screenshots directly with `read_file` — never rely sol
 
 ---
 
-## 3. Automated 10-Rule `UiAnomalyAuditor` Gate
+## 3. Automated 11-Rule `UiAnomalyAuditor` Gate
 
-Every restored screen MUST pass all 10 `UiAnomalyRule` checks cleanly (`UiAnomalyReport::assert_clean()`):
+Every restored screen MUST pass all 11 `UiAnomalyRule` checks cleanly (`UiAnomalyReport::assert_clean()`):
 
 1. **`EdgeFlushInset`**: No bordered child card/panel/table sits flush against or protrudes outside a bordered rounded parent card.
 2. **`ClippedOrOverflowingContent`**: No visible text, control, or child clips unintentionally outside a non-`ScrollView` `Overflow::Hidden` ancestor.
@@ -72,6 +74,7 @@ Every restored screen MUST pass all 10 `UiAnomalyRule` checks cleanly (`UiAnomal
 8. **`ReactiveRenderCoherency`**: Clicking any interactive control updates rendered RGBA pixels on the next frame (`audit_click_repaints`).
 9. **`DisplayListZOrder`**: No rendered text command is occluded by a later opaque fill primitive in the same layer and region.
 10. **`DualScrollRegion`**: No bounded widget or subtree exposes two competing scroll regions on the same axis simultaneously.
+11. **`PaintedTextOverlap`**: No two unshielded painted `TextRun` lines intersect in the same display-list layer; native and deterministic metric modes must both be audited where applicable.
 
 ---
 
@@ -97,10 +100,10 @@ Verify every single item before signing off:
 
 - [ ] **1px Hairlines & Single-Stroke Rounded Borders**: Outer rounded borders are crisp, continuous, and unclipped at all 4 corners (no double borders, no missing bottom/right border edges).
 - [ ] **Typography Fidelity & Stretched Accent Bars**: Exact hierarchy across titles, subtitles, KPIs, body copy, captions, and monospace code (`muted_foreground` `#52525B` Light / `#B4B4BD` Dark, Eva Bold WCAG code tokens); proper `LineHeight`, `LetterSpacing`, `FontWeight`, baseline alignment, and wrap vs. `TextOverflow::Ellipsis` / `TextOverflow::Clip`. Left accent bars beside wrapping headings (`EuvHeader`, Markdown `H1`, `EuvDocToc`, Docs TOC) stretch cleanly across multi-line titles (`AlignItems::Stretch` + `AlignSelf::Stretch` + `MinHeight`), and `EuvTimeline` dots stay inline with the first title line.
-- [ ] **Zero Card / Row Text Overflow**: Wrapped `text` inside cards carries `Size::Width(Length::Percent(100.0))`; text inside flex rows carries `Flex::Grow(1.0)` + `Flex::Shrink(1.0)` + `Size::MinWidth(Length::Number(0.0))` so long strings never push sibling icons/buttons off-screen; styled `row` / `bind_style` `column` nodes explicitly declare their `FlexDirection`.
-- [ ] **Equal-Width Single-Line Controls**: `EuvActionRow`, `EuvTabs`, and `EuvSegmented` items maintain identical height and balanced widths (`Flex::Basis(Length::Number(0.0))` + `Flex::Grow(1.0)`); `EuvButton::fill(true)` preserves `min_height` inside columns; at most one `Primary` button per action group.
+- [ ] **Zero Card / Row Text Overflow**: Wrapped `text` inside cards carries `Width::new(Length::Percent(100.0))`; text inside flex rows carries `FlexGrow::new(1.0)` + `FlexShrink::new(1.0)` + `MinWidth::new(Length::Px(0.0))` so long strings never push sibling icons/buttons off-screen; styled `row` / `bind_style` `column` nodes explicitly declare their `FlexDirection`.
+- [ ] **Equal-Width Single-Line Controls**: `EuvActionRow`, `EuvTabs`, and `EuvSegmented` items maintain identical height and balanced widths (`FlexBasis::new(Length::Px(0.0))` + `FlexGrow::new(1.0)`); `EuvButton::fill(true)` preserves `min_height` inside columns; at most one `Primary` button per action group.
 - [ ] **Strict Hover-Invariant Text & Geometry (All 34 Themes)**: Hovering or pressing ANY button, nav item, tab, segmented pill, toggle, dropdown option, pager card, or doc link produces visible contrast-safe background tint (`>= 4.5:1` WCAG 2.1 AA) with bit-exact foreground color (`hover.fg == idle.fg`, `pressed.fg == idle.fg`), zero text content/weight mutation, and bit-exact border/geometry invariance (`hover.border == idle.border`, `pressed.border == idle.border`, **0.0px** reflow; static HTML Docs CSS likewise background-only).
-- [ ] **Scroll Chaining & Mobile Scrollbars**: Wheel/touch drags chain smoothly across nested scrollables with zero `Interact::StopScroll(true)` on inline scrollables (`EuvCommand`, right sticky TOC); reverse direction scrolls immediately at boundaries; **zero scrollbars** render at mobile viewport sizes (`viewport_w < 900px` or `viewport_h < 540px`) while desktop retains scrollbars.
+- [ ] **Scroll Chaining & Mobile Scrollbars**: Wheel/touch drags chain smoothly across nested scrollables with zero `StopScrollPropagation::new(true)` on inline scrollables (`EuvCommand`, right sticky TOC); reverse direction scrolls immediately at boundaries; **zero scrollbars** render at mobile viewport sizes (`viewport_w < 900px` or `viewport_h < 540px`) while desktop retains scrollbars.
 - [ ] **Route-Transition Chrome Reveal, Active Pill & Bi-Directional Sync**: Every route switch (click, back/forward, deep link, swipe — even mid-fling!) immediately reveals hidden top and bottom navigation bars, cancels leaked scroll inertia, preserves the exact active `EuvBottomNav` pill position using `cancel_node_transitions` (never `cancel_subtree_transitions` on router/shell ancestors), and keeps topbar controls synchronized bi-directionally with `/settings` and `/themes` live and across `PageRetention::Freeze`.
 - [ ] **Rich Content & Chart Clearance**: `EuvEChart` titles, subtitles, legends, `MarkPoint` pins, `MarkLine` badges, and radial labels have zero top clipping; `EuvCodeBlock` preserves leading indentation (`TextOverflow::Clip`); `EuvMarkdownTable` and `EuvMermaid` scroll smoothly in 2D and open cleanly in edge-to-edge fullscreen.
 - [ ] **SafeArea, Soft-Keyboard Clearance & Fullscreen**: Top bars, bottom docks, drawers, sheets, and fullscreen HUD controls clear hardware notches, Dynamic Island, status bars, home indicators, and rounded screen corners cleanly. `SafeAreaInsets.bottom` stays strictly free of `ime.bottom`; opening the soft keyboard hides the floating mobile bottom dock, lifts focused inputs `>= 16dp` above the keyboard top (`12dp` below top chrome), and re-clamps with zero trailing void on hide.
@@ -119,7 +122,7 @@ For every animated transition or gesture restored from a video/recording:
 3. **Invariant Assertions**:
    - `synced == true` on every captured frame.
    - Strictly monotonic bounding-box progression on drawers, sheets, chrome bars, and route slides (zero overshoot past target rest coordinates).
-   - `rgba_fnv1a` changes across active motion frames and stabilizes identically once `has_active_animations == false`.
+   - `capture.rgba_fnv1a_value()` changes across active motion frames and stabilizes identically once `has_active_animations == false`.
    - Interrupted / retargeted gestures (e.g., dragging halfway then releasing back, or pressing Escape mid-open) recover symmetrically with zero visual pop or stuck scrim.
 4. **High-Hz Latency & Zero-Alloc Gate**: Verify smooth frame pacing and zero steady-state heap allocations against release budgets (**240Hz `<= 4.17ms`**, **360Hz `<= 2.78ms`**, **480Hz `<= 2.08ms`**) via `./scripts/bench/stress-bench.sh --runs 3` when introducing custom animations, canvases, or 3D scenes.
 
