@@ -10,9 +10,9 @@ Authoritative mapping from visual UI structures, Figma Auto-Layout frames, desig
 
 ### Compile-Time Hard Rules (`euv-macros` + `rust-standards`)
 - **Pre-bound keyless `style!` ONLY**: Every `style! { ... }` block MUST live outside `view!` (either as a `let s: Style = style! { ... };` variable, a helper `fn`, or a reactive closure `let s = move || -> Style { ... style! { ... } };`).
-- **One typed `StyleApply` rule per line, zero semicolons**: Legacy `key: value` entries, inline `style: { ... }` inside `view!`, loose style props inside `view!`, and semicolons inside `style!` are compile errors.
+- **One typed `StyleApply` rule per line, zero semicolons**: Parameterized style wrappers must use `Type::new(...)` (bare tuple construction such as `Width(...)`), legacy `key: value` entries, inline `style: { ... }` inside `view!`, loose style props inside `view!`, and semicolons inside `style!` are compile errors.
 - **Named component attributes only**: Write `EuvButton { label: "Save" tokens: tokens }` — positional `EuvButton("Save")` is a compile error.
-- **Custom components**: Derive `Props`, implement `#[component] impl MyWidget { fn render(&self) -> NodeId { ... } }`, and accept `style: Option<Style>` merged via `*style` inside a pre-bound `style!` block.
+- **Custom components**: Place `#[component]` (or `#[component(lifecycle)]` / `#[component(retention = Freeze)]`) on the `struct` (never on `impl`), derive `Props`, implement inherent `fn render(&self) -> NodeId { ... }`, and accept `style: Option<Style>` merged via `extra_style` inside a pre-bound `style!` block.
 - **Closures outside `view!`**: Bind multi-statement event handlers, canvas painters, and reactive closures to `let` bindings or helper functions before `view! { ... }`.
 - **Reactive state & accessors**: Mutate `Signal<T>` exclusively via `.set(...)` or `.set_if_changed(...)` (never `.update(...)`). Type-annotate all `let` bindings and closure parameters, and prefer Lombok getters (`tokens.get_palette()`, `palette.get_foreground()`) over direct `self.field` access.
 
@@ -22,6 +22,7 @@ Authoritative mapping from visual UI structures, Figma Auto-Layout frames, desig
 use euv::*;
 use euv_ui::*;
 
+#[component]
 #[derive(Clone, Data, New, Props)]
 pub struct MetricTile {
     pub(crate) label: String,
@@ -33,9 +34,8 @@ pub struct MetricTile {
     pub(crate) style: Option<Style>,
 }
 
-#[component]
 impl MetricTile {
-    fn render(&self) -> NodeId {
+    pub fn render(&self) -> NodeId {
         let label_text: String = self.get_label().clone();
         let value_text: String = self.get_value().clone();
         let fallback_tokens: ThemeTokens = self.get_tokens();
@@ -46,12 +46,12 @@ impl MetricTile {
             let geometry: ThemeGeometry = live.get_geometry();
             style! {
                 FlexDirection::Column
-                Width(Length::Percent(100.0))
-                Padding(Edges::all(SPACE_LG))
-                Gap(SPACE_XS)
+                Width::new(Length::Percent(100.0))
+                Padding::new(Edges::all(SPACE_LG))
+                Gap::new(SPACE_XS)
                 Overflow::Hidden
-                Radius(geometry.get_radius_lg())
-                Background(palette.get_card())
+                Radius::new(geometry.get_radius_lg())
+                Background::new(palette.get_card())
                 Border::new(geometry.get_border_width(), palette.get_border())
                 geometry.get_shadow_sm()
                 extra_style
@@ -60,10 +60,10 @@ impl MetricTile {
         let label_style = move || -> Style {
             let palette: ThemePalette = use_live_tokens(fallback_tokens).get_palette();
             style! {
-                Width(Length::Percent(100.0))
-                FontSize(12.0)
+                Width::new(Length::Percent(100.0))
+                FontSize::new(12.0)
                 FontWeight::Medium
-                TextColor(palette.get_muted_foreground())
+                TextColor::new(palette.get_muted_foreground())
                 Overflow::Hidden
                 TextOverflow::Ellipsis
             }
@@ -71,10 +71,10 @@ impl MetricTile {
         let value_style = move || -> Style {
             let palette: ThemePalette = use_live_tokens(fallback_tokens).get_palette();
             style! {
-                Width(Length::Percent(100.0))
-                FontSize(24.0)
+                Width::new(Length::Percent(100.0))
+                FontSize::new(24.0)
                 FontWeight::Bold
-                TextColor(palette.get_card_foreground())
+                TextColor::new(palette.get_card_foreground())
                 Overflow::Hidden
                 TextOverflow::Ellipsis
             }
@@ -100,12 +100,12 @@ impl MetricTile {
 
 | Category | Verified Keyless `StyleApply` Rules |
 | :-- | :-- |
-| **Layout & Positioning** | `Display`, `Position`, `Inset(Edges)`, `ZIndex(i32)`, `Overflow`, `AspectRatio(f32)` |
-| **Flex & Grid** | `FlexDirection`, `FlexWrap`, `JustifyContent`, `AlignItems`, `AlignSelf`, `FlexBasis(Length)`, `FlexGrow(f32)`, `FlexShrink(f32)`, `GridColumns(...)`, `Gap(f32)`, `RowGap(f32)`, `ColumnGap(f32)` |
-| **Sizing & Spacing** | `Width(Length)`, `Height(Length)`, `MinWidth(Length)`, `MinHeight(Length)`, `MaxWidth(Length)`, `MaxHeight(Length)`, `Padding(Edges)`, `Margin(Edges)` |
-| **Paint, Border & Effects** | `Background(Color)`, `LinearGradient`, `Border::new(width, color)`, `Radius(f32)`, `CornerRadius`, `Shadow`, `FocusRing`, `Opacity(f32)`, `Transform2D` |
-| **Typography & Selection** | `TextColor(Color)`, `FontSize(f32)`, `FontWeight`, `FontFamily`, `LineHeight(f32)`, `LetterSpacing(f32)`, `TextAlign`, `TextOverflow`, `Italic(bool)`, `Underline(bool)`, `Strikethrough(bool)`, `TextSelectMode`, `Selectable(bool)`, `SelectionColor(Color)` |
-| **Interaction & Composition** | `CursorIcon`, `PointerEvents`, `StopScrollPropagation(bool)`, `StopEventPropagation(bool)`, `Style`, `Option<Style>` |
+| **Layout & Positioning** | `Display`, `Position`, `Inset::new(Edges)`, `ZIndex::new(i32)`, `Overflow`, `AspectRatio::new(f32)` |
+| **Flex & Grid** | `FlexDirection`, `FlexWrap`, `JustifyContent`, `AlignItems`, `AlignSelf`, `FlexBasis::new(Length)`, `FlexGrow::new(f32)`, `FlexShrink::new(f32)`, `GridColumns::new(...)`, `Gap::new(f32)`, `RowGap::new(f32)`, `ColumnGap::new(f32)` |
+| **Sizing & Spacing** | `Width::new(Length)`, `Height::new(Length)`, `MinWidth::new(Length)`, `MinHeight::new(Length)`, `MaxWidth::new(Length)`, `MaxHeight::new(Length)`, `Padding::new(Edges)`, `Margin::new(Edges)` |
+| **Paint, Border & Effects** | `Background::new(Color)`, `LinearGradient`, `Border::new(width, color)`, `Radius::new(f32)`, `CornerRadius`, `Shadow`, `FocusRing`, `Opacity::new(f32)`, `Transform2D` |
+| **Typography & Selection** | `TextColor::new(Color)`, `FontSize::new(f32)`, `FontWeight`, `FontFamily`, `LineHeight::new(f32)`, `LetterSpacing::new(f32)`, `TextAlign`, `TextOverflow`, `Italic::new(bool)`, `Underline::new(bool)`, `Strikethrough::new(bool)`, `TextSelectMode`, `Selectable::new(bool)`, `SelectionColor::new(Color)` |
+| **Interaction & Composition** | `CursorIcon`, `PointerEvents`, `StopScrollPropagation::new(bool)`, `StopEventPropagation::new(bool)`, `Style`, `Option<Style>` |
 
 ---
 
@@ -116,9 +116,9 @@ impl MetricTile {
 | `view` | Generic box / container / absolute overlay / divider |
 | `column` | Vertical flex stack (`FlexDirection::Column`) |
 | `row` | Horizontal flex stack (`FlexDirection::Row`) |
-| `grid` | Multi-column CSS-grid-like layout (`GridColumns(...)`) |
+| `grid` | Multi-column CSS-grid-like layout (`GridColumns::new(...)`) |
 | `scroll` | Scrollable viewport with universal scroll chaining |
-| `text` | Native HiDPI shaped text node (set `Width(Length::Percent(100.0))` to wrap cleanly inside cards) |
+| `text` | Native HiDPI shaped text node (set `Width::new(Length::Percent(100.0))` to wrap cleanly inside cards) |
 | `image` | Zero-copy `ImageBuffer` bitmap surface |
 | `input` | Native editable text input primitive |
 | `canvas` | Retained/immediate vector `DisplayList` surface (`CanvasCaching::RetainedStatic` for static icons/emblems) |
@@ -137,7 +137,7 @@ impl MetricTile {
 | Page title & subtitle header | `EuvHeader`, `EuvNavbar`, `EuvFooter` | Concise 1–2 word mobile navbar titles with `TextOverflow::Ellipsis` |
 | Sidebar route list / bottom capsule nav | `EuvSidebarNav`, `EuvBottomNav`, `EuvNavItem` | Pure percentage-flex active pill on `EuvBottomNav`; auto-scroll active sidebar item into view |
 | Multi-route switching with state retention | `EuvRouter`, `EuvRouterOutlet`, `EuvLink` | `PageRetention::Freeze` preserves scroll & state; triggers unconditional chrome reveal on switch |
-| Horizontal tabs / segmented pill bar | `EuvTabs`, `EuvSegmented` | Single-line equal-width (`FlexBasis(Length::Px(0.0))` + `FlexGrow(1.0)`) + `TextOverflow::Ellipsis` |
+| Horizontal tabs / segmented pill bar | `EuvTabs`, `EuvSegmented` | Single-line equal-width (`FlexBasis::new(Length::Px(0.0))` + `FlexGrow::new(1.0)`) + `TextOverflow::Ellipsis` |
 | Breadcrumbs, pagination, steppers, accordion, TOC, menus | `EuvBreadcrumb`, `EuvPagination`, `EuvSteps`, `EuvAccordion`, `EuvToc`, `EuvNavigationMenu`, `EuvMenubar` | Explicit 4px-grid hover padding & `radius_sm`/`radius_md` corners |
 | Documentation chrome (TOC, prev/next pager, section nav, meta) | `EuvDocToc`, `EuvDocPager`, `EuvDocSectionNav`, `EuvDocMetaBar` | Full doc-site layout parity |
 
@@ -145,7 +145,7 @@ impl MetricTile {
 | Visual Pattern | Authoritative `euv-ui` Component | Key Restoration Notes |
 | :-- | :-- | :-- |
 | Elevated surface card / KPI stat card / KPI grid | `EuvCard`, `EuvStatCard`, `EuvStatGrid`, `EuvPanel` | `Overflow::Hidden` on cards; outer rounded border emitted once after `PopClip` |
-| Responsive grid, spacing, divider, aspect ratio, split panes | `EuvGrid`, `EuvSpace`, `EuvDivider`, `EuvSeparator`, `EuvAspectRatio`, `EuvSplitter`, `EuvResizable`, `EuvCollapsible`, `EuvScrollArea` | Never set `StopScrollPropagation(true)` on ordinary inline `EuvScrollArea` |
+| Responsive grid, spacing, divider, aspect ratio, split panes | `EuvGrid`, `EuvSpace`, `EuvDivider`, `EuvSeparator`, `EuvAspectRatio`, `EuvSplitter`, `EuvResizable`, `EuvCollapsible`, `EuvScrollArea` | Never set `StopScrollPropagation::new(true)` on ordinary inline `EuvScrollArea` |
 
 ### Buttons, Controls & Forms
 | Visual Pattern | Authoritative `euv-ui` Component | Key Restoration Notes |
@@ -158,7 +158,7 @@ impl MetricTile {
 ### Overlays, Feedback & Navigation Portals
 | Visual Pattern | Authoritative `euv-ui` Component | Key Restoration Notes |
 | :-- | :-- | :-- |
-| Centered dialog / destructive confirmation / command palette | `EuvModal`, `EuvAlertDialog`, `EuvCommand` | Register in `EuvOverlayStack` (LIFO Back/Escape); use `EuvCommand::frameless(true)` inside `EuvModal`; never set `StopScrollPropagation(true)` on `EuvCommand` |
+| Centered dialog / destructive confirmation / command palette | `EuvModal`, `EuvAlertDialog`, `EuvCommand` | Register in `EuvOverlayStack` (LIFO Back/Escape); use `EuvCommand::frameless(true)` inside `EuvModal`; never set `StopScrollPropagation::new(true)` on `EuvCommand` |
 | Side slide-over drawer / mobile bottom sheet / in-app WebView sheet | `EuvDrawer`, `EuvSheet`, `EuvWebViewSheet`, `EuvExternalLink` | Monotonic zero-overshoot `EaseOutQuint`/`EaseOutCubic`, reactive `SafeAreaInsets`, compact single-row `EuvWebViewSheet` header (no redundant protocol badge), interactive drag grabber |
 | Anchored popover, hover card, tooltip, right-click menu | `EuvPopover`, `EuvHoverCard`, `EuvTooltip`, `EuvContextMenu` | `Z_INDEX_TOOLTIP (140)` / `Z_INDEX_FLOATING (150)`; register on `EuvOverlayStack`; clear subtree hover on close |
 | Toasts, banners, alerts, progress, loading skeletons, empty states | `EuvToast`, `EuvSonner`, `EuvNotification`, `EuvAlert`, `EuvProgress`, `EuvSkeleton`, `EuvSpinner`, `EuvLoading`, `EuvEmpty` | Semantic `EuvTone` colors with guaranteed readable foreground |
@@ -168,7 +168,7 @@ impl MetricTile {
 | :-- | :-- | :-- |
 | Typography, badges, tags, avatars, vector icons, keycaps | `EuvTypography`, `EuvBadge`, `EuvTag`, `EuvAvatar`, `EuvIcon` (`EuvIconName`), `EuvKbd` | Prefer native vector `EuvIcon` (`Copy`, `Check`, `Maximize`, `Minimize`, `Close`, `Search`, `Sun`, `Moon`, `Palette`, `Menu`, `Play`, `Pause`, `Refresh`, `Trash`, `ChevronDown`, `ArrowLeft`, `ArrowRight`) |
 | Lists, trees, timelines, tables, data tables, virtualized lists, carousels | `EuvList`, `EuvItem`, `EuvTree`, `EuvTimeline`, `EuvTable`, `EuvDataTable`, `EuvVirtualList`, `EuvCarousel` | `EuvTimeline` aligns dots inline via `FlexDirection::Row`; use `EuvVirtualList` for large datasets (>100 rows) |
-| Markdown, syntax-highlighted code blocks, Mermaid diagrams | `EuvMarkdown` (`EuvMarkdownTable`), `EuvCodeBlock`, `EuvMermaid` | GFM/math/alerts; stretched `H1`/TOC accent bars; `EuvCodeBlockSizeMode::AutoExpand` + `TextOverflow::Clip`; 11 vector Mermaid families + 2D scroll + fullscreen |
+| Markdown, syntax-highlighted code blocks, Mermaid diagrams | `EuvMarkdown` (`EuvMarkdownTable`), `EuvCodeBlock` (`EuvCodeLanguage`), `EuvMermaid` | GFM/math/alerts; stretched `H1`/TOC accent bars; `EuvCodeBlockSizeMode::AutoExpand` + `TextOverflow::Clip` + `Markdown`/`Html` `Preview`/`Code` toggle (`default_preview`, `allow_preview`); 11 vector Mermaid families + 2D scroll + fullscreen |
 | Charts & dashboards (20+ ECharts series or lightweight chart) | `EuvEChart` (`EuvChartOption`), `EuvChart` | Full Apache ECharts parity (`Line`, `Bar`, `Pie`, `Scatter`, `Radar`, `Candlestick`, `Heatmap`, `Treemap`, `Sunburst`, `Sankey`, `Gauge`, `Graph`, `GeoMap`, etc.) with zero top clipping, DataZoom, and fullscreen |
 | Video, audio, PDF, AI chat bubbles/traces/attachments | `EuvVideoPlayer`, `EuvAudioPlayer`, `EuvPdfViewer`, `EuvBubble`, `EuvAttachment`, `EuvTrace`, `EuvMarker`, `EuvQuestionnaire` | Media playback freezes to 0% CPU/GPU on `SystemEvent::Background` |
 | Interactive 3D viewport / Blender / glTF / shader studio | `EuvViewport3D` (`EuvViewport3DMode::Game`/`Studio`, `World3D`, `Renderer3D`) | Camera sync, collapsible Studio inspector rail, global monotonic mesh revisions, full GPU shader parity across Metal/GLES3/D3D11/WebGL2, edge-to-edge fullscreen |

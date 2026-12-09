@@ -23,12 +23,12 @@ Break the screenshot into an explicit scene-tree blueprint before coding:
 ### Step 1.3: Exact Visual Token Extraction
 Extract every visual property systematically:
 1. **Colors & Surfaces**: Sample canvas `background`, elevated `card`/`panel` fills, muted/tinted sub-surfaces, primary/secondary/accent fills, destructive/success/warning badges, exact text hierarchy (`foreground`, `muted_foreground`, disabled), hairline `border` opacity/color, backdrop `overlay` alpha, and multi-stop `LinearGradient` angles and stops.
-2. **Typography**: Identify font family (`FontFamily::SansSerif` vs `FontFamily::Monospace`), exact logical `FontSize`, `FontWeight` (`Thin`..`Black`), `LineHeight`, `LetterSpacing`, `TextAlign`, single-line `TextOverflow::Ellipsis` vs multi-line wrapping (`Width(Length::Percent(100.0))`), and tabular/numeric alignment in KPIs or tables.
+2. **Typography**: Identify font family (`FontFamily::SansSerif` vs `FontFamily::Monospace`), exact logical `FontSize`, `FontWeight` (`Thin`..`Black`), `LineHeight`, `LetterSpacing`, `TextAlign`, single-line `TextOverflow::Ellipsis` vs multi-line wrapping (`Width::new(Length::Percent(100.0))`), and tabular/numeric alignment in KPIs or tables.
 3. **Geometry & Elevation**: Measure corner radii (`radius_sm`..`radius_xl`, per-corner `CornerRadius`, or `RADIUS_PILL` for pills/circles), `Border::new(width, color)` hairlines, control heights (`control_sm` / `control_md` / `control_lg` or exact mockup height), spacing rhythm (snap to 4px `SPACE_*` grid when consistent, or exact logical pixels when a brand mockup specifies bespoke rhythm), and drop/ambient `Shadow` offsets, blur radius, spread, and alpha.
 4. **Icons, Illustrations & Media**:
    - Standard UI icons -> crisp vector `EuvIcon` (`EuvIconName`) sized to exact pixel dimensions with matching stroke contrast.
    - Brand emblems, custom icons, sparklines, progress rings, decorative blobs -> native `canvas` (`DisplayList` vector paths/shapes with `CanvasCaching::RetainedStatic` and physical `scale_factor` scaling).
-   - Photographic assets, avatars, product thumbnails -> `image` (`ImageBuffer`) with explicit aspect ratio (`EuvAspectRatio` or `AspectRatio`) and rounded clipping (`Overflow::Hidden` + `Radius(...)`).
+   - Photographic assets, avatars, product thumbnails -> `image` (`ImageBuffer`) with explicit aspect ratio (`EuvAspectRatio` or `AspectRatio`) and rounded clipping (`Overflow::Hidden` + `Radius::new(...)`).
 
 ### Step 1.4: Theme Strategy (Standard vs. Bespoke Brand 1:1)
 - **In-System Page / Component**: Map extracted roles to `ThemeTokens` (`ThemePalette` + `ThemeGeometry`) via `use_live_tokens(tokens)`, `ThemeTokens::surface(SurfaceRole)`, and `ThemeTokens::interaction_colors(InteractionRole, ...)`. Zero hardcoded color literals inside business views.
@@ -57,23 +57,23 @@ Use this pipeline when the input includes structured design files, exported artb
 | :-- | :-- |
 | Frame (Auto-Layout Horizontal) | `row { style: ... }` or `FlexDirection::Row` |
 | Frame (Auto-Layout Vertical) | `column { style: ... }` or `FlexDirection::Column` |
-| Frame (Auto-Layout Wrap) | `FlexWrap::Wrap` + `RowGap(...)` + `ColumnGap(...)` |
-| CSS Grid / Multi-column Bento | `grid { style: ... }` + `GridColumns(...)` + `Gap(...)` |
-| `Fill container` (main or cross axis) | `FlexGrow(1.0)` + `FlexShrink(1.0)` + `MinWidth(Length::Px(0.0))` (or `Width(Length::Percent(100.0))`) |
-| `Hug contents` | Omit fixed width/height (default intrinsic sizing); `FlexShrink(0.0)` on icons/badges |
-| `Fixed width / height` | `Width(Length::Px(w))` / `Height(Length::Px(h))` + `MinWidth` / `MaxWidth` bounds |
+| Frame (Auto-Layout Wrap) | `FlexWrap::Wrap` + `RowGap::new(...)` + `ColumnGap::new(...)` |
+| CSS Grid / Multi-column Bento | `grid { style: ... }` + `GridColumns::new(...)` + `Gap::new(...)` |
+| `Fill container` (main or cross axis) | `FlexGrow::new(1.0)` + `FlexShrink::new(1.0)` + `MinWidth::new(Length::Px(0.0))` (or `Width::new(Length::Percent(100.0))`) |
+| `Hug contents` | Omit fixed width/height (default intrinsic sizing); `FlexShrink::new(0.0)` on icons/badges |
+| `Fixed width / height` | `Width::new(Length::Px(w))` / `Height::new(Length::Px(h))` + `MinWidth` / `MaxWidth` bounds |
 | `Space between` / `Packed` | `JustifyContent::SpaceBetween` / `Start` / `Center` / `End` / `SpaceAround` |
 | Cross-axis alignment | `AlignItems::Start` / `Center` / `End` / `Stretch` / `Baseline` (or child `AlignSelf`) |
-| Padding (`T, R, B, L` / `V, H` / uniform) | `Padding(Edges::new(t, r, b, l))` / `Edges::symmetric(v, h)` / `Edges::all(v)` |
-| Item spacing | `Gap(px)` or separate `RowGap(px)` / `ColumnGap(px)` |
+| Padding (`T, R, B, L` / `V, H` / uniform) | `Padding::new(Edges::new(t, r, b, l))` / `Edges::symmetric(v, h)` / `Edges::all(v)` |
+| Item spacing | `Gap::new(px)` or separate `RowGap::new(px)` / `ColumnGap::new(px)` |
 | `Clip content` | `Overflow::Hidden` (outer rounded border auto-emitted once after `PopClip`) |
-| `Absolute position` / Constraints | `Position::Absolute` + `Inset(Edges::new(t, r, b, l))` + `ZIndex(...)` |
-| Independent corner radii | `CornerRadius::new(tl, tr, br, bl)` (uniform -> `Radius(r)`, pill -> `Radius(RADIUS_PILL)`) |
+| `Absolute position` / Constraints | `Position::Absolute` + `Inset::new(Edges::new(t, r, b, l))` + `ZIndex::new(...)` |
+| Independent corner radii | `CornerRadius::new(tl, tr, br, bl)` (uniform -> `Radius::new(r)`, pill -> `Radius::new(RADIUS_PILL)`) |
 | Linear gradient fill | `LinearGradient::new(angle_deg, stops)` |
 | Drop shadow / Layer elevation | `Shadow::new(offset_x, offset_y, blur, spread, color)` |
 | Stroke (`1px` inside/center) | `Border::new(width, color)` |
-| Text truncation (`Truncate text`) | `Overflow::Hidden` + `TextOverflow::Ellipsis` + `Width(Length::Percent(100.0))` |
-| Scrollable frame (`Horizontal` / `Vertical`) | `scroll { ... }` or `EuvScrollArea` (never set `StopScrollPropagation(true)` on inline scrollables) |
+| Text truncation (`Truncate text`) | `Overflow::Hidden` + `TextOverflow::Ellipsis` + `Width::new(Length::Percent(100.0))` |
+| Scrollable frame (`Horizontal` / `Vertical`) | `scroll { ... }` or `EuvScrollArea` (never set `StopScrollPropagation::new(true)` on inline scrollables) |
 
 ### Step 2.3: Multi-Artboard Responsive & Prototype Flow Stitching
 1. Map artboards across breakpoints (`360–390px` Mobile, `768px` Tablet, `1280–1440px` Desktop) to `use_breakpoint()`, `use_viewport_size()`, and `EuvAppShell` (`DESKTOP_LAYOUT_BREAKPOINT = 960.0`).
@@ -123,7 +123,7 @@ For every animated element or transition in the recording, record a concrete mot
 ### Step 3.3: Mandatory Motion & Gesture Invariants in `euv`
 1. **Strict Zero-Overshoot on Edge-Anchored Surfaces**: `EuvDrawer`, `EuvSheet`, `EuvWebViewSheet`, `EuvAppShell` mobile drawer/top bar/bottom nav, and route slides MUST use strictly monotonic curves (`EaseOutQuint` / `EaseOutCubic` / `EaseInCubic`) — NEVER overshooting springs that expose empty gaps behind screen edges.
 2. **1:1 Direct Manipulation & Scrub Coupling**: Couple horizontal route swipes, drawer pulls, and bottom-sheet drags 1:1 to live finger displacement (`Context::get_swipe_drag_offset` / `GestureArena`), including interactive floating grabbers (`drag-to-close` and `drag-to-expand`) and snap-back cancel transitions.
-3. **Exclusive Gesture Ownership & Universal Scroll Chaining**: Honor `ActiveGesture` arbitration (`10dp` slop, `1.25x` axis hysteresis across `VerticalScroll`, `HorizontalScroll`, `RouteSwipe`, `DirectDrag`, `ScrollbarDrag`, `TextSelection`, `Pinch`). Never set `StopScrollPropagation(true)` on ordinary inline scrollables; allow boundary overscroll to chain seamlessly to ancestor containers with immediate reverse-direction re-anchoring.
+3. **Exclusive Gesture Ownership & Universal Scroll Chaining**: Honor `ActiveGesture` arbitration (`10dp` slop, `1.25x` axis hysteresis across `VerticalScroll`, `HorizontalScroll`, `RouteSwipe`, `DirectDrag`, `ScrollbarDrag`, `TextSelection`, `Pinch`). Never set `StopScrollPropagation::new(true)` on ordinary inline scrollables; allow boundary overscroll to chain seamlessly to ancestor containers with immediate reverse-direction re-anchoring.
 4. **Clean Cancellation & State Reset**: Cancel active transitions and reset drag/pressed state immediately on `PointerCancel`, focus loss, route change, `SystemEvent::Inactive`, or `SystemEvent::Background`. Never kill descendant `EuvBottomNav` pill transitions when revealing shell chrome (`cancel_node_transitions`, not `cancel_subtree_transitions`).
 5. **Reduced Motion & 0% Background Freeze**: Respect `MOTION_REDUCED_SECS` (`0.001s`) when Reduced Motion is active. Suspend continuous animations, timers, media playback, and 2D/3D loops completely on `SystemEvent::Background` (`App::is_background_frozen() == true`, `layout_nodes == 0`, `draw_commands == 0`, `pixels_shaded == 0`) and resume losslessly on `SystemEvent::Foreground`.
 6. **Zero-Alloc High-Hz Steadiness**: Keep per-frame animation callbacks, canvas painters, and 3D render loops allocation-free in steady state to sustain `240Hz <= 4.17ms`, `360Hz <= 2.78ms`, and `480Hz <= 2.08ms` frame budgets.

@@ -6,8 +6,8 @@
       "sourceType": "local",
       "skillPath": "skills/agents-standards/SKILL.md",
       "installedAt": "2026-12-04T00:45:48.590Z",
-      "updatedAt": "2026-12-06T14:48:05.551Z",
-      "skillFolderHash": "c5ec117792c23749c75e3dc478a1241d33e7888f"
+      "updatedAt": "2026-12-09T13:35:49.379Z",
+      "skillFolderHash": "525d92139aaeafd22bdcd91a648aa3730fa9b1fa"
     },
     "blender": {
       "source": "local",
@@ -38,8 +38,8 @@
       "sourceType": "local",
       "skillPath": "skills/euv/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-09T13:31:07.145Z",
-      "skillFolderHash": "6160948a2fdad42b3571dd179cd6b43ee8d7e225"
+      "updatedAt": "2026-12-09T13:35:49.379Z",
+      "skillFolderHash": "bf51d05f5bfdedc3416ac41fb6236e80363b1f77"
     },
     "git-standards": {
       "source": "local",

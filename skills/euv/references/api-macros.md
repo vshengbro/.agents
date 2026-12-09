@@ -1,6 +1,6 @@
 # euv-macros syntax reference
 
-Source baseline: `macros/src/` at `3a4ce8630a88648cb06bd5a8182d53f6bdc74554` / `0.62.0`.
+Source baseline: `macros/src/` at `c03f207518627ca6842dd100d3147903023ea6fe` / `0.66.0`.
 
 Scope: names, grammar, generated contracts, and target gates checked against the macro implementations and `macros/tests/expansion/`. Code examples are illustrative and were not compiled as standalone crates. The macro expansion suite was not run for this reconciliation.
 
@@ -19,7 +19,7 @@ Scope: names, grammar, generated contracts, and target gates checked against the
 | `on!(Event => \|ev\| { … })` | scope-owned `::euv::EventBus::on::<Event, _>(handler)` → `Effect` |
 | `#[store]` | global-state store + `.provide()`, `use_global()`, `get_global()`, `set_global()`, `watch_global()` |
 | `state!(...)` | `LocalState` or `GlobalState` construction/lookup |
-| `#[component]` | split `impl` into `Lifecycle` + `Component` |
+| `#[component]` | annotate `struct` to generate `Lifecycle` (unless `lifecycle` is set) + `Component` delegating `render` to `Self::render` |
 | `#[derive(Props)]` | `ComponentProps` + span-preserving named-prop setters |
 
 ## `view!`
@@ -33,9 +33,9 @@ use euv::*;
 use euv_ui::{SPACE_LG, SPACE_MD};
 
 let panel_style: Style = style! {
-    Width(Length::Percent(100.0))
-    Padding(Edges::all(SPACE_LG))
-    Gap(SPACE_MD)
+    Width::new(Length::Percent(100.0))
+    Padding::new(Edges::all(SPACE_LG))
+    Gap::new(SPACE_MD)
 };
 
 let root: NodeId = view! {
@@ -157,7 +157,7 @@ var! {
 
 ## `style!`
 
-Named blocks generate `#[must_use] fn <name>(...) -> Style`; an inline block is an expression. Every rule is a typed `StyleApply` expression such as `Width(...)`, `Padding(...)`, `AlignItems::Center`, or `Background(palette.get_card())`, one per line with zero semicolons. `key: value` entries, trailing `;`, and two rules on one line are compile errors.
+Named blocks generate `#[must_use] fn <name>(...) -> Style`; an inline block is an expression. Every rule is a typed `StyleApply` expression such as `Width::new(...)`, `Padding::new(...)`, `AlignItems::Center`, or `Background::new(palette.get_card())`, one per line with zero semicolons. Parameterized style wrappers must use `Type::new(...)` (bare tuple construction such as `Width(...)`), `key: value` entries, trailing `;`, and two rules on one line are compile errors.
 
 ```rust
 use euv::*;
@@ -165,10 +165,10 @@ use euv_ui::SPACE_SM;
 
 style! {
     c_action_row(width: Length) {
-        Width(width)
-        FlexWrap(FlexWrap::Wrap)
+        Width::new(width)
+        FlexWrap::Wrap
         AlignItems::Center
-        Gap(SPACE_SM)
+        Gap::new(SPACE_SM)
     }
 }
 ```
@@ -191,11 +191,11 @@ Explicit signal-list forms read each expression with `.get()` and pass the clone
 
 ## `#[component]`
 
-`#[component]` accepts optional `retention = Freeze | Destroy | Alive` and turns an `impl MyComponent { fn render(&self) -> NodeId { … } }` block into `impl Lifecycle` + `impl Component`. A missing `render` is a compile error.
+`#[component]` annotates a `struct` definition (applying `#[component]` to an `impl` block is rejected at compile time) with optional `lifecycle` OR `retention = Freeze | Destroy | Alive` (never both together). It generates `impl Lifecycle` (when `lifecycle` is omitted) and `impl Component` delegating `render(&self)` to inherent `Self::render(&self) -> NodeId`.
 
-Methods routed to `Lifecycle` are `retention_policy`, `on_create`, `on_mount`, `on_update`, `on_activate`, `on_freeze`, `on_resume`, `on_unmount`, `on_destroy`, `on_error`, `on_appear`, `on_disappear`, `on_foreground`, `on_background`, `on_inactive`, `on_terminate`, and `on_system_event`. Other methods remain inherent helpers.
+When `#[component(lifecycle)]` is used, implement `Lifecycle` explicitly in `impl Lifecycle for MyComponent` (`retention_policy`, `on_create`, `on_mount`, `on_update`, `on_activate`, `on_freeze`, `on_resume`, `on_unmount`, `on_destroy`, `on_error`, `on_appear`, `on_disappear`, `on_foreground`, `on_background`, `on_inactive`, `on_terminate`, `on_system_event`).
 
-When lifecycle hooks or a retention option are present, the generated `Component::NEEDS_LIFECYCLE` is `true`; mounting runs `on_create` → `render` → observer registration → `on_mount`. A render-only component uses the fast path and does not allocate an `Rc<Self>` observer.
+When `lifecycle` or a `retention = ...` option is present, the generated `Component::NEEDS_LIFECYCLE` is `true`; mounting runs `on_create` → `render` → observer registration → `on_mount`. A plain `#[component]` render-only struct uses the fast path and does not allocate an `Rc<Self>` observer.
 
 ## `#[euv]`
 

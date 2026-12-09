@@ -1,6 +1,6 @@
-# euv-ui 0.62.0 cross-platform runtime patterns
+# euv-ui 0.66.0 cross-platform runtime patterns
 
-> Baseline: euv-ui **0.62.0** / `3a4ce8630a88648cb06bd5a8182d53f6bdc74554`.
+> Baseline: euv-ui **0.66.0** / `c03f207518627ca6842dd100d3147903023ea6fe`.
 
 Examples are illustrative and were not compiled; no builds or tests were run during this documentation sync.
 
@@ -28,14 +28,14 @@ Evidence: `core/src/scene/id/struct.rs`, `core/src/scene/tree/struct.rs`, `core/
 let palette: ThemePalette = tokens.get_palette();
 let geometry: ThemeGeometry = tokens.get_geometry();
 let row_style: Style = style! {
-    Width(Length::Percent(100.0))
+    Width::new(Length::Percent(100.0))
     FlexDirection::Row
     AlignItems::Center
-    Gap(SPACE_SM)
-    Padding(Edges::all(SPACE_MD))
-    Background(palette.get_card())
+    Gap::new(SPACE_SM)
+    Padding::new(Edges::all(SPACE_MD))
+    Background::new(palette.get_card())
     Border::new(geometry.get_border_width(), palette.get_border())
-    Radius(geometry.get_radius_md())
+    Radius::new(geometry.get_radius_md())
 };
 let row: NodeId = view! {
     row {
@@ -171,7 +171,7 @@ let _: Effect = Effect::new(move || {
 });
 ```
 
-Never set `StopScrollPropagation(true)` on inline scrollables (`EuvCommand`, right sticky TOC, `EuvScrollArea`, `EuvCodeBlock`, `EuvMarkdownTable`, `EuvMermaid`). Reserve explicit scroll locks strictly for Tier 0 overlay barriers and interactive chart zoom regions. Do not install browser touch handlers or invent a window-event wrapper.
+Never set `StopScrollPropagation::new(true)` on inline scrollables (`EuvCommand`, right sticky TOC, `EuvScrollArea`, `EuvCodeBlock`, `EuvMarkdownTable`, `EuvMermaid`). Reserve explicit scroll locks strictly for Tier 0 overlay barriers and interactive chart zoom regions. Do not install browser touch handlers or invent a window-event wrapper.
 
 Evidence: `ui/src/hook/runtime/fn.rs`, `ui/src/hook/gesture/`, `core/src/window/input/`.
 

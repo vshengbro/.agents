@@ -36,7 +36,7 @@ let save_button: NodeId = view! {
 - Sizes: `Small`, `Default` (default), `Large`, `Icon`.
 - Heights: 30, 36, 44, 36 px respectively.
 - Fluent helpers: `primary` is the default; `secondary()`, `destructive()`, `outline()`, `ghost()`, `link()`, `small()`, `large()`, `icon()`, `disabled(bool)`, `fill(bool)`.
-- **Horizontal fill & action-row discipline**: `EuvButton::fill(true)` sets equal-flex row sizing plus `min_width` / `min_height`; it does not set `Width(100%)` in a column. For a full-width column button, set `Width(Length::Percent(100.0))` or rely on `AlignItems::Stretch`. Wrap multi-button groups inside `EuvActionRow` (wrapping row; equal flex only for children without explicit width) and allow at most ONE `Primary` button per action group.
+- **Horizontal fill & action-row discipline**: `EuvButton::fill(true)` sets equal-flex row sizing plus `min_width` / `min_height`; it does not set `Width::new(Length::Percent(100.0))` in a column. For a full-width column button, set `Width::new(Length::Percent(100.0))` or rely on `AlignItems::Stretch`. Wrap multi-button groups inside `EuvActionRow` (wrapping row; equal flex only for children without explicit width) and allow at most ONE `Primary` button per action group.
 - **Strict hover invariance**: Hovering or pressing any button variant mutates ONLY its background surface tint via `ThemePalette::interaction_colors(...)` — text content, foreground color, font weight, and border remain bit-exact invariant.
 
 ```rust
@@ -81,7 +81,7 @@ Evidence: `ui/src/component/fullscreen_btn/struct.rs`, `ui/src/component/fullscr
 
 ### `EuvCard`
 
-Props: `title: String`, `subtitle`, `tokens`, `children: Vec<NodeId>`, `style: Option<Style>`. Fluent helpers: `subtitle(...)`, `child(node)`. Empty title/subtitle values do not create empty header nodes. `EuvCard` defaults to `Overflow::Hidden`; wrapped `text` nodes inside cards/rows MUST set `Width(Length::Percent(100.0))` (or `MinWidth(Length::Px(0.0))` + `FlexShrink(1.0)`) so copy never overflows card bounds.
+Props: `title: String`, `subtitle`, `tokens`, `children: Vec<NodeId>`, `style: Option<Style>`. Fluent helpers: `subtitle(...)`, `child(node)`. Empty title/subtitle values do not create empty header nodes. `EuvCard` defaults to `Overflow::Hidden`; wrapped `text` nodes inside cards/rows MUST set `Width::new(Length::Percent(100.0))` (or `MinWidth::new(Length::Px(0.0))` + `FlexShrink::new(1.0)`) so copy never overflows card bounds.
 
 ```rust
 let card: NodeId = view! {
@@ -100,7 +100,7 @@ let card: NodeId = view! {
 
 ### `EuvHeader` and stretched heading/TOC accent bars
 
-Props: `title`, `subtitle`, `tokens`. It renders a level-1 heading with the page title treatment. Left accent bars beside wrapping titles (`EuvHeader`, Markdown `H1`, `EuvDocToc`, Docs right TOC) MUST use `AlignItems::Stretch` on the containing row and `AlignSelf::Stretch` + `MinHeight(...)` on the vertical bar — NEVER fixed `Height(...)` with `AlignItems::Center` — so multi-line wrapped headings stay completely covered.
+Props: `title`, `subtitle`, `tokens`. It renders a level-1 heading with the page title treatment. Left accent bars beside wrapping titles (`EuvHeader`, Markdown `H1`, `EuvDocToc`, Docs right TOC) MUST use `AlignItems::Stretch` on the containing row and `AlignSelf::Stretch` + `MinHeight::new(...)` on the vertical bar — NEVER fixed `Height::new(...)` with `AlignItems::Center` — so multi-line wrapped headings stay completely covered.
 
 ### `EuvPage`
 
@@ -119,7 +119,7 @@ let page: NodeId = view! {
 
 ### `EuvActionRow` and `EuvStatGrid`
 
-- `EuvActionRow` accepts pre-mounted children, wraps when narrow, and gives auto-sized controls equal flex basis (`FlexBasis(Length::Px(0.0))`, `FlexGrow(1.0)`). Fluent helper: `child(node)`.
+- `EuvActionRow` accepts pre-mounted children, wraps when narrow, and gives auto-sized controls equal flex basis (`FlexBasis::new(Length::Px(0.0))`, `FlexGrow::new(1.0)`). Fluent helper: `child(node)`.
 - `EuvStatGrid` accepts pre-mounted `EuvStatCard` nodes and reacts to `Breakpoint`: 1 column Compact, up to 2 Medium, up to 3 Expanded. Fluent helper: `card(node)`.
 
 Evidence: `ui/src/component/card/struct.rs`, `ui/src/component/card/impl.rs`, `ui/src/component/layout/struct.rs`, `ui/src/component/layout/impl.rs`.
@@ -131,7 +131,7 @@ Evidence: `ui/src/component/card/struct.rs`, `ui/src/component/card/impl.rs`, `u
 - `EuvDataGrid::new(columns, rows, tokens)` supports typed `EuvDataGridColumn` / `EuvDataGridSort`, search, multi-sort, selection, pagination, and column visibility. Use it instead of `EuvTable` when those interactions are required.
 - `EuvSceneStudio::new(title, viewport, tokens)` composes `EuvPageScaffold`, `EuvToolbar`, optional `EuvGameViewportFrame`, `EuvPropertyInspector`, and `EuvDescriptions`; it is a composition shell, not itself the PBR renderer.
 - `EuvStreamingMarkdown` takes `content: Signal<String>`, `is_streaming: Signal<bool>`, and `tokens`, with optional `citations`, `thinking_elapsed_ms`, `max_height`, `code_blocks_collapsed_by_default`, `style`, and link/citation/copy callbacks.
-- `EuvMarkdown` forwards optional `code_blocks_collapsed_by_default` to fenced blocks; `EuvCodeBlock` exposes `collapsed_by_default`. `EuvMarkdownQuote`, `EuvMarkdownList`, and `EuvMarkdownDetails` expose the same `code_blocks_collapsed_by_default` field for nested blocks. All default to `false`.
+- `EuvMarkdown` forwards optional `code_blocks_collapsed_by_default` to fenced blocks; `EuvCodeBlock` accepts typed `EuvCodeLanguage` (e.g. `EuvCodeLanguage::Rust`, `Markdown`, `Html`), exposes `collapsed_by_default`, and supports native `Preview` / `Code` toggling (`default_preview`, `allow_preview`) for `Markdown` and `Html`. `EuvMarkdownQuote`, `EuvMarkdownList`, and `EuvMarkdownDetails` expose the same `code_blocks_collapsed_by_default` field for nested blocks. All default to `false`.
 - `EuvChatThread` takes `messages: Signal<Vec<ChatMessageData>>` and `tokens`, with optional `max_height`, `auto_height`, `code_blocks_collapsed_by_default`, empty-state text, `style`, and callbacks. `auto_height(true)` removes the internal vertical scroll container. `ChatMessageData` and `EuvChatMessage` expose `token_usage: String`; `EuvChatMessage` also exposes `code_blocks_collapsed_by_default`. `EuvChatComposer` exposes optional `status_text: Option<Signal<String>>` telemetry.
 
 Evidence: `ui/src/component/layout_kit/scaffold/struct.rs`, `ui/src/component/data_kit/datagrid/struct.rs`, `ui/src/component/scene_studio/sandbox/struct.rs`, `ui/src/component/streaming_md/widget/struct.rs`, `ui/src/component/streaming_md/widget/impl.rs`, `ui/src/component/markdown/struct.rs`, `ui/src/component/markdown/impl.rs`, `ui/src/component/ai_dev/chat/struct.rs`, `ui/src/component/ai_dev/chat/impl.rs`.
@@ -252,7 +252,7 @@ let _: bool = validator.validate_all();
 | `EuvViewport3D` | Required: `title`, `camera: Signal<EuvViewport3DCameraState>`, `fullscreen: Signal<bool>`, `tokens`; notable optional: `mode`, `debug_view`, `world`, `quality`, `painter`, Studio inspector signals/callbacks |
 
 - `EuvTone` variants are `Neutral`, `Primary`, `Success`, `Warning`, and `Destructive`.
-- **Inline pill sizing & DataGrid/SplitPane contracts**: Compact inline pills (`EuvBadge`, `EuvTag`, `EuvKbd`, `EuvMarker`, `EuvExternalLink`, `EuvButton(Link)`, and Markdown inline pills) set `Width(Length::FitContent)` with default `AlignSelf::Auto`, so they hug their text inside `AlignItems::Stretch` columns while vertically centering alongside sibling controls inside `AlignItems::Center` rows (DataGrid toolbars, Kanban headers, NotificationCenter unread headers). `EuvDataGrid` Clear and `EuvNotificationCenter` Mark all read use bordered `Outline` buttons; DataGrid row checkboxes render centered vector `EuvIconName::Check` glyphs. Horizontal `EuvSplitPane` adapts naturally to content height unless an explicit `Style` height override is given.
+- **Inline pill sizing & DataGrid/SplitPane contracts**: Compact inline pills (`EuvBadge`, `EuvTag`, `EuvKbd`, `EuvMarker`, `EuvExternalLink`, `EuvButton(Link)`, and Markdown inline pills) set `Width::new(Length::FitContent)` with default `AlignSelf::Auto`, so they hug their text inside `AlignItems::Stretch` columns while vertically centering alongside sibling controls inside `AlignItems::Center` rows (DataGrid toolbars, Kanban headers, NotificationCenter unread headers). `EuvDataGrid` Clear and `EuvNotificationCenter` Mark all read use bordered `Outline` buttons; DataGrid row checkboxes render centered vector `EuvIconName::Check` glyphs. Horizontal `EuvSplitPane` adapts naturally to content height unless an explicit `Style` height override is given.
 - `EuvViewport3D::new(tokens)` supplies Game-mode defaults; the minimal `view!` surface is `title`, `camera`, `fullscreen`, and `tokens`. With `world` supplied, `render_viewport3d_world_frame` builds `DirectGpuScenePass::PbrScene` and falls back to `Renderer3D` on headless/software backends. `World3D` owns shared copy-on-write mesh/BVH state; use its nine `get_*` / `get_mut_*` / `set_*` accessors rather than adding revision-cache props to the viewport (see `rich-content.md` §6). `Game` mode renders an unobstructed viewport with a single fullscreen toggle button; `Studio` mode adds a collapsible Scene/Animation/Materials/Camera/Live-Link inspector rail.
 
 Evidence: `ui/src/component/display/struct.rs`, `ui/src/component/display/enum.rs`, `ui/src/component/data_display/struct.rs`, `ui/src/component/data_display/impl.rs`, `ui/src/component/viewport3d/enum.rs`, `ui/src/component/viewport3d/struct.rs`, `ui/src/component/viewport3d/impl.rs`, `ui/src/component/viewport3d/fn.rs`, `core/src/game/engine3d/world/struct.rs`, `core/src/game/engine3d/world/impl.rs`.
@@ -309,7 +309,7 @@ Overlay invariants:
 - Mount the overlay body once; `EuvModal`, `EuvDrawer`, `EuvSheet`, and `EuvWebViewSheet` keep subtrees mounted and toggle `Display` / `PointerEvents` internally with symmetric open/close transitions.
 - **`EuvWebViewSheet` compact single-row header**: Render the address pill and three action icon buttons vertically centered on one row with no repeated `HTTPS` / `HTTP` / `WEB` protocol badge. `AppRunner` forwards the active sheet bounds and opacity to `sync_webview_sheet_frame(bounds, opacity)`; native bridge opening is deferred until the slide-up settles so Frame-0 native dispatches remain `0`.
 - Register all popovers, hover cards, select/combobox/datepicker menus, dropdowns, sheets, modals, and fullscreen portals on `EuvOverlayStack`, using each component's actual layer: `Z_INDEX_FLOATING` for select/combobox/datepicker/hover-card, `Z_INDEX_DRAWER - 10` for popover/dropdown/context-menu, `Z_INDEX_DRAWER` for drawer/sheet/WebView sheet, `Z_INDEX_MODAL` for modal/alert/loading, and `Z_INDEX_FULLSCREEN` for fullscreen. Call `tree.clear_subtree_hover(...)` on close.
-- Use `EuvCommand::frameless(true)` inside `EuvModal`, and never set `StopScrollPropagation(true)` on `EuvCommand` or inline scrollables.
+- Use `EuvCommand::frameless(true)` inside `EuvModal`, and never set `StopScrollPropagation::new(true)` on `EuvCommand` or inline scrollables.
 
 ```rust
 let body: NodeId = view! { text { "Changes are saved locally." } };

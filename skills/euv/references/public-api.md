@@ -51,7 +51,7 @@ let button: NodeId = view! {
 | `fullscreen_btn` | `EuvFullscreenButton`, `EuvFullscreenButtonMode`, fullscreen icon/surface/style/corner helpers, toolbar surface/style/mount helpers, `schedule_copy_feedback_reset`, `COPY_FEEDBACK_RESET_MS` |
 | `layout` | `EuvAppShell`, `EuvShellLayoutMode`, `EuvDivider`, `EuvPage`, `EuvActionRow`, `EuvStatGrid`, shell/layout/docs width constants, FPS-bucket helpers |
 | `layout_kit` | `EuvPageScaffold`, `EuvSection`, `EuvSettingRow`, `EuvGameViewportFrame`, `EuvStack`, `EuvResponsiveGrid`, `EuvMasonry`, `EuvSplitPane`, `EuvSplitOrientation`, `EuvToolbar`, `EuvActionBar`, `EuvBackToTop`, `EuvAnchorNav`, `EuvAnchorItem`, `EuvAnchorSelectCallback`, `EuvAffix`, `EuvWatermark` |
-| `markdown` | `EuvMarkdown`, `EuvCodeBlock`, `CodeThemePalette`, `CodeLang`, `CodeTokenKind`, `CodeSpan`, `EuvCodeBlockSizeMode`, block components `EuvMarkdownHeading`, `EuvMarkdownParagraph`, `EuvMarkdownQuote`, `EuvMarkdownList`, `EuvMarkdownListItem`, `EuvMarkdownTable`, `EuvMarkdownDefList`, `EuvMarkdownDefItem`, `EuvMarkdownFootnotes`, `EuvMarkdownFootnote`, `EuvMarkdownDivider`, `EuvMarkdownImage`, `EuvMarkdownDetails`, `EuvMarkdownMath`, `EuvMarkdownInlineCode`, AST/block/inline models, parser/tokenizer/asset/math helpers |
+| `markdown` | `EuvMarkdown`, `EuvCodeBlock`, `EuvCodeLanguage`, `CodeThemePalette`, `CodeLang`, `CodeTokenKind`, `CodeSpan`, `EuvCodeBlockSizeMode`, block components `EuvMarkdownHeading`, `EuvMarkdownParagraph`, `EuvMarkdownQuote`, `EuvMarkdownList`, `EuvMarkdownListItem`, `EuvMarkdownTable`, `EuvMarkdownDefList`, `EuvMarkdownDefItem`, `EuvMarkdownFootnotes`, `EuvMarkdownFootnote`, `EuvMarkdownDivider`, `EuvMarkdownImage`, `EuvMarkdownDetails`, `EuvMarkdownMath`, `EuvMarkdownInlineCode`, AST/block/inline models, parser/tokenizer/asset/math helpers |
 | `media` | `EuvImage`, `EuvSvgView`, `EuvGifPlayer`, `EuvLivePhoto`, `EuvVideoPlayer`, `EuvAudioPlayer`, `EuvPdfViewer`, `EuvHtmlView`, `HtmlLinkCallback`, SVG paint/dimension helpers |
 | `mermaid` | `EuvMermaid`, `MermaidDiagram` and 11 payload families (`Flowchart`, `Sequence`, `State` via `MermaidFlowchart`, `Class`, `Er`, `Pie`, `Gantt`, `Timeline`, `Mindmap`, `XyChart`, `GitGraph`), parser/measure/draw/scale helpers |
 | `nav_extra` | `EuvBreadcrumb`, `EuvPagination`, `EuvSteps`, `EuvAccordionItem`, `EuvAccordion`, `EuvToc` |
@@ -138,7 +138,7 @@ Public constants: `CHROME_SIDE_SAFE_RAIL_MIN_WIDTH`, `CHROME_SIDE_SAFE_RAIL_ASYM
 | Macro | Form / purpose |
 |---|---|
 | `view!` | `view! { EuvButton { ... } }`; named component props only; no inline style blocks |
-| `style!` | keyless typed rules, one per line, no semicolons |
+| `style!` | keyless typed rules with `Type::new(...)` wrappers, one per line, no semicolons |
 | `var!` | typed `const` declarations |
 | `watch!` | reactive effects from signals or global state |
 | `computed!` | memoized derived signals |
@@ -147,7 +147,7 @@ Public constants: `CHROME_SIDE_SAFE_RAIL_MIN_WIDTH`, `CHROME_SIDE_SAFE_RAIL_ASYM
 | `#[euv]` | cross-platform application entry point |
 | `#[event]` | typed custom event struct |
 | `#[store]` | typed app-wide global state store |
-| `#[component]` | component/lifecycle implementation splitting |
+| `#[component]` | struct attribute generating `Lifecycle` (unless `lifecycle` is set) + `Component` |
 | `#[derive(Props)]` | named-prop component construction and fluent setters |
 
 ## 10. Showcase route registry
