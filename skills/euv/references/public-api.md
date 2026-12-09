@@ -138,7 +138,7 @@ Public constants: `CHROME_SIDE_SAFE_RAIL_MIN_WIDTH`, `CHROME_SIDE_SAFE_RAIL_ASYM
 | Macro | Form / purpose |
 |---|---|
 | `view!` | `view! { EuvButton { ... } }`; named component props only; no inline style blocks |
-| `style!` | keyless typed rules with `Type::new(...)` wrappers, one per line, no semicolons |
+| `style!` | keyless 7-domain enum rules (`Flex`, `Layout`, `Size`, `Space`, `Paint`, `Text`, `Interact`), one per line, no semicolons |
 | `var!` | typed `const` declarations |
 | `watch!` | reactive effects from signals or global state |
 | `computed!` | memoized derived signals |

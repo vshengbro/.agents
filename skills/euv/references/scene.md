@@ -112,13 +112,13 @@ The `PageRetention::Freeze` router drives subtrees through `freeze_subtree`, `fr
 
 Handlers are attached per node, not delegated from a root. `Context` exposes `on_click`, `on_change`, `on_scroll`, `on_pointer_down`, `on_pointer_move`, `on_pointer_up`, `on_pointer_cancel`, `on_pointer_enter`, `on_pointer_leave`, `on_focus`, `on_blur`, `on_hover`, `on_key`, and `set_a11y`.
 
-- `UiEventHandler = Rc<RefCell<dyn FnMut(&UiEvent)>>`.
-- `UiEvent` carries a target `NodeId` and `UiEventKind`.
-- `UiEventKind` variants are `Click(Point)`, `PointerDown(Point)`, `PointerMove(Point)`, `PointerUp(Point)`, `PointerCancel`, `PointerEnter`, `PointerLeave`, `Scroll(Point)`, `KeyDown(KeyCode, Modifiers)`, `KeyUp(KeyCode, Modifiers)`, `TextInput(String)`, `Change(String)`, `Focus`, and `Blur`.
+- `EventHandler = Rc<RefCell<dyn FnMut(&Event)>>`.
+- `Event` carries a target `NodeId` and `EventKind`.
+- `EventKind` variants are `Click(Point)`, `PointerDown(Point)`, `PointerMove(Point)`, `PointerUp(Point)`, `PointerCancel`, `PointerEnter`, `PointerLeave`, `Scroll(Point)`, `KeyDown(KeyCode, Modifiers)`, `KeyUp(KeyCode, Modifiers)`, `TextInput(String)`, `Change(String)`, `Focus`, and `Blur`.
 - `view!`'s `on_hover` installs the same handler for pointer enter and leave; `on_key` maps to key-down. `on_pointer_cancel` is available on `Context` but is not a `view!` property keyword.
 - `InputState` is the polled keyboard/pointer/scroll path for game loops, driven by `App::step_game_frame`.
 
-`view!` props such as `on_click: move |_: &UiEvent| { … }` are implemented by the corresponding `Context` methods. Accessibility uses `A11yRole`, `A11yProps`, and `A11yTree`; individual `view!` accessibility props and a complete `a11y:` value are mutually exclusive.
+`view!` props such as `on_click: move |_: &Event| { … }` are implemented by the corresponding `Context` methods. Accessibility uses `A11yRole`, `A11yProps`, and `A11yTree`; individual `view!` accessibility props and a complete `a11y:` value are mutually exclusive.
 
 ## Transitions
 

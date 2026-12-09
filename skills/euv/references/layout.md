@@ -50,7 +50,7 @@ Compact and medium styles **replace** the base style for that breakpoint; `resol
 
 `style!` uses the public `StyleApply` trait. `apply_in_place(self, &mut Style)` mutates an accumulator; `into_base_style(self) -> Style` starts from `Style::default()`; `apply_to(self, Style) -> Style` returns an updated copy.
 
-Public rule wrappers include `Width`, `Height`, `MinWidth`, `MinHeight`, `MaxWidth`, `MaxHeight`, `FlexBasis`, `AspectRatio`, `Padding`, `Margin`, `Gap`, `RowGap`, `ColumnGap`, `FlexGrow`, `FlexShrink`, `ZIndex`, `GridColumns`, `Inset`, `Background`, `Radius`, `FocusRing`, `Opacity`, `StopScrollPropagation`, `StopEventPropagation`, `TextColor`, `FontSize`, `LineHeight`, `LetterSpacing`, `Italic`, `Underline`, `Strikethrough`, `Selectable`, and `SelectionColor`. Enums such as `FlexDirection::Column`, `AlignItems::Center`, and `Overflow::Hidden` also implement `StyleApply`.
+The 7 domain enums implementing `StyleApply` are: `Flex` (`Direction`, `Wrap`, `AlignItems`, `AlignSelf`, `JustifyContent`, `Grow`, `Shrink`, `Basis`), `Layout` (`Display`, `Position`, `Overflow`, `ZIndex`, `GridColumns`, `Transform`), `StyleSize` (written `Size::...` inside `style!`: `Width`, `Height`, `MinWidth`, `MinHeight`, `MaxWidth`, `MaxHeight`, `AspectRatio`), `Space` (`Padding`, `Margin`, `Gap`, `RowGap`, `ColumnGap`, `Inset`), `Paint` (`Background`, `Gradient`, `Border`, `FocusRing`, `Radius`, `CornerRadius`, `Shadow`, `Opacity`), `Text` (`Color`, `Size`, `Weight`, `Family`, `Align`, `Overflow`, `LineHeight`, `LetterSpacing`, `Italic`, `Underline`, `Strikethrough`, `Selectable`, `SelectMode`, `SelectionColor`), and `Interact` (`Cursor`, `PointerEvents`, `StopScroll`, `StopEvent`). `Style` and `Option<Style>` also implement `StyleApply` for base presets and component overrides, and `Style` provides 1:1 fluent builder parity for every variant.
 
 See [Macros](api-macros.md) for the one-rule-per-line/no-semicolon grammar.
 
@@ -121,7 +121,7 @@ Source tests cover serial/parallel geometry parity across grid, flex, scroll, an
 
 ## Behavioral constraints
 
-- **Logical pixels everywhere.** DPI scale is applied by the renderer; a `width: Length::Px(100.0)` box is 100 logical px on a 2x display.
+- **Logical pixels everywhere.** DPI scale is applied by the renderer; a `Size::Width(Length::Number(100.0))` box is 100 logical px on a 2x display.
 - **No cascade.** Two rules never “win” over each other; the last builder call sets the property. Sharing styles means calling the same `style!`-generated constructor.
 - **Text measurement is part of layout** (`core/src/font/measurer/`), so intrinsic text size is known before paint and layout does not depend on paint-time reflow.
 - **Responsive behavior** comes from `ResponsiveStyle::resolve` plus the `Context` breakpoint signal, not media queries.

@@ -9,7 +9,7 @@ Scope: names, grammar, generated contracts, and target gates checked against the
 | macro | expands to |
 |---|---|
 | `view! { ... }` | `::euv::NodeId` — retained scene-graph construction |
-| `style! { ... }` | `#[must_use] fn name(...) -> ::euv::Style` or an inline `Style` expression |
+| `style! { ...}` | `#[must_use] fn name(...) -> ::euv::Style` or an inline `Style` expression |
 | `var! { ... }` | span-preserving typed `const` design tokens |
 | `watch!(...)` | `::euv::Effect::new(...)` or `GlobalState::watch` |
 | `computed!(...)` | `::euv::Memo::new(...)` |
@@ -33,9 +33,9 @@ use euv::*;
 use euv_ui::{SPACE_LG, SPACE_MD};
 
 let panel_style: Style = style! {
-    Width::new(Length::Percent(100.0))
-    Padding::new(Edges::all(SPACE_LG))
-    Gap::new(SPACE_MD)
+    Size::Width(Length::Percent(100.0))
+    Space::Padding(Edges::all(SPACE_LG))
+    Space::Gap(SPACE_MD)
 };
 
 let root: NodeId = view! {
@@ -46,7 +46,7 @@ let root: NodeId = view! {
 };
 ```
 
-Loose style attributes such as `width: ...`, `gap: ...`, and `font_size: ...` inside `view!` are compile errors. Inline style blocks, `style! { ... }`, and `Style::...` builder chains in the `style:` position are also rejected. Pre-bind a `Style` value or call a `style!`-generated function and pass `style: my_style`. Use `column` for vertical flex; the old `col` alias is rejected.
+Loose style attributes such as `width: ...`, `gap: ...`, and `font_size: ...` inside `view!` are compile errors. Inline style blocks, `style! { ...}`, and `Style::...` builder chains in the `style:` position are also rejected. Pre-bind a `Style` value or call a `style!`-generated function and pass `style: my_style`. Use `column` for vertical flex; the old `col` alias is rejected.
 
 ### Child forms
 
@@ -87,7 +87,7 @@ pub struct DemoBtn {
     pub label: String,
     #[prop(default = 0)]
     pub clicks: u32,
-    pub on_click: Option<UiEventHandler>,
+    pub on_click: Option<EventHandler>,
 }
 
 view! {
@@ -157,7 +157,7 @@ var! {
 
 ## `style!`
 
-Named blocks generate `#[must_use] fn <name>(...) -> Style`; an inline block is an expression. Every rule is a typed `StyleApply` expression such as `Width::new(...)`, `Padding::new(...)`, `AlignItems::Center`, or `Background::new(palette.get_card())`, one per line with zero semicolons. Parameterized style wrappers must use `Type::new(...)` (bare tuple construction such as `Width(...)`), `key: value` entries, trailing `;`, and two rules on one line are compile errors.
+Named blocks generate `#[must_use] fn <name>(...) -> Style`; an inline block is an expression. Every rule is one of the 7 typed `StyleApply` domain enums (`Flex`, `Layout`, `Size` -> `StyleSize`, `Space`, `Paint`, `Text`, `Interact`) with automatic bare-variant shorthands (`Flex::Direction(Column)`, `Flex::AlignItems(Center)`, `Layout::Overflow(Hidden)`, `Text::Weight(Medium)`, `Interact::Cursor(Pointer)`), one per line with zero semicolons. Legacy bare enums (`FlexDirection::Column`), legacy single-field wrappers (`Width::new(...)`), bare tuple calls (`Width(...)`), `key: value` entries, trailing `;`, and two rules on one line are compile errors.
 
 ```rust
 use euv::*;
@@ -165,10 +165,10 @@ use euv_ui::SPACE_SM;
 
 style! {
     c_action_row(width: Length) {
-        Width::new(width)
+        Size::Width(width)
         FlexWrap::Wrap
         AlignItems::Center
-        Gap::new(SPACE_SM)
+        Space::Gap(SPACE_SM)
     }
 }
 ```

@@ -28,14 +28,14 @@ Evidence: `core/src/scene/id/struct.rs`, `core/src/scene/tree/struct.rs`, `core/
 let palette: ThemePalette = tokens.get_palette();
 let geometry: ThemeGeometry = tokens.get_geometry();
 let row_style: Style = style! {
-    Width::new(Length::Percent(100.0))
-    FlexDirection::Row
-    AlignItems::Center
-    Gap::new(SPACE_SM)
-    Padding::new(Edges::all(SPACE_MD))
-    Background::new(palette.get_card())
-    Border::new(geometry.get_border_width(), palette.get_border())
-    Radius::new(geometry.get_radius_md())
+    Size::Width(Length::Percent(100.0))
+    Flex::Direction(Row)
+    Flex::AlignItems(Center)
+    Space::Gap(SPACE_SM)
+    Space::Padding(Edges::all(SPACE_MD))
+    Paint::Background(palette.get_card())
+    Paint::Border(Border::new(geometry.get_border_width(), palette.get_border()))
+    Paint::Radius(geometry.get_radius_md())
 };
 let row: NodeId = view! {
     row {
@@ -49,7 +49,7 @@ Hard rules:
 
 - One rule per line; no semicolons.
 - `mount_row` / `mount_column` enforce direction for the initial style. Because `bind_style` replaces the whole style, always declare `FlexDirection::Row` / `FlexDirection::Column` in reactive row/column styles and in reusable pre-bound styles.
-- No inline `style: style! { ... }`, inline style blocks, or chained `Style::default()` inside `view!`.
+- No inline `style: style! { ...}`, inline style blocks, or chained `Style::default()` inside `view!`.
 - Bind handlers and painters before the macro when they contain multiple statements.
 - Use semantic variable names, generated accessors, and `.set(...)` / `.set_if_changed(...)` for reactive mutation.
 
@@ -171,7 +171,7 @@ let _: Effect = Effect::new(move || {
 });
 ```
 
-Never set `StopScrollPropagation::new(true)` on inline scrollables (`EuvCommand`, right sticky TOC, `EuvScrollArea`, `EuvCodeBlock`, `EuvMarkdownTable`, `EuvMermaid`). Reserve explicit scroll locks strictly for Tier 0 overlay barriers and interactive chart zoom regions. Do not install browser touch handlers or invent a window-event wrapper.
+Never set `Interact::StopScroll(true)` on inline scrollables (`EuvCommand`, right sticky TOC, `EuvScrollArea`, `EuvCodeBlock`, `EuvMarkdownTable`, `EuvMermaid`). Reserve explicit scroll locks strictly for Tier 0 overlay barriers and interactive chart zoom regions. Do not install browser touch handlers or invent a window-event wrapper.
 
 Evidence: `ui/src/hook/runtime/fn.rs`, `ui/src/hook/gesture/`, `core/src/window/input/`.
 
