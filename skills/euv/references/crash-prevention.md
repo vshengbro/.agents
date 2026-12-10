@@ -13,6 +13,7 @@ Mandatory cross-platform stability, lock standardization, and panic-prevention r
      - If `Ok(handle)` with `handle.runtime_flavor() == RuntimeFlavor::MultiThread`, `tokio::task::block_in_place(|| lock.blocking_read() / blocking_write())` is safe.
      - If `Ok(_)` with `RuntimeFlavor::CurrentThread`, **NEVER** call `block_in_place` (it panics with `"can call blocking only when running on the multi-threaded runtime"` and aborts mobile release builds). Loop on `try_read()` / `try_write()` with `std::thread::yield_now()` and brief microsecond backoff instead.
      - If `Err(_)` (plain OS thread outside Tokio), call `lock.blocking_read()` / `lock.blocking_write()`.
+   - Prefer `euv::safe_rwlock_read`, `euv::safe_rwlock_write`, `euv::try_safe_rwlock_read`, and `euv::try_safe_rwlock_write` (re-exported from `euv_core`), which implement this exact fast-path and `RuntimeFlavor` check across native and `wasm32` targets.
 3. **Short Critical Sections**: Never hold a lock guard across `.await`, network or disk I/O, child-process waits, or user/UI callbacks. Clone or snapshot the required value, drop the guard immediately, then perform side effects.
 
 ## 1.1 Exhaustive Concurrency & Async Branch Handling
@@ -30,8 +31,8 @@ Mandatory cross-platform stability, lock standardization, and panic-prevention r
 ## 3. Bounds, Numeric, and UTF-8 Safety
 
 1. **Zero Production Panics**: Never use `.unwrap()`, `.expect()`, `panic!()`, `todo!()`, or `unreachable!()` in production `src/`. Propagate `Result` or handle `Option` explicitly.
-2. **Panic-Free Numeric Clamping**: Rust's `f32::clamp(lo, hi)` panics when `lo > hi` or either bound is `NaN` — a frequent failure mode on tiny, zero-sized, split-screen, foldable, or keyboard-occluded viewports. Whenever bounds are dynamic, normalize non-finite values and order `(min, max)` before clamping.
-3. **UTF-8 Safe String Slicing**: Never byte-slice user, LLM, CJK, or emoji strings with `&s[..n]`. Truncate strictly on character boundaries via `.chars().take(n)`, `char_indices()`, or `floor_char_boundary`.
+2. **Panic-Free Numeric Clamping**: Rust's `f32::clamp(lo, hi)` panics when `lo > hi` or either bound is `NaN` — a frequent failure mode on tiny, zero-sized, split-screen, foldable, or keyboard-occluded viewports. Whenever bounds are dynamic, use `euv::safe_clamp_f32` / `euv::safe_clamp_f64` to normalize non-finite values and order `(min, max)` before clamping.
+3. **UTF-8 Safe String Slicing**: Never byte-slice user, LLM, CJK, or emoji strings with `&s[..n]`. Truncate strictly on character boundaries via `euv::safe_utf8_prefix`, `.chars().take(n)`, `char_indices()`, or `floor_char_boundary`.
 4. **Checked Collection Access**: Use `.get(idx)` / `.get_mut(idx)` for dynamic indices instead of unchecked `slice[idx]`.
 
 ## 4. Arena, Atlas, and Eviction Slot Integrity
