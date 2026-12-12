@@ -2,7 +2,7 @@
 
 Authoritative mapping from visual UI structures, Figma Auto-Layout frames, design tokens, and bespoke graphics to idiomatic native Rust `euv` (`view!`, keyless `style!`, `euv-macros`, `euv-core`) and `euv-ui` components.
 
-> Baseline: `euv` `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
+> Baseline: `euv` `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
 
 > **Important Boundary**: `euv` defaults to a zero-WebView, zero-DOM, zero-VDOM native Rust UI engine. Follow this skill for native `euv-ui` token, component, overlay, safe-area, and routing contracts. Never introduce CSS class registries or DOM tag templates. Always add `euv-ui` explicitly (`use euv::*; use euv_ui::*;`) because root `euv` re-exports `euv-core` and `euv-macros` only (never `euv-ui`).
 
@@ -12,7 +12,7 @@ Authoritative mapping from visual UI structures, Figma Auto-Layout frames, desig
 
 ### Compile-Time Hard Rules (`euv-macros` + `rust-standards`)
 - **Pre-bound keyless `style!` ONLY**: Every `style! { ...}` block MUST live outside `view!` (either as a `let s: Style = style! { ...};` variable, a helper `fn`, or a reactive closure `let s = move || -> Style { ... style! { ...} };`).
-- **One public `StyleApply` rule per line, zero semicolons**: Use concrete values such as `FlexDirection::Column`, `Overflow::Hidden`, `Width::new(Length::Px(100.0))`, `Padding::new(Edges::all(8.0))`, `Background::new(color)`, and `FontSize::new(14.0)`. `key: value` entries, inline `style: { ... }` inside `view!`, loose style props inside `view!`, and semicolons inside `style!` are compile errors.
+- **One public `StyleApply` rule per line, zero semicolons**: Use concrete values such as `Flex::Direction(FlexDirection::Column)`, `Layout::Overflow(Overflow::Hidden)`, `Width::Size(Length::Number(100.0))`, `Space::Padding(Edges::all(8.0))`, `Paint::Background(color)`, and `Text::Size(Length::Number(14.0))`. `key: value` entries, inline `style: { ... }` inside `view!`, loose style props inside `view!`, and semicolons inside `style!` are compile errors.
 - **Named component attributes only**: Write `EuvButton { label: "Save" tokens: tokens }` — positional `EuvButton("Save")` is a compile error.
 - **Custom components**: Place `#[component]` (or `#[component(lifecycle)]` / `#[component(retention = Freeze)]`) on the `struct` (never on `impl`), derive `Props`, implement inherent `fn render(&self) -> NodeId { ... }`, and accept `style: Option<Style>` merged via `extra_style` inside a pre-bound `style!` block.
 - **Closures outside `view!`**: Bind multi-statement event handlers, canvas painters, and reactive closures to `let` bindings or helper functions before `view! { ... }`.
@@ -47,38 +47,38 @@ impl MetricTile {
             let palette: ThemePalette = live.get_palette();
             let geometry: ThemeGeometry = live.get_geometry();
             style! {
-                FlexDirection::Column
-                Width::new(Length::Percent(100.0))
-                Padding::new(Edges::all(SPACE_LG))
-                Gap::new(SPACE_XS)
-                Overflow::Hidden
-                Radius::new(geometry.get_radius_lg())
-                Background::new(palette.get_card())
-                Border::new(geometry.get_border_width(), palette.get_border())
-                geometry.get_shadow_sm()
+                Flex::Direction(FlexDirection::Column)
+                Width::Size(Length::Percent(100.0))
+                Space::Padding(Edges::all(SPACE_LG))
+                Space::Gap(Length::Number(SPACE_XS))
+                Layout::Overflow(Overflow::Hidden)
+                Paint::Radius(Length::Number(geometry.get_radius_lg()))
+                Paint::Background(palette.get_card())
+                Paint::Border(Border::new(geometry.get_border_width(), palette.get_border()))
+                Paint::Shadow(geometry.get_shadow_sm())
                 extra_style
             }
         };
         let label_style = move || -> Style {
             let palette: ThemePalette = use_live_tokens(fallback_tokens).get_palette();
             style! {
-                Width::new(Length::Percent(100.0))
-                FontSize::new(12.0)
-                FontWeight::Medium
-                TextColor::new(palette.get_muted_foreground())
-                Overflow::Hidden
-                TextOverflow::Ellipsis
+                Width::Size(Length::Percent(100.0))
+                Text::Size(Length::Number(12.0))
+                Text::Weight(FontWeight::Medium)
+                Text::Color(palette.get_muted_foreground())
+                Layout::Overflow(Overflow::Hidden)
+                Text::Overflow(TextOverflow::Ellipsis)
             }
         };
         let value_style = move || -> Style {
             let palette: ThemePalette = use_live_tokens(fallback_tokens).get_palette();
             style! {
-                Width::new(Length::Percent(100.0))
-                FontSize::new(24.0)
-                FontWeight::Bold
-                TextColor::new(palette.get_card_foreground())
-                Overflow::Hidden
-                TextOverflow::Ellipsis
+                Width::Size(Length::Percent(100.0))
+                Text::Size(Length::Number(24.0))
+                Text::Weight(FontWeight::Bold)
+                Text::Color(palette.get_card_foreground())
+                Layout::Overflow(Overflow::Hidden)
+                Text::Overflow(TextOverflow::Ellipsis)
             }
         };
         view! {
@@ -100,14 +100,17 @@ impl MetricTile {
 
 ### Complete Keyless `StyleApply` Property Reference (`core/src/style/sheet/impl.rs`)
 
-| Category | Verified Keyless `StyleApply` Rules |
-| :-- | :-- |
-| **Layout & Positioning** | `Display`, `Position`, `Inset::new(Option<f32>, Option<f32>, Option<f32>, Option<f32>)`, `ZIndex::new(i32)`, `Overflow`, `AspectRatio::new(f32)` |
-| **Flex & Grid** | `FlexDirection`, `FlexWrap`, `JustifyContent`, `AlignItems`, `AlignSelf`, `FlexBasis::new(Length)`, `FlexGrow::new(f32)`, `FlexShrink::new(f32)`, `GridColumns::new(...)`, `Gap::new(f32)`, `RowGap::new(f32)`, `ColumnGap::new(f32)` |
-| **Sizing & Spacing** | `Width::new(Length)`, `Height::new(Length)`, `MinWidth::new(Length)`, `MinHeight::new(Length)`, `MaxWidth::new(Length)`, `MaxHeight::new(Length)`, `Padding::new(Edges)`, `Margin::new(Edges)` |
-| **Paint, Border & Effects** | `Background::new(Color)`, `LinearGradient`, `Border::new(width, color)`, `Radius::new(f32)`, `CornerRadius`, `Shadow`, `FocusRing`, `Opacity::new(f32)`, `Transform2D` |
-| **Typography & Selection** | `TextColor::new(Color)`, `FontSize::new(f32)`, `FontWeight`, `FontFamily`, `LineHeight::new(f32)`, `LetterSpacing::new(f32)`, `TextAlign`, `TextOverflow`, `Italic::new(bool)`, `Underline::new(bool)`, `Strikethrough::new(bool)`, `TextSelectMode`, `Selectable::new(bool)`, `SelectionColor::new(Color)` |
-| **Interaction & Composition** | `CursorIcon`, `PointerEvents`, `StopScrollPropagation::new(bool)`, `StopEventPropagation::new(bool)`, `Style`, `Option<Style>` |
+| Category | Public rule | Nested value variants |
+|---|---|---|
+| Size | `Width`, `Height` | `Size`, `Min`, `Max` wrapping `Length` |
+| Ratio | `Aspect` | `Ratio(Ratio::{Square,Wide,Classic,Number,Fraction})` |
+| Flex | `Flex` | `Direction`, `Wrap`, `AlignItems`, `AlignSelf`, `JustifyContent`, `Grow(FlexFactor)`, `Shrink(FlexFactor)`, `Basis(Length)` |
+| Layout | `Layout` | `Display`, `Position`, `Overflow`, `ZIndex`, `GridColumns`, `Transform` |
+| Spacing | `Space` | `Padding(Edges)`, `Margin(Edges)`, `Gap(Length)`, `RowGap(Length)`, `ColumnGap(Length)`, `Inset(Inset)` |
+| Paint | `Paint` | `Background`, `Gradient`, `Border`, `FocusRing`, `Radius`, `CornerRadius`, `Shadow`, `Opacity` |
+| Typography | `Text` | `Color`, `Size`, `Weight`, `Family`, `Align`, `Overflow`, `Text::LineHeight`, `Text::LetterSpacing`, `Italic`, `Underline`, `Strikethrough`, `Selectable`, `SelectMode`, `SelectionColor` |
+| Interaction | `Interact` | `Cursor`, `PointerEvents`, `StopScroll(Toggle)`, `StopEvent(Toggle)` |
+| Composition | `Style`, `Option<Style>` | Preset/override rules |
 
 ---
 
@@ -116,11 +119,11 @@ impl MetricTile {
 | Primitive | Purpose & Typical Mapping |
 | :-- | :-- |
 | `view` | Generic box / container / absolute overlay / divider |
-| `column` | Vertical flex stack (`FlexDirection::Column`) |
-| `row` | Horizontal flex stack (`FlexDirection::Row`) |
-| `grid` | Multi-column CSS-grid-like layout (`GridColumns::new(...)`) |
+| `column` | Vertical flex stack (`Flex::Direction(FlexDirection::Column)`) |
+| `row` | Horizontal flex stack (`Flex::Direction(FlexDirection::Row)`) |
+| `grid` | Multi-column CSS-grid-like layout (`Layout::GridColumns(GridTracks::Count(...))`) |
 | `scroll` | Scrollable viewport with universal scroll chaining |
-| `text` | Native HiDPI shaped text node (set `Width::new(Length::Percent(100.0))` to wrap cleanly inside cards) |
+| `text` | Native HiDPI shaped text node (set `Width::Size(Length::Percent(100.0))` to wrap cleanly inside cards) |
 | `image` | Zero-copy `ImageBuffer` bitmap surface |
 | `input` | Native editable text input primitive |
 | `canvas` | Retained/immediate vector `DisplayList` surface (`CanvasCaching::RetainedStatic` for static icons/emblems) |
@@ -139,15 +142,15 @@ impl MetricTile {
 | Page title & subtitle header | `EuvHeader`, `EuvNavbar`, `EuvFooter` | Concise 1–2 word mobile navbar titles with `TextOverflow::Ellipsis` |
 | Sidebar route list / bottom capsule nav | `EuvSidebarNav`, `EuvBottomNav`, `EuvNavItem` | Pure percentage-flex active pill on `EuvBottomNav`; auto-scroll active sidebar item into view |
 | Multi-route switching with state retention | `EuvRouter`, `EuvRouterOutlet`, `EuvLink` | `PageRetention::Freeze` preserves scroll & state; triggers unconditional chrome reveal on switch |
-| Horizontal tabs / segmented pill bar | `EuvTabs`, `EuvSegmented` | Single-line equal-width (`FlexBasis::new(Length::Px(0.0))` + `FlexGrow::new(1.0)`) + `TextOverflow::Ellipsis` |
+| Horizontal tabs / segmented pill bar | `EuvTabs`, `EuvSegmented` | Single-line equal-width (`Flex::Basis(Length::Number(0.0))` + `Flex::Grow(FlexFactor::Number(1.0))`) + `TextOverflow::Ellipsis` |
 | Breadcrumbs, pagination, steppers, accordion, TOC, menus | `EuvBreadcrumb`, `EuvPagination`, `EuvSteps`, `EuvAccordion`, `EuvToc`, `EuvNavigationMenu`, `EuvMenubar` | Explicit 4px-grid hover padding & `radius_sm`/`radius_md` corners |
 | Documentation chrome (TOC, prev/next pager, section nav, meta) | `EuvDocToc`, `EuvDocPager`, `EuvDocSectionNav`, `EuvDocMetaBar` | Full doc-site layout parity |
 
 ### Surfaces, Cards & Structural Containers
 | Visual Pattern | Authoritative `euv-ui` Component | Key Restoration Notes |
 | :-- | :-- | :-- |
-| Elevated surface card / KPI stat card / KPI grid | `EuvCard`, `EuvStatCard`, `EuvStatGrid`, `EuvPanel` | `Overflow::Hidden` on cards; outer rounded border emitted once after `PopClip` |
-| Responsive grid, spacing, divider, aspect ratio, split panes | `EuvGrid`, `EuvSpace`, `EuvDivider`, `EuvSeparator`, `EuvAspectRatio`, `EuvSplitter`, `EuvResizable`, `EuvCollapsible`, `EuvScrollArea` | Never set `StopScrollPropagation::new(true)` on ordinary inline `EuvScrollArea` |
+| Elevated surface card / KPI stat card / KPI grid | `EuvCard`, `EuvStatCard`, `EuvStatGrid`, `EuvPanel` | `Layout::Overflow(Overflow::Hidden)` on cards; outer rounded border emitted once after `PopClip` |
+| Responsive grid, spacing, divider, aspect ratio, split panes | `EuvGrid`, `EuvSpace`, `EuvDivider`, `EuvSeparator`, `EuvAspectRatio`, `EuvSplitter`, `EuvResizable`, `EuvCollapsible`, `EuvScrollArea` | Never set `Interact::StopScroll(Toggle::from(true))` on ordinary inline `EuvScrollArea` |
 
 ### Buttons, Controls & Forms
 | Visual Pattern | Authoritative `euv-ui` Component | Key Restoration Notes |
@@ -160,7 +163,7 @@ impl MetricTile {
 ### Overlays, Feedback & Navigation Portals
 | Visual Pattern | Authoritative `euv-ui` Component | Key Restoration Notes |
 | :-- | :-- | :-- |
-| Centered dialog / destructive confirmation / command palette | `EuvModal`, `EuvAlertDialog`, `EuvCommand` | Register in `EuvOverlayStack` (LIFO Back/Escape); use `EuvCommand::frameless(true)` inside `EuvModal`; never set `StopScrollPropagation::new(true)` on `EuvCommand` |
+| Centered dialog / destructive confirmation / command palette | `EuvModal`, `EuvAlertDialog`, `EuvCommand` | Register in `EuvOverlayStack` (LIFO Back/Escape); use `EuvCommand::frameless(true)` inside `EuvModal`; never set `Interact::StopScroll(Toggle::from(true))` on `EuvCommand` |
 | Side slide-over drawer / mobile bottom sheet / in-app WebView sheet | `EuvDrawer`, `EuvSheet`, `EuvWebViewSheet`, `EuvExternalLink` | Monotonic zero-overshoot `EaseOutQuint`/`EaseOutCubic`, reactive `SafeAreaInsets`, compact single-row `EuvWebViewSheet` header (no redundant protocol badge), interactive drag grabber |
 | Anchored popover, hover card, tooltip, right-click menu | `EuvPopover`, `EuvHoverCard`, `EuvTooltip`, `EuvContextMenu` | `Z_INDEX_TOOLTIP (140)` / `Z_INDEX_FLOATING (150)`; register on `EuvOverlayStack`; clear subtree hover on close |
 | Toasts, banners, alerts, progress, loading skeletons, empty states | `EuvToast`, `EuvSonner`, `EuvNotification`, `EuvAlert`, `EuvProgress`, `EuvSkeleton`, `EuvSpinner`, `EuvLoading`, `EuvEmpty` | Semantic `EuvTone` colors with guaranteed readable foreground |
@@ -169,7 +172,7 @@ impl MetricTile {
 | Visual Pattern | Authoritative `euv-ui` Component | Key Restoration Notes |
 | :-- | :-- | :-- |
 | Typography, badges, tags, avatars, vector icons, keycaps | `EuvTypography`, `EuvBadge`, `EuvTag`, `EuvAvatar`, `EuvIcon` (`EuvIconName`), `EuvKbd` | Prefer native vector `EuvIcon` (`Copy`, `Check`, `Maximize`, `Minimize`, `Close`, `Search`, `Sun`, `Moon`, `Palette`, `Menu`, `Play`, `Pause`, `Refresh`, `Trash`, `ChevronDown`, `ArrowLeft`, `ArrowRight`) |
-| Lists, trees, timelines, tables, data tables, virtualized lists, carousels | `EuvList`, `EuvItem`, `EuvTree`, `EuvTimeline`, `EuvTable`, `EuvDataTable`, `EuvVirtualList`, `EuvCarousel` | `EuvTimeline` aligns dots inline via `FlexDirection::Row`; use `EuvVirtualList` for large datasets (>100 rows) |
+| Lists, trees, timelines, tables, data tables, virtualized lists, carousels | `EuvList`, `EuvItem`, `EuvTree`, `EuvTimeline`, `EuvTable`, `EuvDataTable`, `EuvVirtualList`, `EuvCarousel` | `EuvTimeline` aligns dots inline via `Flex::Direction(FlexDirection::Row)`; use `EuvVirtualList` for large datasets (>100 rows) |
 | Markdown, syntax-highlighted code blocks, Mermaid diagrams | `EuvMarkdown` (`EuvMarkdownTable`), `EuvCodeBlock` (`EuvCodeLanguage`), `EuvMermaid` | GFM/math/alerts; stretched `H1`/TOC accent bars; `EuvCodeBlockSizeMode::AutoExpand` + `TextOverflow::Clip` + `Markdown`/`Html` (or filename-inferred `Auto`) `Preview`/`Code` toggle (`default_preview`, `.allow_preview`); 11 vector Mermaid families + 2D scroll + fullscreen |
 | JSON-driven AI interface | `EuvAiDynamicUi`, `AiDynamicSpec`, `AiDynamicNode`, `AiDynamicOp` | Static, signal-backed, or raw JSON; progressive partial JSON requires `EuvAiDynamicUi::streaming_mode(true)`; bounded parser/evaluator; native widgets and isolated reactive state |
 | Charts & dashboards (20+ ECharts series or lightweight chart) | `EuvEChart` (`EuvChartOption`), `EuvChart` | Full Apache ECharts parity (`Line`, `Bar`, `Pie`, `Scatter`, `Radar`, `Candlestick`, `Heatmap`, `Treemap`, `Sunburst`, `Sankey`, `Gauge`, `Graph`, `GeoMap`, etc.) with zero top clipping, DataZoom, and fullscreen |

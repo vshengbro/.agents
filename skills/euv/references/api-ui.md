@@ -1,6 +1,6 @@
 # `euv-ui` public API
 
-Source: `ui/src/` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
+Source: `ui/src/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
 Curated public API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source; examples are **not compiled** as standalone crates.
 
@@ -56,7 +56,7 @@ view! {
 ## Core components
 
 - `EuvButton::{new,on_click,variant,size,secondary,outline,ghost,destructive,
-  link,small,large,icon,disabled,fill,resolved_style,resolved_style_with_tokens,
+  link,small,large,icon,disabled,disabled_signal,loading,loading_signal,fill,resolved_style,resolved_style_with_tokens,
   state_colors,apply_state_paint}`; variants are `EuvButtonVariant` and sizes
   are `EuvButtonSize`.
 - Display/data: `EuvCard`, `EuvHeader`, `EuvStatCard`, `EuvTag`, `EuvAvatar`,
@@ -167,8 +167,7 @@ let preview: NodeId = view! {
 };
 ```
 
-The five `ui/tests/html_preview/` tests and the code-preview toggle test passed
-at this baseline. Public controls are the `default_preview` prop,
+Run the eight `ui/tests/html_preview/` cases and the separate code-preview toggle test before changing the preview policy. Public controls are the `default_preview` prop,
 `EuvCodeBlock::allow_preview(false)`, and the parent Markdown
 `allow_code_preview(false)` builder backed by `code_preview_disabled`; nested
 Markdown previews suppress their own code preview to prevent recursion. See
@@ -233,7 +232,7 @@ arguments or use the named setters.
   `EuvBackToTop`, `EuvWatermark`, `EuvStack`, `EuvResponsiveGrid`, `EuvMasonry`,
   `EuvSplitPane`, `EuvPageScaffold`, `EuvSection`, `EuvSettingRow`,
   `EuvGameViewportFrame`. `EuvStack::{vertical,horizontal}` takes tokens;
-  responsive grids expose compact/medium/expanded column setters.
+  responsive grids expose compact/medium/expanded column setters plus `resolve_balanced_columns(item_count, max_cols)` and `partition_balanced_rows(item_count, max_cols)`. Rendering prefers even columns, borrows a cell to avoid a singleton final row where possible, and stretches remaining partial final rows.
 - Scene studio: `EuvSceneStudio`, `EuvFluidViewport`, `EuvRaytraceViewport`,
   `EuvFluidSolverKind`, `EuvRaytracePreset`, `build_raytrace_preset_scene`,
   `compute_fluid_target_dims`, and `compute_raytrace_target_dims`.
@@ -302,3 +301,11 @@ Public types include `EuvViewport3DCameraState`,
 
 See [Theme](theme.md) for the scheme/token contract and [Pitfalls](pitfalls.md)
 for known source/help inconsistencies.
+
+## Reactive controls and responsive layout
+
+- `EuvButton::loading(bool)` defaults to false. `disabled_signal` and `loading_signal` take a `Signal<bool>` each and override the corresponding static flag. Either state suppresses activation. Bind a pending request using `button.loading_signal(pending)`.
+- `EuvHeader` and `EuvStatCard` accept `.style(value)` for `Into<Option<Style>>`. `game_viewport_frame_style(tokens, height_px)` returns the inline viewport frame `Style`.
+- `EuvResponsiveGrid::resolve_balanced_columns(5, 4)` returns 3. `partition_balanced_rows(5, 4)` gives `[[0, 1, 2], [3, 4]]`. The column count is at least one; empty input returns no rows.
+- Configure code selection with `EuvDiffViewer::{text_select,selectable}` or `EuvMarkdown::{code_text_select,code_selectable}`. Diff lines default to `TextSelectMode::None`; Markdown code defaults to `SelectAndCopy`. `StreamingMdInline` supports `Underline`, `Highlight`, `Kbd`, `Sup` and `Sub` with string payloads. Handle `StreamingMdBlockKind::Html { source }` and `Details { summary, body, is_open }` in block renderers.
+- `ThemeTokens::touch_selection_toolbar_theme()` yields a `TouchSelectionToolbarTheme`; `sync_touch_selection_theme(&scene)` installs it for a `SceneHandle`.

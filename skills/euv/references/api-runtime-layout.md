@@ -1,6 +1,6 @@
 # Runtime services and parallel/SoA layout
 
-Source baseline: `euv` `0.67.0` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08`.
+Source baseline: `euv` `0.73.0` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712`.
 
 `euv-core` declares the source groups as private modules and root-re-exports their
 public items; the `euv` facade then does `pub use { euv_core::*, euv_macros::* }`.

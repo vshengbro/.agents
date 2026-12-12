@@ -1,9 +1,8 @@
 # `euv-automation` public API
 
-Source: `automation/src/` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` /
-`0.67.0`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
-checked in source. The headless verify runner and Python validators were not
-rerun for this reconciliation. Live device and cross-platform behavior require
+Source: `automation/src/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` /
+`0.73.0`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
+checked in source. Live device and cross-platform behavior require
 the intended target/device.
 
 The crate root glob-re-exports `anomaly`, `dev_gate`, `driver`, `e2e`,
@@ -110,7 +109,7 @@ five `/euv/*` verification endpoints.
 
 `UiAnomalyAuditor`, `UiAnomalyAuditConfig`, `UiAnomalyFinding`,
 `UiAnomalyReport`, `UiAnomalyRule`, and `UiAnomalySeverity` implement layout and
-interaction auditing. `UiAnomalyRule` currently has **11 variants**:
+interaction auditing. `UI_ANOMALY_RULE_COUNT` is derived from `UiAnomalyRule::ALL.len()` (currently **11**):
 `EdgeFlushInset`, `ClippedOrOverflowingContent`, `SafeAreaCollision`,
 `SiblingOverlap`, `ContrastFloor`, `SiblingControlHeightParity`,
 `ScrollTrapWithoutChaining`, `ReactiveRenderCoherency`,
@@ -161,7 +160,7 @@ panic-forensics, display-snapshot, and runtime-telemetry identifiers.
   `run_headless_verify_protocol(&VerifyRunConfig) -> VerifyProtocolReportV1`,
   `run_live_verify_protocol(&mut App, VerifySuiteFilter, Option<&AiAppHooks>)`,
   `dispatch_ai_protocol_json`, `dispatch_headless_ai_protocol_json`,
-  `install_wasm_ai_protocol_bridge`, and the native C-ABI dispatcher.
+  `install_wasm_ai_protocol_bridge`, and the native C-ABI dispatcher. `VerifyRunConfig` exposes suite, commit, `fail_fast`, and `multi_viewport`; multi-viewport UI auditing uses the strict zero-warning config and seven canonical viewport cases.
 - Reports: `VerifyProtocolReportV1`, `VerifySuitesReport`,
   `UiConsistencySuiteReport`, `InteractionLogicSuiteReport`,
   `PerfNonRegressionSuiteReport`, `VisualQualitySuiteReport`, `VerifyFailure`,
@@ -187,7 +186,7 @@ truthfully `unobservable`.
 Minimal dispatcher request:
 
 ```json
-{"op":"verify_protocol","suite":"all","commit_sha":"local","fail_fast":false}
+{"op":"verify_protocol","suite":"all","viewports":true,"fail_fast":false}
 ```
 
 The CLI wrapper is `euv verify`; see [CLI](api-cli.md),
@@ -197,4 +196,17 @@ and [Performance](api-performance.md) for baseline and validator commands.
 Source evidence: `automation/src/anomaly/enum.rs:6-29`,
 `automation/src/anomaly/struct.rs:146-190`, and
 `automation/src/anomaly/impl.rs:298`, `:966`, `:989`, `:1199`.
-`automation/tests/anomaly/fn.rs:1284` passed at this baseline.
+Exercise the anomaly tests with `cargo test -p euv-automation --lib --features devtools tests::anomaly::`.
+
+## Live and visual checks
+
+`AiSchemaRequest::VerifyProtocol` takes `suite`, `fail_fast` and `multi_viewport` (JSON request key `viewports`). Both flags default to false. Use `VerifyRunConfig::set_multi_viewport(true)` for the seven-viewport strict sweep. The headless runner serializes verification; do not re-enter it. Native live verification isolates the probe on a worker. Investigate `protocol.isolated_worker_failed` before trusting a live result. A native HTTP request needs one loopback `Host` and at most one allowed loopback HTTP(S) `Origin`; malformed or duplicate headers produce HTTP 403.
+
+```text
+pub fn evaluate_hidpi_visual_reference_probe() -> (f64, f64, bool);
+pub fn evaluate_visual_reference_against_probe(reference: &Framebuffer, probe: &Framebuffer) -> (f64, f64, bool);
+pub fn render_hidpi_visual_reference_framebuffer() -> Framebuffer;
+pub fn run_live_verify_protocol_with_config(app: &mut App, config: &VerifyRunConfig, hooks: Option<&AiAppHooks>) -> VerifyProtocolReportV1;
+```
+
+Call `evaluate_hidpi_visual_reference_probe()` for `(ssim, psnr_db, passed)`. To compare your own probe, build the independent reference with `render_hidpi_visual_reference_framebuffer()`. Incompatible dimensions or pixel lengths return `(0.0, 0.0, false)`.

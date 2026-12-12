@@ -1,6 +1,6 @@
 # Media and system services
 
-Source baseline: `euv` `0.67.0` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08`.
+Source baseline: `euv` `0.73.0` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712`.
 
 `core/src/media/` publicly re-exports `gif`, `image`, `types`, and `video`;
 `codec` is crate-private, while `player` contributes inherent methods to public
@@ -190,3 +190,5 @@ indices are Unicode scalar indices, and deletion preserves UTF-8 boundaries.
 Evidence: `core/src/scene/kind/struct.rs`, `core/src/scene/kind/impl.rs`.
 
 Relevant source tests: `core/tests/media/`, `system/`, `scene/`, and `app/`.
+
+On non-WASM targets `VideoPlaybackPipeline::worker_wake_stats(&self) -> (u64, u64)` returns `(park_waits, epoch_wakes)`. Compare successive samples around idle and resume rather than interpreting them as frame counts.

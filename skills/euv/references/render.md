@@ -1,6 +1,6 @@
 # Rendering: modes, backends and parity
 
-Source baseline: `euv` `0.67.0` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08`.
+Source baseline: `euv` `0.73.0` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712`.
 
 Public items from `core/src/render/` are root-re-exported by `euv-core` and then
 by the `euv` facade. Names/signatures were checked against source. Examples are
@@ -205,3 +205,7 @@ list; backend/target availability still applies.
 
 Relevant source tests: `core/tests/render/`, `gpu_compute_render/`,
 `backdrop_blur_zorder/`, `building_aa/`, and `idle_settle/`.
+
+## Image commands and cache telemetry
+
+Both `DrawCommand::Image` and `DrawCommand::SharedImage` require `opacity: f32` in `0.0..=1.0`. Include opacity in cache identity. Read `IncrementalGpuGlyphAtlas::get_shelf_reset_epoch()` before reusing cached placements. `SoftwareRenderer::base_cache_capacity()` reports bytes; `clip_scratch_capacity()` reports retained clip stack capacity, not the live stack length.

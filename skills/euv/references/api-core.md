@@ -1,6 +1,6 @@
 # euv-core public API
 
-Source baseline: `euv` `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`, Rust edition 2024.
+Source baseline: `euv` `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`, Rust edition 2024.
 
 Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, module visibility, features, and target gates were checked against `Cargo.toml`, `core/src/lib.rs`, and the referenced source files. Examples are illustrative and are not compiled as standalone crates unless stated otherwise. Target/device behavior still requires verification on the intended target.
 
@@ -10,8 +10,8 @@ Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, mo
 - On `wasm32`, the facade additionally re-exports `console_error_panic_hook`, `js_sys`, `wasm_bindgen`, `wasm_bindgen_futures`, and `web_sys`.
 - `euv-ui` is a separate crate and is not re-exported by the `euv` facade.
 - Both `euv` and `euv-core` have `default = []` and `devtools = []`; `euv/devtools` enables `euv-core/devtools`.
-- `euv-core` depends on `serde`, `serde_json`, and `lombok-macros`; `js-sys`, `web-sys`, and `wasm-bindgen` are `cfg(target_arch = "wasm32")` dependencies.
-- `core/src/lib.rs` privately declares and globally re-exports these source groups: `app`, `dynamic`, `font`, `game`, `layout`, `media`, `panic_forensics`, `parallel`, `platform`, `reactive`, `render`, `runtime`, `scene`, `style`, `system`, and `window`.
+- `euv-core` depends on `serde`, `serde_json`, `tokio`, and `lombok-macros`; `js-sys`, `web-sys`, and `wasm-bindgen` are `cfg(target_arch = "wasm32")` dependencies.
+- `core/src/lib.rs` privately declares and globally re-exports these source groups: `app`, `dynamic`, `font`, `game`, `layout`, `media`, `panic_forensics`, `parallel`, `platform`, `reactive`, `render`, `runtime`, `scene`, `style`, `sync_lock`, `system`, and `window`.
 - Those group modules are not public namespace paths. Use root paths such as `euv::App`, `euv::SceneTree`, or `euv::Signal`, not `euv::core::...` or `euv::game::...`.
 
 ## Application and window
@@ -35,9 +35,9 @@ See [Platforms](platform.md) and [Scene](scene.md).
 - Mutation and query APIs include `append_child`, `append_children`, `replace_children`, `replace_child`, `get_node`, `get_node_mut`, `set_style`, `mutate_style`, `set_text`, `set_text_str`, `mutate_text`, `set_image`, `set_scroll_offset`, `set_virtual_scroll`, `dispose_subtree`, `attach_scope`, `attach_lifecycle`, `mark_dirty`, `collect_paint_damage`, `node_screen_bounds`, `start_transition`, `tick_transitions`, and `has_active_transitions`.
 - `SceneHandle::{new_tree, with_read, with_write, mutate, bind_text, bind_style}` shares the tree with services. `with_read` and `with_write` require an explicit fallback value for re-entrant borrow failures.
 - `Context` provides high-level builders, event handlers, `bind_children`, `bind_children_keyed`, responsive signals, clipboard/exit helpers, and one-shot timeouts. `Context::bind_style` returns `()`; `SceneHandle::bind_style` returns `Effect`.
-- Public scene types include `NodeId`, `NodeKind`, `NodeTransition`, `Easing`, `PageRetention`, `Lifecycle`, `LifecyclePhase`, `Component`, `ComponentProps`, `DirtyFlags`, `UiEvent`, `UiEventKind`, `UiEventHandler`, `CanvasDrawCallback`, `DynamicSlotFallback`, `InputNodeState`, `SelectionState`, and `ContextTimeoutCallback`.
+- Public scene types include `NodeId`, `NodeKind`, `NodeTransition`, `Easing`, `PageRetention`, `Lifecycle`, `LifecyclePhase`, `Component`, `ComponentProps`, `DirtyFlags`, `Event`, `EventKind`, `EventHandler`, `CanvasDrawCallback`, `DynamicSlotFallback`, `InputNodeState`, `SelectionState`, and `ContextTimeoutCallback`. Safety helpers exported from `core/src/sync_lock/` are `safe_rwlock_read`, `safe_rwlock_write`, `try_safe_rwlock_read`, `try_safe_rwlock_write`, `safe_clamp_f32`, `safe_clamp_f64`, and `safe_utf8_prefix`.
 - `CanvasCaching::{DynamicPerFrame, RetainedStatic}` controls canvas command retention. `AxisAlignedBox3D` is the 3D bounds type.
-- `Length` variants are `Auto`, `FitContent`, `Px`, `Percent`, `Fraction`, `ViewportWidth`, and `ViewportHeight`. `Length::resolve` returns `None` for `Auto`, `FitContent`, and `Fraction`.
+- `Length` variants are `Auto`, `FitContent`, `Number`, `Percent`, `Fraction`, `ViewportWidth`, and `ViewportHeight`. `Length::resolve` returns `None` for `Auto`, `FitContent`, and `Fraction`.
 
 See [Scene](scene.md), [Layout](layout.md), and [Macros](api-macros.md).
 
@@ -116,3 +116,30 @@ See [Game and 3D](api-game3d.md) for constructors and representative workflows. 
 ## Parallel runtime
 
 `parallel` globally re-exports `AlignedAtomicUsize`, `EngineWorkerPool`, `EnginePoolState`, `global_engine_worker_pool`, `try_get_ready_engine_worker_pool`, `engine_worker_pool_state`, `is_engine_worker_pool_ready`, `engine_worker_active_spin_limit`, `set_engine_worker_spin_active`, and `warm_engine_worker_pool_async`. Worker execution and spin/wakeup behavior are platform- and target-dependent.
+
+## Retention and synchronous boundaries
+
+`AppConfig::default().retain_data_on_uninstall(false)` opts out of the default retention request. Web persistent storage and iOS Keychain recovery depend on platform policies. Neither restoration nor erasure is guaranteed. `PlatformStorageHandle::from_shared_map` accepts `Arc<tokio::sync::RwLock<HashMap<String, String>>>`.
+
+```text
+pub fn safe_rwlock_read<T>(lock: &RwLock<T>) -> Option<RwLockReadGuard<'_, T>>
+pub fn safe_rwlock_write<T>(lock: &RwLock<T>) -> Option<RwLockWriteGuard<'_, T>>
+pub fn try_safe_rwlock_read<T>(lock: &RwLock<T>) -> Option<RwLockReadGuard<'_, T>>
+pub fn try_safe_rwlock_write<T>(lock: &RwLock<T>) -> Option<RwLockWriteGuard<'_, T>>
+pub fn safe_clamp_f32(value: f32, bound_a: f32, bound_b: f32) -> f32
+pub fn safe_clamp_f64(value: f64, bound_a: f64, bound_b: f64) -> f64
+pub fn safe_utf8_prefix(text: &str, max_bytes: usize) -> &str
+```
+
+These helpers are re-exported by `euv`. Use `try_safe_rwlock_read` and `try_safe_rwlock_write` for one nonblocking attempt on a Tokio `RwLock`. The `safe_rwlock_read` and `safe_rwlock_write` variants can block on native threads, retry a bounded number of times on current-thread runtimes and try once on WASM. Handle `None`; drop guards before callbacks. The clamp functions sort bounds, use the valid bound when only one is NaN, and fall back to zero if both are NaN. A NaN input yields the lower bound. `safe_utf8_prefix` stops at a character boundary within the byte budget.
+
+```rust
+use euv::{safe_clamp_f32, safe_utf8_prefix};
+
+fn main() {
+    assert_eq!(safe_clamp_f32(12.0, 10.0, 0.0), 10.0);
+    assert_eq!(safe_utf8_prefix("Aé", 2), "A");
+}
+```
+
+`core`, `automation`, and `example` inherit the workspace `tokio` dependency with `sync` and no default features. Non-WASM builds of those crates also enable `rt` and `rt-multi-thread`. The CLI requests these runtime features directly.

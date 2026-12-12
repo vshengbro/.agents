@@ -1,8 +1,8 @@
 # euv-macros syntax reference
 
-Source baseline: `macros/src/` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
+Source baseline: `macros/src/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
 
-Scope: names, grammar, generated contracts, and target gates checked against the macro implementations and `macros/tests/expansion/`. Code examples are illustrative and were not compiled as standalone crates. The macro expansion suite was not run for this reconciliation.
+Scope: names, grammar, generated contracts, and target gates checked against the macro implementations and `macros/tests/expansion/`. Code examples are illustrative and were not compiled as standalone crates. Run `cargo test -p euv-macros --test expansion` for expansion coverage.
 
 **Thirteen exported procedural-macro definitions, including the `Props` derive.** The root `euv` crate's `src/lib.rs` re-exports `euv_core::*` and `euv_macros::*`, so `use euv::*;` is sufficient. Runtime-facing expansions emit fully qualified `::euv::...` paths; the consuming crate must depend on the `euv` facade, not only on `euv-core`.
 
@@ -33,9 +33,9 @@ use euv::*;
 use euv_ui::{SPACE_LG, SPACE_MD};
 
 let panel_style: Style = style! {
-    Width::new(Length::Percent(100.0))
-    Padding::new(Edges::all(SPACE_LG))
-    Gap::new(SPACE_MD)
+    Width::Size(Length::Percent(100.0))
+    Space::Padding(Edges::all(SPACE_LG))
+    Space::Gap(Length::Number(SPACE_MD))
 };
 
 let root: NodeId = view! {
@@ -87,7 +87,7 @@ pub struct DemoBtn {
     pub label: String,
     #[prop(default = 0)]
     pub clicks: u32,
-    pub on_click: Option<UiEventHandler>,
+    pub on_click: Option<EventHandler>,
 }
 
 view! {
@@ -157,7 +157,7 @@ var! {
 
 ## `style!`
 
-Named blocks generate `#[must_use] fn <name>(...) -> Style`; an inline block is an expression. Every rule is a public `StyleApply` value, one per line with zero semicolons. Common rules are `FlexDirection::Column`, `FlexWrap::Wrap`, `AlignItems::Center`, `Overflow::Hidden`, `Width::new(Length::Px(100.0))`, `Padding::new(Edges::all(8.0))`, `Gap::new(8.0)`, `Background::new(color)`, `FontSize::new(14.0)`, `FontWeight::Medium`, and `TextOverflow::Ellipsis`. `Style` and `Option<Style>` are also valid rules for presets and overrides. `key: value` entries, trailing `;`, and two rules on one line are compile errors.
+Named blocks generate `#[must_use] fn <name>(...) -> Style`; an inline block is an expression. Every rule is a public `StyleApply` value, one per line with zero semicolons. Common rules are `Flex::Direction(FlexDirection::Column)`, `Flex::Wrap(FlexWrap::Wrap)`, `Flex::AlignItems(AlignItems::Center)`, `Layout::Overflow(Overflow::Hidden)`, `Width::Size(Length::Number(100.0))`, `Space::Padding(Edges::all(8.0))`, `Space::Gap(Length::Number(8.0))`, `Paint::Background(color)`, `Text::Size(Length::Number(14.0))`, `Text::Weight(FontWeight::Medium)`, and `Text::Overflow(TextOverflow::Ellipsis)`. `Style` and `Option<Style>` are also valid rules for presets and overrides. `key: value` entries, trailing `;`, and two rules on one line are compile errors.
 
 ```rust
 use euv::*;
@@ -165,15 +165,15 @@ use euv_ui::SPACE_SM;
 
 style! {
     c_action_row(width: Length) {
-        Width::new(width)
-        FlexWrap::Wrap
-        AlignItems::Center
-        Gap::new(SPACE_SM)
+        Width::Size(width)
+        Flex::Wrap(FlexWrap::Wrap)
+        Flex::AlignItems(AlignItems::Center)
+        Space::Gap(Length::Number(SPACE_SM))
     }
 }
 ```
 
-Rules map onto `Style` builder/in-place methods; `Border::new(width, color)` is the typed border rule. Inline styles obey the same one-rule-per-line/no-semicolon grammar. A style function can be called as a rule, for example `c_card()` inside another `style!` block.
+Rules map onto `Style` builder/in-place methods; `Paint::Border(Border::new(width, color))` is the typed border rule. Inline styles obey the same one-rule-per-line/no-semicolon grammar. A style function can be called as a rule, for example `c_card()` inside another `style!` block.
 
 ## `watch!` and `computed!`
 

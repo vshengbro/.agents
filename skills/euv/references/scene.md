@@ -1,8 +1,8 @@
 # Scene graph, ambient context, events, and lifecycle
 
-Source baseline: `core/src/scene/` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
+Source baseline: `core/src/scene/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
 
-Verification: names/signatures checked against this source tree. Code examples are illustrative and were not compiled as standalone crates. Focused tests executed for this synchronization are listed in [verification.md](verification.md). Runtime behavior requires target/device verification.
+Verification: names/signatures checked against this source tree. Code examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md). Runtime behavior requires target/device verification.
 
 There is **no virtual DOM**. `view!` emits mount helpers around the ambient `Context` that create nodes in a flat, retained, generation-indexed scene graph. Clean-subtree caching avoids relayout and repaint of unchanged regions.
 
@@ -112,13 +112,13 @@ The `PageRetention::Freeze` router drives subtrees through `freeze_subtree`, `fr
 
 Handlers are attached per node, not delegated from a root. `Context` exposes `on_click`, `on_change`, `on_scroll`, `on_pointer_down`, `on_pointer_move`, `on_pointer_up`, `on_pointer_cancel`, `on_pointer_enter`, `on_pointer_leave`, `on_focus`, `on_blur`, `on_hover`, `on_key`, and `set_a11y`.
 
-- `UiEventHandler = Rc<RefCell<dyn FnMut(&UiEvent)>>`.
-- `UiEvent` carries a target `NodeId` and `UiEventKind`.
-- `UiEventKind` variants are `Click(Point)`, `PointerDown(Point)`, `PointerMove(Point)`, `PointerUp(Point)`, `PointerCancel`, `PointerEnter`, `PointerLeave`, `Scroll(Point)`, `KeyDown(KeyCode, Modifiers)`, `KeyUp(KeyCode, Modifiers)`, `TextInput(String)`, `Change(String)`, `Focus`, and `Blur`.
+- `EventHandler = Rc<RefCell<dyn FnMut(&Event)>>`.
+- `Event` carries a target `NodeId` and `EventKind`.
+- `EventKind` variants are `Click(Point)`, `PointerDown(Point)`, `PointerMove(Point)`, `PointerUp(Point)`, `PointerCancel`, `PointerEnter`, `PointerLeave`, `Scroll(Point)`, `KeyDown(KeyCode, Modifiers)`, `KeyUp(KeyCode, Modifiers)`, `TextInput(String)`, `Change(String)`, `Focus`, and `Blur`.
 - `view!`'s `on_hover` installs the same handler for pointer enter and leave; `on_key` maps to key-down. `on_pointer_cancel` is available on `Context` but is not a `view!` property keyword.
 - `InputState` is the polled keyboard/pointer/scroll path for game loops, driven by `App::step_game_frame`.
 
-`view!` props such as `on_click: move |_: &UiEvent| { … }` are implemented by the corresponding `Context` methods. Accessibility uses `A11yRole`, `A11yProps`, and `A11yTree`; individual `view!` accessibility props and a complete `a11y:` value are mutually exclusive.
+`view!` props such as `on_click: move |_: &Event| { … }` are implemented by the corresponding `Context` methods. Accessibility uses `A11yRole`, `A11yProps`, and `A11yTree`; individual `view!` accessibility props and a complete `a11y:` value are mutually exclusive.
 
 ## Transitions
 
@@ -162,3 +162,39 @@ The CLI dev server publishes `/__euv_ota/manifest.json`; production release endp
 `Lifecycle` provides no-op defaults for `retention_policy`, `on_create`, `on_mount`, `on_update`, `on_activate`, `on_freeze`, `on_resume`, `on_unmount`, `on_destroy`, `on_error`, `on_appear`, `on_disappear`, `on_foreground`, `on_background`, `on_inactive`, `on_terminate`, and `on_system_event`. Its default retention policy is `PageRetention::Freeze`.
 
 `Component: Lifecycle + Sized + 'static` adds `NEEDS_LIFECYCLE`, `render`, and `mount`. `ComponentProps` provides `init_props` for `#[derive(Props)]` components. See [Macros](api-macros.md) for `#[component]`, `Props`, and lifecycle fast-path behavior.
+
+## Touch selection
+
+`SelectionState` stores character offsets, including selections across text nodes. Use `extract_from` for a single node only. `hit_test_handle` returns `Start` or `End`; `hit_test_toolbar` returns `Copy` or `SelectAll`. Both return `None` on a miss. `SceneTree::compute_touch_selection_overlay(viewport)` returns `None` for inactive selection. During a drag the toolbar is hidden. Use `ThemeTokens::sync_touch_selection_theme(&scene)` after theme changes. Avoid retaining scene borrows across callbacks.
+
+```text
+impl SceneHandle {
+    pub fn dismiss_touch_selection(&self);
+    pub fn is_touch_selection_active(&self) -> bool;
+    pub fn touch_selection_overlay(&self, viewport: Size) -> Option<TouchSelectionOverlayGeometry>;
+}
+
+impl SceneTree {
+    pub fn compute_touch_selection_overlay(&self, viewport: Size) -> Option<TouchSelectionOverlayGeometry>;
+    pub fn dismiss_touch_selection(&mut self);
+    pub fn get_mut_touch_selection_active(&mut self) -> &mut bool;
+    pub fn get_mut_touch_selection_dragging(&mut self) -> &mut bool;
+    pub fn get_mut_touch_selection_theme(&mut self) -> &mut TouchSelectionToolbarTheme;
+    pub fn get_touch_selection_active(&self) -> bool;
+    pub fn get_touch_selection_dragging(&self) -> bool;
+    pub fn get_touch_selection_theme(&self) -> TouchSelectionToolbarTheme;
+    pub fn is_touch_selection_active(&self) -> bool;
+    pub fn set_touch_selection_active(&mut self, val: bool) -> &mut Self;
+    pub fn set_touch_selection_dragging(&mut self, val: bool) -> &mut Self;
+    pub fn set_touch_selection_input_node(&mut self, node_id: Option<NodeId>);
+    pub fn set_touch_selection_pressed(&mut self, action: Option<TouchSelectionToolbarAction>);
+    pub fn set_touch_selection_theme(&mut self, val: TouchSelectionToolbarTheme) -> &mut Self;
+    pub fn touch_selection_input_node(&self) -> Option<NodeId>;
+    pub fn touch_selection_pressed(&self) -> Option<TouchSelectionToolbarAction>;
+}
+
+impl TouchSelectionOverlayGeometry {
+    pub fn hit_test_handle(&self, pos: Point) -> Option<TouchSelectionHandleKind>;
+    pub fn hit_test_toolbar(&self, pos: Point, padding: f32) -> Option<TouchSelectionToolbarAction>;
+}
+```

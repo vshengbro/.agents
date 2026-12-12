@@ -134,13 +134,13 @@ The available authoritative downstream sources are:
 | Consumer | Source HEAD | Version | Direct ctares dependencies |
 | --- | --- | --- | --- |
 | `hyperlane` | `2748202b1b32b42730b1be121cf45ae4b7aa44d3` | `23.6.0` | `crate-cli`, `color-output`, `lombok-macros`, `tokio-broadcast` |
-| `euv` | `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` | `0.67.0` | `crate-cli`, `lombok-macros` |
+| `euv` | `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` | `0.73.0` | `crate-cli`, `lombok-macros` |
 
 Evidence:
 
 - `hyperlane/Cargo.toml:14-15` gives version `23.6.0`; `:112`, `:118`, `:121`, and `:123` pin the four direct ctares crates to `11.4.0`.
-- `euv/Cargo.toml:14-15` gives version `0.67.0`; `:66` and `:70` pin `crate-cli` and `lombok-macros` to `11.4.0`.
-- `euv/cli/Cargo.toml:22-24` enables `hyperlane` and `hyperlane-plugin-sse` through the default `update-server` feature; `:37-38` marks both dependencies optional. `euv/Cargo.toml:67,73` pins both to `23.6.0`.
+- `euv/Cargo.toml:14-15` gives version `0.73.0`; `:66` and `:70` pin `crate-cli` and `lombok-macros` to `11.4.0`.
+- `euv/cli/Cargo.toml:22-24` enables `hyperlane` and `hyperlane-plugin-sse` through the default `update-server` feature; `:36-37` marks both dependencies optional. `euv/Cargo.toml:67,73` pins both to `23.6.0`.
 
 All six direct ctares pins are `11.4.0`. The verified Tier 1 cascade order is:
 

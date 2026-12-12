@@ -1,10 +1,10 @@
 # `euv-docs` public API
 
-Source: `docs/src/` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
+Source: `docs/src/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
 Curated public-API inventory, not an exhaustive rustdoc dump. Names and
 signatures were checked in source; examples are not compiled as standalone
-crates. No builds, docs generation, headless viewer, WASM compilation, or
-browser/device behavior were executed during this documentation sync.
+crates. Check the actual site builder version before interpreting a generated
+artifact. A valid bundle is not evidence of browser or device behavior.
 
 The crate combines a native viewer, static HTML/SVG generator, compressed
 documentation bundle codec, and multi-locale WASM site builder. Generated sites

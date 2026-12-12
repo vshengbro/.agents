@@ -1,6 +1,6 @@
-# euv-ui 0.67.0 rich content and public component index
+# euv-ui 0.73.0 rich content and public component index
 
-> Baseline: euv **0.67.0** / `7c6e0c1c79f47fce3bab949bf9f88728369a3e08`.
+> Baseline: euv **0.73.0** / `7b2c65ca4226e4de6f8193e2df9fabd3553f8712`.
 > Examples are illustrative and were not compiled as standalone crates. Focused HTML-preview, code-preview, font, layout, render, and anomaly tests listed in [verification.md](verification.md) passed at this baseline.
 > Component, type, and helper names below are publicly re-exported by `euv_ui`; module rows are source lookup paths. Verify signatures in the cited module before changing call sites.
 > See [public-api.md](public-api.md) for non-component exports and [verification.md](verification.md) for runtime gates.
@@ -9,7 +9,7 @@
 
 `euv-ui` composes a retained native scene graph. Styles are typed `Style` values resolved from `ThemeTokens`; native component styling has no CSS class registry, stylesheet injection, DOM template layer, or browser `class!` macro. The crate-private HTML preview separately applies a bounded CSS subset to preview content. The token bundle is exactly 23 `ThemePalette` color fields plus 16 `ThemeGeometry` fields, shared by 17 schemes and two modes.
 
-- Layout display modes are `Display::{Flex, Block, Grid, None}` and length units include `Length::{Auto, FitContent, Px, Percent, Fraction, ViewportWidth, ViewportHeight}`. Use `Width::new(Length::FitContent)` with default `AlignSelf::Auto` for compact inline pills that must hug text in columns and vertically center in rows.
+- Layout display modes are `Display::{Flex, Block, Grid, None}` and length units include `Length::{Auto, FitContent, Number, Percent, Fraction, ViewportWidth, ViewportHeight}`. Use `Width::Size(Length::FitContent)` with default `Flex::AlignSelf(AlignSelf::Auto)` for compact inline pills that must hug text in columns and vertically center in rows.
 - Use typed text properties (`TextAlign`, font size/weight, line height, wrapping) and component-owned layout for wrapping labels and badges. Do not port browser-only inline-box fixes into Rust styles.
 - Native `euv-docs` uses `DocsViewerState::home_route()` (`/` when present, otherwise the home/first page), mounts the recursive catalog tree as its sidebar, and exposes a real sidebar-free `/directory` page. Sidebars are hidden on home and `/directory` and project-scoped inside project routes. `DOCS_BNAV_CATALOG_ROUTE = "/__euv_docs_catalog__"` is only the mobile drawer sentinel. Static HTML and native catalog copy feedback reset after 1800 ms.
 - Overlay layers use the nine public `Z_INDEX_*` constants in `ui/src/theme/token/const.rs`: 1, 100, 140, 150, 200, 201, 1000, 1100, 1200. There is no class-registry z-index test; exercise `EuvOverlayStack` and scene tests instead.
@@ -217,4 +217,4 @@ Evidence: `ui/src/component/viewport3d/struct.rs`, `ui/src/component/viewport3d/
 
 ## 7. Validation status
 
-Public exports, prop names, enum variants, and helper signatures were checked against the pinned `0.67.0` source. Relevant suites include `ui/tests/{chart,chart_layout,theme,components,fullscreen_btn,forms_kit,layout_data_kit,html_preview,markdown_fixes,mermaid_layout,scene_studio,streaming_md,viewport3d,webview_sheet}`. The five HTML-preview tests, the code-preview toggle test, and the mixed CJK/English Markdown test passed at this baseline. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior is proven by source inspection; run the cited tests and protocol suites for runtime evidence. Native Markdown/Mermaid/catalog copy feedback auto-resets after 1800 ms, and `/directory` is a real native docs route.
+Public exports, prop names, enum variants, and helper signatures were checked against the pinned `0.73.0` source. Relevant suites include `ui/tests/{chart,chart_layout,theme,components,fullscreen_btn,forms_kit,layout_data_kit,html_preview,markdown_fixes,mermaid_layout,scene_studio,streaming_md,viewport3d,webview_sheet}`. Exercise the eight HTML-preview tests, code-preview toggle test and mixed CJK/English Markdown test. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior is proven by source inspection; run the cited tests and protocol suites for runtime evidence. Native Markdown/Mermaid/catalog copy feedback auto-resets after 1800 ms, and `/directory` is a real native docs route.

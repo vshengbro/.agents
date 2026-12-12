@@ -1,6 +1,6 @@
 # `euv` Crash Prevention & Concurrency Safety Standards
 
-Source baseline: `euv` `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
+Source baseline: `euv` `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
 
 Mandatory cross-platform stability, lock standardization, and panic-prevention rules for `euv` framework crates and downstream `euv` applications (Desktop, Android, iOS, Web/WASM, HarmonyOS, TUI).
 
@@ -11,7 +11,7 @@ Mandatory cross-platform stability, lock standardization, and panic-prevention r
    - Fast-path with `try_read()` / `try_write()` first.
    - Check `tokio::runtime::Handle::try_current()`:
      - If `Ok(handle)` with `handle.runtime_flavor() == RuntimeFlavor::MultiThread`, `tokio::task::block_in_place(|| lock.blocking_read() / blocking_write())` is safe.
-     - If `Ok(_)` with `RuntimeFlavor::CurrentThread`, **NEVER** call `block_in_place` (it panics with `"can call blocking only when running on the multi-threaded runtime"` and aborts mobile release builds). Loop on `try_read()` / `try_write()` with `std::thread::yield_now()` and brief microsecond backoff instead.
+     - If `Ok(_)` with `RuntimeFlavor::CurrentThread`, **NEVER** call `block_in_place` (it panics with `"can call blocking only when running on the multi-threaded runtime"` and aborts mobile release builds). The shared helpers instead retry `try_read()` / `try_write()` with `std::thread::yield_now()` and a 50µs backoff, returning `None` after 1024 attempts. Handle that outcome explicitly rather than assuming acquisition always succeeds.
      - If `Err(_)` (plain OS thread outside Tokio), call `lock.blocking_read()` / `lock.blocking_write()`.
    - Prefer `euv::safe_rwlock_read`, `euv::safe_rwlock_write`, `euv::try_safe_rwlock_read`, and `euv::try_safe_rwlock_write` (re-exported from `euv_core`), which implement this exact fast-path and `RuntimeFlavor` check across native and `wasm32` targets.
 3. **Short Critical Sections**: Never hold a lock guard across `.await`, network or disk I/O, child-process waits, or user/UI callbacks. Clone or snapshot the required value, drop the guard immediately, then perform side effects.
@@ -61,7 +61,7 @@ Mandatory cross-platform stability, lock standardization, and panic-prevention r
 
 Every crash-hardening change or new runtime/UI feature MUST include automated unit tests verifying:
 
-- `tokio::runtime::Builder::new_current_thread()` lock contention acquires `tokio::sync::RwLock` without panicking.
+- `core/tests/sync_lock/fn.rs` covers current-thread and multi-thread acquisition, persistent-contention `None`, direct try-lock behavior, inverted/NaN clamps, and multibyte UTF-8 prefixes. Verify fallback handling as well as panic freedom.
 - Async and concurrent branch tests cover timeout, cancellation, closed/disconnected channel, out-of-order stale generation completion, and error cleanup proving state machines never wedge or drop workflow transitions.
 - Extreme, zero, and narrow mobile viewports (`0x0`, `1x1`, `120x200`, `320x480` with soft keyboard open) and `NaN`/inverted numeric bounds render with zero panics.
 - Rapid re-entrant overlay, drawer, theme, and voice-call state toggles trigger zero `RefCell` `BorrowMutError` panics.

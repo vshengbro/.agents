@@ -194,3 +194,24 @@ can still be cloned and passed back to `set_config` by type inference.
 - `AsyncRequestTrait` and `RequestTrait`: public send traits with an associated `RequestResult`; concrete send methods return `Result<HttpResponse, RequestError>`.
 
 Parser modules and framing helpers are `pub(crate)`; they are not consumer API.
+
+## Sending and response helpers
+
+`RequestTrait::send(&mut self)` returns `Self::RequestResult` directly. `AsyncRequestTrait::send(&mut self)` returns a pinned, boxed `Send` future borrowing the request; await it before reusing the request. `ProxyTunnelStream` and `SyncProxyTunnelStream` deliver buffered tunnel bytes first and have no public field constructor. Use `Proxy` on the builder rather than constructing a tunnel by hand. `new_response_headers()` creates an empty response header map.
+
+```rust
+use http_request::{AsyncRequestTrait, RequestTrait, new_response_headers};
+
+fn send_sync<T: RequestTrait>(request: &mut T) -> T::RequestResult {
+    request.send()
+}
+
+async fn send_async<T: AsyncRequestTrait>(request: &mut T) -> T::RequestResult {
+    request.send().await
+}
+
+fn main() {
+    let headers = new_response_headers();
+    assert!(headers.is_empty());
+}
+```

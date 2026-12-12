@@ -1,8 +1,8 @@
-# euv-ui 0.67.0 cross-platform runtime patterns
+# euv-ui 0.73.0 cross-platform runtime patterns
 
-> Baseline: euv-ui **0.67.0** / `7c6e0c1c79f47fce3bab949bf9f88728369a3e08`.
+> Baseline: euv-ui **0.73.0** / `7b2c65ca4226e4de6f8193e2df9fabd3553f8712`.
 
-Examples are illustrative and were not compiled as standalone crates. Focused tests executed for this synchronization are listed in [verification.md](verification.md).
+Examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md).
 
 This reference covers the current native scene, layout, soft-keyboard, gesture, overlay, transition, blur-isolation, and idle-power contracts. Import core types/macros from `euv` and UI APIs from `euv-ui`; see [public-api.md](public-api.md).
 
@@ -28,14 +28,14 @@ Evidence: `core/src/scene/id/struct.rs`, `core/src/scene/tree/struct.rs`, `core/
 let palette: ThemePalette = tokens.get_palette();
 let geometry: ThemeGeometry = tokens.get_geometry();
 let row_style: Style = style! {
-    Width::new(Length::Percent(100.0))
-    FlexDirection::Row
-    AlignItems::Center
-    Gap::new(SPACE_SM)
-    Padding::new(Edges::all(SPACE_MD))
-    Background::new(palette.get_card())
-    Border::new(geometry.get_border_width(), palette.get_border())
-    Radius::new(geometry.get_radius_md())
+    Width::Size(Length::Percent(100.0))
+    Flex::Direction(FlexDirection::Row)
+    Flex::AlignItems(AlignItems::Center)
+    Space::Gap(Length::Number(SPACE_SM))
+    Space::Padding(Edges::all(SPACE_MD))
+    Paint::Background(palette.get_card())
+    Paint::Border(Border::new(geometry.get_border_width(), palette.get_border()))
+    Paint::Radius(Length::Number(geometry.get_radius_md()))
 };
 let row: NodeId = view! {
     row {
@@ -48,7 +48,7 @@ let row: NodeId = view! {
 Hard rules:
 
 - One rule per line; no semicolons.
-- `mount_row` / `mount_column` enforce direction for the initial style. Because `bind_style` replaces the whole style, always declare `FlexDirection::Row` / `FlexDirection::Column` in reactive row/column styles and in reusable pre-bound styles.
+- `mount_row` / `mount_column` enforce direction for the initial style. Because `bind_style` replaces the whole style, always declare `Flex::Direction(FlexDirection::Row)` / `Flex::Direction(FlexDirection::Column)` in reactive row/column styles and in reusable pre-bound styles.
 - No inline `style: style! { ...}`, inline style blocks, or chained `Style::default()` inside `view!`.
 - Bind handlers and painters before the macro when they contain multiple statements.
 - Use semantic variable names, generated accessors, and `.set(...)` / `.set_if_changed(...)` for reactive mutation.
@@ -97,6 +97,7 @@ Built-in composition helpers:
 
 - `EuvActionRow`: wrapping row with equal-flex controls and ellipsis-friendly sizing.
 - `EuvStatGrid`: 1/2/3 columns by `Breakpoint`.
+- `EuvResponsiveGrid`: defaults to 1/2/3 columns at Compact/Medium/Expanded; `cols_compact`, `cols_medium`, and `cols_expanded` override the caps. `resolve_balanced_columns` selects a balanced cap for the current item count, and `partition_balanced_rows` exposes the corresponding ordered row indices. Do not promise a fixed column count for a partial item set.
 - `EuvAppShell`: desktop permanent sidebar, mobile drawer, optional mobile bottom nav, safe-area-aware chrome, and scroll auto-hide (compact/mobile viewports only; desktop topbar stays permanently visible).
 - `EuvChromeLayoutPolicy::resolve(&ShellViewportMetrics)` returns `ResolvedChromeLayout` for desktop, watch, side-safe-rail, top-safe-header, and bottom-floating-dock postures; reuse it instead of duplicating safe-area policy.
 
@@ -171,7 +172,7 @@ let _: Effect = Effect::new(move || {
 });
 ```
 
-Never set `StopScrollPropagation::new(true)` on inline scrollables (`EuvCommand`, right sticky TOC, `EuvScrollArea`, `EuvCodeBlock`, `EuvMarkdownTable`, `EuvMermaid`). Reserve explicit scroll locks strictly for Tier 0 overlay barriers and interactive chart zoom regions. Do not install browser touch handlers or invent a window-event wrapper.
+Never set `Interact::StopScroll(Toggle::from(true))` on inline scrollables (`EuvCommand`, right sticky TOC, `EuvScrollArea`, `EuvCodeBlock`, `EuvMarkdownTable`, `EuvMermaid`). Reserve explicit scroll locks strictly for Tier 0 overlay barriers and interactive chart zoom regions. Do not install browser touch handlers or invent a window-event wrapper.
 
 Evidence: `ui/src/hook/runtime/fn.rs`, `ui/src/hook/gesture/`, `core/src/window/input/`.
 

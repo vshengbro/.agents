@@ -38,8 +38,8 @@
       "sourceType": "local",
       "skillPath": "skills/euv/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-09T22:40:52.466Z",
-      "skillFolderHash": "1a7b4ee34771d6334b93ce29f5b3c2306f91ef1b"
+      "updatedAt": "2026-12-12T19:46:05.888Z",
+      "skillFolderHash": "e862ff8ff263d2499f6f66c773cdce018290de18"
     },
     "git-standards": {
       "source": "local",

@@ -1,7 +1,7 @@
 # `euv-performance` public API and gates
 
 Source: `performance/src/` and `performance/observability/` at
-`7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`. Curated public API, not an exhaustive rustdoc dump. Examples are source-checked; benchmark numbers remain host/GPU specific and were not regenerated at this HEAD.
+`7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`. Curated public API, not an exhaustive rustdoc dump. Examples are source-checked; benchmark numbers remain host/GPU specific and were not regenerated at this HEAD.
 
 `performance` is a workspace member with its own manifest
 (`--manifest-path performance/Cargo.toml`). The root `euv` package excludes the

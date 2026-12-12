@@ -1,6 +1,6 @@
 # `euv` pitfalls (symptom → cause)
 
-Source baseline: `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
+Source baseline: `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
 Names/paths checked against this source tree; runtime behavior requires
 target/device verification unless an executed result is explicitly noted.
 
@@ -18,7 +18,7 @@ target/device verification unless an executed result is explicitly noted.
 | chart/3D crate import not found | There are no standalone chart/engine workspace crates; use `euv_ui::EuvEChart` and root `game` items. |
 | component does not mount | Implement `Component` (or use `#[component]`) and construct styles with `Style::default()` / `style!`. |
 | `use euv::*` does not bring in `EuvButton` | `euv-ui` is separate and not re-exported by the root; add it and `use euv_ui::*`. |
-| unknown `theme-*` feature | `euv-ui` 0.67.0 declares no features. Resolve schemes at runtime with `ThemeTokens::resolve`; do not look for `active_feature_scheme()`. |
+| unknown `theme-*` feature | `euv-ui` 0.73.0 declares no features. Resolve schemes at runtime with `ThemeTokens::resolve`; do not look for `active_feature_scheme()`. |
 | `EuvCodeBlock` not found | Import it from the `euv_ui` root; its source module is `ui/src/component/markdown/`. |
 | component missing from the module list | `ui/src/component/` has 30 child modules: 29 public modules plus crate-private `html_preview`, including `ai_dynamic`, `chart`, `markdown`, `mermaid`, `doc_kit`, `viewport3d`, and `vscode_explorer`. |
 
@@ -51,7 +51,7 @@ target/device verification unless an executed result is explicitly noted.
 | Symptom | Cause / fix |
 |---|---|
 | `euv build` target selection rejected | Use repeatable/comma-separated `--target`; `--all` / `--target all` plans 36 production targets, excluding `ios-sim` and `ipad-sim`; `--plan` prints only. |
-| planned wearable/miniapp command fails on `--vendor` | At 0.67.0, `build --plan` can emit internal steps containing `--vendor`, but the top-level Clap `Build` command does not accept that flag. This is a source/help inconsistency; do not assume every printed step is directly replayable. |
+| planned wearable/miniapp command fails on `--vendor` | At 0.73.0, `build --plan` can emit internal steps containing `--vendor`, but the top-level Clap `Build` command does not accept that flag. This is a source/help inconsistency; do not assume every printed step is directly replayable. |
 | `euv blender` unknown | The CLI has 15 top-level commands; `blender` is separate from `inspect`. |
 | Blender `cook`/`pack` examples use `--out` | The canonical flag is `--output`; `--out` is accepted as a hidden alias. `--plan` exists for `import`/`bake`/`cook`, not `pack`. |
 | `euv docs --release` seems ignored | The wrapper defaults `release = false`; the standalone `euv-docs` binary defaults multi-locale WASM release mode to `true`. |
@@ -67,9 +67,9 @@ target/device verification unless an executed result is explicitly noted.
 | debug build has no automation bridge | Native HTTP/C-ABI and WASM JS bridges use `any(debug_assertions, feature = "devtools")`; debug compiles them without an explicit feature. A default release build without `devtools` gets the zero-sized stub type, not a measured zero-overhead guarantee. |
 | default release build contains protocol markers | Pure-Rust dispatcher/live/headless runner/capture APIs are not `devtools`-gated and may retain protocol strings when linked. `e2e-all.sh` Stage 4 only scans the built `euv-example` native/WASM artifacts; it does not prove every application or archive is marker-free. |
 | default `euv-example` release contains native/WASM bridge markers | Stage 4 expects zero matches for its marker pattern in those specific artifacts. Inspect the actual cfg/features and linked code; do not generalize the scan to all packages or infer zero binary size/overhead. |
-| `euv inspect --help` says 9 rules | The help text is stale: `UiAnomalyRule` has 11 variants at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08`. |
+| the anomaly count differs between tools | Derive the count from `UiAnomalyRule::ALL` through `UI_ANOMALY_RULE_COUNT` (11), not a hardcoded help-text claim. |
 | headless `verify` reports GPU/console metrics as zero | It must not; `headless_cpu` marks GPU validation, console errors, and OS idle CPU `unobservable` with reasons. A pass is not live GPU/device acceptance. |
-| baseline comparison looks inconsistent | `baselines/v1.json` was recorded at `23ee6046...`, not current HEAD `7c6e0c1c...`; treat it as a versioned reference, not a measurement of this checkout. |
+| baseline comparison looks inconsistent | `baselines/v1.json` was recorded at `23ee6046...`, not current HEAD `7b2c65ca...`; treat it as a versioned reference, not a measurement of this checkout. |
 | performance count says 28 | The `run_filtered_benchmark_suite` doc comment is stale; the authoritative `[BenchCase; 29]` array executes 29 cases. |
 | `euv-performance --help` starts benchmarking | The binary has no help/version handler and ignores unknown arguments; use the documented flags directly. |
 | stress count inferred from `Vec::with_capacity(13)` | Capacity is only a hint; `run_filtered_stress_matrix` pushes 14 scenarios. |

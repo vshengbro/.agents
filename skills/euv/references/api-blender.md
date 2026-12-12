@@ -1,13 +1,12 @@
 # Blender asset pipeline API
 
-Source baseline: `euv` `0.67.0` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08`.
+Source baseline: `euv` `0.73.0` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712`.
 
 Sources: `cli/src/blender/`, `cli/src/args/enum.rs`, and
 `core/src/game/engine3d/{asset,blend,gltf}/`. `euv-cli` root-re-exports the
 public Blender library items; `euv-core` root-re-exports the core asset items.
-The CLI version comes from `CARGO_PKG_VERSION` (`0.67.0` at this baseline).
-Help screens, asset probes, and Live-Link startup were not rerun for this
-reconciliation. Add-on installation, MCP connectivity, and Blender/device
+The CLI version comes from `CARGO_PKG_VERSION` (`0.73.0` at this baseline).
+Asset probes and Live-Link startup remain unverified. Add-on installation, MCP connectivity, and Blender/device
 synchronization remain unverified.
 
 ## CLI

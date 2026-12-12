@@ -257,3 +257,9 @@ compiling; they are not the same as the measurement.
 A pull request's numbers are not comparable with a dedicated machine's
 numbers. The runner is a shared virtual machine, and the control probe is what
 tells the two apart.
+
+## Library calls
+
+- `hyperlane_performance::run(args: &[String]) -> Result<(), String>` expects arguments without the executable name. It runs orchestrator setup and cleanup. Do not use it just to read a saved measurement.
+- `render_report(path: &Path) -> Result<String, String>` renders a saved JSON Lines file directly. Propagate errors on empty or invalid data: `let report = hyperlane_performance::render_report(path)?;`.
+- `generate_certificates(target: &Path) -> Result<(), String>` writes the benchmark CA, leaf certificate and leaf key in the target directory. Keep generated keys out of reports and version control.

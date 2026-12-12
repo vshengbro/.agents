@@ -1,8 +1,8 @@
 # Reactivity: Signal, Memo, Effect, Scope, Selector, batch
 
-Source baseline: `core/src/reactive/` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
+Source baseline: `core/src/reactive/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
 
-Verification: names/signatures checked against this source tree. The source tree contains 18 `tests::reactive::*` tests and 7 `tests::reactive_coherency::*` tests (25 total); they were not run for this reconciliation. Code examples are illustrative and were not compiled as standalone crates. Runtime behavior requires target/device verification.
+Verification: names/signatures checked against this source tree. The source tree contains 18 `tests::reactive::*` tests and 7 `tests::reactive_coherency::*` tests (25 total). Code examples are illustrative and were not compiled as standalone crates. Runtime behavior requires target/device verification.
 
 The runtime is a **thread-local arena of generation-indexed slots**. `Signal`, `Memo`, `LocalState`, `GlobalState`, `Effect`, and `Scope` are `Copy` handles; `Selector` is an owned `Rc<RefCell<…>>` handle and is not `Copy`. User-facing constructors take no context/hook argument: `Signal::new(0)` is a plain constructor, and reading inside an `Effect`/`Memo`/reactive-text closure records the dependency automatically.
 

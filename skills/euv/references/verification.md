@@ -1,6 +1,6 @@
-# euv-ui 0.67.0 verification and protocol gates
+# euv-ui 0.73.0 verification and protocol gates
 
-> Baseline: `euv` `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
+> Baseline: `euv` `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
 > Source of truth: `cli/src/args/enum.rs`, `cli/src/verify/`, `automation/src/verify_protocol/`, `performance/observability/scripts/validate_verify_protocol.py`, and `performance/observability/baselines/v1.json`.
 
 ## 1. CLI surface
@@ -14,12 +14,14 @@ Usage: euv verify [OPTIONS]
       --baseline <BASELINE> euv-verify-baseline/v1 JSON path
       --live-url <LIVE_URL> DevAutomationBridge HTTP base URL
       --json-out <JSON_OUT> write VerifyProtocolReportV1 JSON
+      --compare <COMPARE> previous VerifyProtocolReportV1 JSON for observable metric diffs
+      --viewports           sweep 7 canonical responsive viewports with zero-warning auditing
       --fail-fast           stop after the first failed suite
       --json                print raw JSON instead of the summary table
   -h, --help                 print help
 ```
 
-`euv --version` reports `euv 0.67.0`. The binary is named `euv` in package `euv-cli`; use `cargo run -p euv-cli --bin euv -- ...` when invoking through Cargo. `euv inspect --help` still describes “9-rule” anomalies; the source enum has 11 rules, including `PaintedTextOverlap`.
+`euv --version` reports `euv 0.73.0`. The binary is named `euv` in package `euv-cli`; use `cargo run -p euv-cli --bin euv -- ...` when invoking through Cargo. At this baseline `euv inspect --help` describes layout anomalies without a fixed count; `UiAnomalyRule::ALL.len()` is the source-derived rule count (`UI_ANOMALY_RULE_COUNT`), currently 11 including `PaintedTextOverlap`.
 
 Suite selection:
 
@@ -70,9 +72,9 @@ cargo test -p euv-ui --lib viewport3d::
 
 `euv-ui` integration tests are included through `ui/src/lib.rs` (`#[path = "../tests/mod.rs"]`), so `--lib` is intentional. `euv-docs` and `euv-example` also expose their tests through library test targets.
 
-### Focused tests executed for this synchronization
+### Focused regression commands
 
-All commands below passed at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08`:
+Use these filters to reproduce focused checks. Confirm a nonzero matching test count:
 
 ```sh
 cargo test -p euv-ui --lib html_preview::
@@ -85,10 +87,11 @@ cargo test -p euv-core --lib mixed_cjk_latin_symbols_hardware_and_software_rende
 cargo test -p euv-core --lib paint_pass_and_renderers_clip_text_overflow_clip_without_sibling_bleed
 cargo test -p euv-core --lib software_and_hardware_renderers_tab_advance_parity_on_mixed_non_ascii_text
 cargo test -p euv-automation --lib painted_text_overlap_detector_catches_mixed_cjk_overflow_and_respects_shields_and_layers
+cargo test -p euv-core --lib tests::sync_lock::
+cargo test -p euv-ui --lib responsive_grid
 ```
 
-The full workspace, live device/GPU paths, and the complete `euv verify`
-protocol were not run by this documentation synchronization.
+Use `python3 scripts/test/workspace_tests.py --dry-run` to inspect the split workspace commands. Run `python3 scripts/test/ui_verify.py example --suite quick` for the showcase, or use `agent` / `both` with `--agent-root` pointing to the matching checkout. `--suite matrix` and `--suite full` expand coverage. Its `--json-out` uses `euv-ui-check/v1`, not the CLI verification schema. A passing headless UI sweep is not a live device, GPU or release-performance verdict.
 
 ## 3. Report schema and truthfulness
 
@@ -135,7 +138,9 @@ Zero required: `anomaly_error_count`, `overlap_count`, `clipping_overflow_count`
 
 - `theme_pairs_checked >= 34` for `all` / `ui`.
 - `min_wcag_contrast_ratio >= 4.5` (or the baseline tolerance when explicitly supplied).
-- `anomaly_warning_count` is reported but is not a zero gate.
+- `anomaly_warning_count` is reported in normal mode. With `--viewports`, any warning is a failure under `UiAnomalyAuditConfig::strict()`.
+- `--viewports` audits iOS 320×568 Dark, Android 360×780 Light, iOS 390×844 Dark, iOS 768×1024 Light, macOS 1024×768 Dark, macOS 1280×800 Light, and macOS 1440×900 Dark. The default fast matrix is macOS 1280×800 Light plus iOS 390×844 Dark.
+- `--compare` accepts a previous protocol report and prints observable deltas in table mode only; it does not replace `--baseline` threshold enforcement.
 
 ### Interaction logic
 
@@ -178,13 +183,13 @@ Zero required: `hover_invariance_violations`, `route_pre_reveal_violations`, `sm
 | `reference_ssim` | 1.0 |
 | `reference_psnr_db` | 100.0 |
 
-The CLI does not load this baseline implicitly. Pass `--baseline` explicitly to enforce performance and visual non-regression. A UI-only run without `--baseline` does not prove performance non-regression.
+The CLI does not load this baseline implicitly. Pass `--baseline` explicitly to enforce performance and visual non-regression. A UI-only run without `--baseline` does not prove performance non-regression. `--compare previous.json` is a diagnostic cross-round diff, not a baseline gate.
 
 ## 6. Test coverage boundaries
 
 | Evidence | Actual coverage |
 |---|---|
-| `ui/tests/theme` | 17 schemes, 34 Light/Dark token pairs, 9 surface roles, 9 interaction roles, WCAG and hover invariance |
+| `ui/tests/theme` | 17 schemes, 34 scheme/mode combinations, 9 surface roles, 9 interaction roles, WCAG and hover invariance |
 | `automation` headless protocol | deterministic synthetic scenes under `/verify/*`, `/feed`, and `/docs`; it does not traverse `SHOWCASE_ROUTES` |
 | `example/tests/showcase/redesign` | `redesign_all_routes_mount_cleanly_with_zero_overflow_across_viewports`: 26 static routes plus injected `/promo-live` at 390×844, 1280×800, 1920×1080. `redesign_wcag_contrast_across_all_routes_light_and_dark`: 26 routes × 6 theme pairs at 1280×800 with a 3.0 contrast threshold. `all_26_pages_and_mixed_cjk_english_symbols_hidpi_2x_painted_text_zero_overlap`: 26 routes × 3 viewports × Light/Dark at 2x, plus mixed Markdown/HTML widgets, requiring zero `PaintedTextOverlap` findings |
 | `example/tests/showcase/fullscreen_parity` | 8 fullscreen routes × Light/Dark × compact/desktop with Shadcn; game exit-button checks |

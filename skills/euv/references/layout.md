@@ -1,8 +1,8 @@
 # Layout and style
 
-Source baseline: `core/src/layout/` and `core/src/style/` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
+Source baseline: `core/src/layout/` and `core/src/style/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
 
-Verification: names/signatures checked against this source tree. Focused layout tests listed in [verification.md](verification.md) passed; standalone examples were not compiled.
+Verification: names/signatures checked against this source tree. Focused tests are listed in [verification.md](verification.md). Standalone examples remain uncompiled.
 
 Layout is a **deterministic Flexbox/Grid/Block/Positioned engine** implemented in Rust. The native layout path has no CSS cascade, selector matching, or CSS style sheet; the crate-private HTML preview separately resolves a bounded CSS subset for preview content. Native style values are typed Rust values; `Style` is a `Copy` builder struct with no heap allocation.
 
@@ -10,14 +10,14 @@ Layout is a **deterministic Flexbox/Grid/Block/Positioned engine** implemented i
 
 `Style::default()` plus chained builder setters take `self` by value and return `Self`. Current chainable methods are:
 
-`direction`, `display`, `position`, `row`, `column`, `grid(columns)`, `wrap`, `justify`, `align`, `flex_grow`, `flex_shrink`, `width`, `height`, `min_width`, `min_height`, `max_width`, `max_height`, `aspect_ratio`, `gap`, `padding`, `margin`, `overflow`, `z_index`, `inset`, `background`, `gradient`, `border`, `radius`, `shadow`, `focus_ring`, `opacity`, `cursor`, `pointer_events`, `color`, `font_size`, `font_weight`, `font_family`, `italic`, `text_align`, `text_overflow`, `text_select`, `selectable`, `selection_color`, `stop_scroll_propagation`, `stop_event_propagation`, and `with_overrides`.
+`direction`, `display`, `position`, `row`, `column`, `grid(columns)`, `wrap`, `justify`, `align`, `flex_grow`, `flex_shrink`, `width`, `height`, `min_width`, `min_height`, `max_width`, `max_height`, `aspect_ratio`, `gap`, `padding`, `margin`, `overflow`, `z_index`, `inset`, `background`, `gradient`, `border`, `radius`, `shadow`, `focus_ring`, `opacity`, `cursor`, `pointer_events`, `color`, `font_size`, `font_weight`, `font_family`, `italic`, `text_align`, `text_overflow`, `text_select`, `selectable`, `selection_color`, `stop_scroll_propagation`, `stop_event_propagation`, `align_self`, `flex_basis`, `row_gap`, `column_gap`, `corner_radius`, `line_height`, `letter_spacing`, `underline`, `strikethrough`, `transform`, and `with_overrides`.
 
 `Style::apply` applies one typed `StyleApply` rule and returns an updated `Style`.
 `StyleApply::apply_in_place(self, style: &mut Style)` mutates an accumulator
 directly. `layout_ref`, `paint_ref`, and `text_ref` borrow the embedded parts
 without copying.
 
-Lower-level `LayoutStyle`, `PaintStyle`, and `TextStyle` expose additional generated getters/setters, including `flex_basis`, `align_self`, separate row/column gaps, line height, letter spacing, underline, and strikethrough. Use these when no direct `Style` chain method exists.
+Lower-level `LayoutStyle`, `PaintStyle`, and `TextStyle` expose additional generated getters/setters, including `flex_basis`, `align_self`, separate row/column gaps, line height, letter spacing, underline, and strikethrough. Prefer the corresponding `Style` builders for ordinary changes.
 
 ```rust
 let card: Style = Style::default()
@@ -50,7 +50,7 @@ Compact and medium styles **replace** the base style for that breakpoint; `resol
 
 `style!` uses the public `StyleApply` trait. `apply_in_place(self, &mut Style)` mutates an accumulator; `into_base_style(self) -> Style` starts from `Style::default()`; `apply_to(self, Style) -> Style` returns an updated copy.
 
-Public `StyleApply` implementors are `Display`, `Position`, `FlexDirection`, `FlexWrap`, `JustifyContent`, `AlignItems`, `AlignSelf`, `Overflow`, `CursorIcon`, `PointerEvents`, `FontWeight`, `FontFamily`, `TextAlign`, `TextOverflow`, `TextSelectMode`, `Border`, `Shadow`, `LinearGradient`, `CornerRadius`, `Transform2D`, `Style`, `Option<Style>`, `Width`, `Height`, `MinWidth`, `MinHeight`, `MaxWidth`, `MaxHeight`, `FlexBasis`, `AspectRatio`, `Padding`, `Margin`, `Gap`, `RowGap`, `ColumnGap`, `FlexGrow`, `FlexShrink`, `ZIndex`, `GridColumns`, `Inset`, `Background`, `Radius`, `FocusRing`, `Opacity`, `StopScrollPropagation`, `StopEventPropagation`, `TextColor`, `FontSize`, `LineHeight`, `LetterSpacing`, `Italic`, `Underline`, `Strikethrough`, `Selectable`, and `SelectionColor`. Use these concrete public values in `style!`.
+The complete public `StyleApply` implementor set is `Width`, `Height`, `Aspect`, `Flex`, `Layout`, `Space`, `Paint`, `Text`, `Interact`, `Style`, and `Option<Style>`. Direct enum/struct values such as `FlexDirection::Column`, `Overflow::Hidden`, and `FontWeight::Medium` are not rules; wrap them in the corresponding domain enum. `Space::Inset(Inset::new(...))`, `Paint::Border(Border::new(...))`, and `Paint::Shadow(shadow)` illustrate nested values.
 
 See [Macros](api-macros.md) for the one-rule-per-line/no-semicolon grammar.
 
@@ -58,7 +58,7 @@ See [Macros](api-macros.md) for the one-rule-per-line/no-semicolon grammar.
 
 | type | variants / constructors |
 |---|---|
-| `Length` | `Auto`, `FitContent`, `Px(f32)`, `Percent(f32)`, `Fraction(f32)`, `ViewportWidth(f32)`, `ViewportHeight(f32)` |
+| `Length` | `Auto`, `FitContent`, `Number(f32)`, `Percent(f32)`, `Fraction(f32)`, `ViewportWidth(f32)`, `ViewportHeight(f32)` |
 | `Edges` | `new(t, r, b, l)`, `all(v)`, `symmetric(vertical, horizontal)`, `horizontal()`, `vertical()` |
 | `CornerRadius` | per-corner fields plus `all(radius)` and `max_radius()` |
 | `Display` | `Flex`, `Block`, `Grid`, `None` |
@@ -80,9 +80,28 @@ See [Macros](api-macros.md) for the one-rule-per-line/no-semicolon grammar.
 
 `Color`, `LinearGradient`, `Shadow`, `Border`, `Transform2D`, `Rect`, `Size`, `Point`, and `Edges` live in `core/src/style/` and are root-exported. `Rect` provides `contains`, `intersect`, `union`, and `inset`; `Color` provides RGB/RGBA/hex constructors, alpha operations, interpolation, and compositing.
 
+`Length::to_px_or(fallback)` accepts only a finite `Length::Number`. Use `resolve` for parent or viewport units. `GridTracks::Count(0)` resolves to one track; `Opacity::Percent(50.0)` is equivalent to `Opacity::Number(0.5)`.
+
 ### `Length::FitContent`
 
-`FitContent` requests intrinsic content-hugging sizing instead of cross-axis stretching. The source test `length_fit_content_hugs_in_column_and_centers_vertically_in_row` covers a `FitContent` pill inside a stretched column and the same pill vertically centered inside an `AlignItems::Center` row. GPU length encoding treats `FitContent` like `Auto` because it requires intrinsic CPU measurement.
+`FitContent` requests intrinsic content-hugging sizing instead of cross-axis stretching. The source test `length_fit_content_hugs_in_column_and_centers_vertically_in_row` covers a `FitContent` pill inside a stretched column and the same pill vertically centered inside an `Flex::AlignItems(AlignItems::Center)` row. GPU length encoding treats `FitContent` like `Auto` because it requires intrinsic CPU measurement.
+
+## Typed style enums (0.73.0)
+
+`style!` now accepts domain rules rather than standalone property wrappers:
+
+| Rule | Variants / nested values |
+|---|---|
+| `Width` / `Height` | `Size`, `Min`, `Max` wrapping `Length` |
+| `Aspect` | `Ratio(Ratio)` |
+| `Flex` | `Direction`, `Wrap`, `AlignItems`, `AlignSelf`, `JustifyContent`, `Grow(FlexFactor)`, `Shrink(FlexFactor)`, `Basis(Length)` |
+| `Layout` | `Display`, `Position`, `Overflow`, `ZIndex(ZIndex)`, `GridColumns(GridTracks)`, `Transform(Transform2D)` |
+| `Space` | `Padding(Edges)`, `Margin(Edges)`, `Gap(Length)`, `RowGap(Length)`, `ColumnGap(Length)`, `Inset(Inset)` |
+| `Paint` | `Background(Color)`, `Gradient(LinearGradient)`, `Border(Border)`, `FocusRing(Border)`, `Radius(Length)`, `CornerRadius(CornerRadius)`, `Shadow(Shadow)`, `Opacity(Opacity)` |
+| `Text` | `Color`, `Size`, `Weight`, `Family`, `Align`, `Overflow`, `LineHeight(LineHeight)`, `LetterSpacing(Length)`, `Italic/Underline/Strikethrough/Selectable(Toggle)`, `SelectMode`, `SelectionColor` |
+| `Interact` | `Cursor`, `PointerEvents`, `StopScroll(Toggle)`, `StopEvent(Toggle)` |
+
+Scalar resolution is deterministic: `FlexFactor::{None,One,Number}` resolves to finite non-negative values (non-finite numbers become zero); `Opacity::{Transparent,Opaque,Number,Percent}` clamps to `[0,1]`; `LineHeight::{Normal,Tight,Relaxed,Number}` resolves to `1.4`, `1.2`, `1.6`, or a finite multiplier of at least `0.5`; `Ratio::{Square,Wide,Classic,Number,Fraction}` accepts only positive finite ratios; `ZIndex::{Base,Layer}` maps to `0`/`i32`; `GridTracks::{Single,Count}` clamps to at least one; `Toggle::{Off,On}` converts to/from `bool`.
 
 ## Layout engine
 
@@ -125,7 +144,7 @@ Source tests cover serial/parallel geometry parity across grid, flex, scroll, an
 
 ## Behavioral constraints
 
-- **Logical pixels everywhere.** DPI scale is applied by the renderer; a `Width::new(Length::Px(100.0))` box is 100 logical px on a 2x display.
+- **Logical pixels everywhere.** DPI scale is applied by the renderer; a `Width::Size(Length::Number(100.0))` box is 100 logical px on a 2x display.
 - **No cascade.** Two rules never “win” over each other; the last builder call sets the property. Sharing styles means calling the same `style!`-generated constructor.
 - **Text measurement is part of layout** (`core/src/font/measurer/`), so intrinsic text size is known before paint and layout does not depend on paint-time reflow.
 - **Responsive behavior** comes from `ResponsiveStyle::resolve` plus the `Context` breakpoint signal, not media queries.

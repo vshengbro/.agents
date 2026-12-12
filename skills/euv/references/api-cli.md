@@ -1,6 +1,6 @@
 # `euv-cli` public API
 
-Source: `cli/src/` at `7c6e0c1c79f47fce3bab949bf9f88728369a3e08` / `0.67.0`.
+Source: `cli/src/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
 Curated API, not an exhaustive rustdoc dump. Names and signatures were checked
 against this source baseline. The pinned CLI was built and its top-level,
 `verify`, `inspect`, `docs`, `build`, `dev`, and `update` help screens were
@@ -65,7 +65,7 @@ See [Docs API](api-docs.md).
 
 `VerifySuiteArg` has six selectors: `all`, `ui`, `interaction`, `perf`,
 `visual`, and `3d`. The command accepts `--baseline`, `--live-url`,
-`--json-out`, `--fail-fast`, and `--json`. It emits or writes
+`--json-out`, `--compare`, `--viewports`, `--fail-fast`, and `--json`. It emits or writes
 `VerifyProtocolReportV1` using `euv-verify-protocol/v1`.
 
 ```sh
@@ -77,7 +77,8 @@ python3 performance/observability/scripts/validate_verify_protocol.py \
 
 Library entry points are
 `execute_verify_command(&VerifyCliOptions) -> io::Result<String>`,
-`load_verify_baseline`, `fetch_live_verify_report`, and
+`load_verify_baseline`, `load_verify_report`, `fetch_live_verify_report`,
+`fetch_live_verify_report_with_flags`, `format_verify_comparison_table`, and
 `format_verify_report_table`. The headless runner is
 `euv_automation::run_headless_verify_protocol(&VerifyRunConfig)`; live capture
 uses `run_live_verify_protocol`. See [Automation](api-automation.md).
@@ -111,7 +112,7 @@ clamps `--bytes` to `16..=128`; use `--json` for the export hint. Prefer
 proxy auth, and rollback require platform-level verification.
 
 `inspect` accepts `--url`, `--dist`, `--anomalies`, and `--json`. Its help text
-still says “9-rule”; the authoritative `UiAnomalyRule` enum has 11 variants,
+describes layout anomalies; `UI_ANOMALY_RULE_COUNT` derives from `UiAnomalyRule::ALL` (11 variants),
 including `PaintedTextOverlap`. The default live URL is
 `http://127.0.0.1:17890`.
 
@@ -165,6 +166,18 @@ GPU upload, and device Live-Link require target/device verification. See
   `OTA_MODULE_ENDPOINT = "/__euv_ota/module.wasm"`,
   `DEV_STATUS_ENDPOINT = "/__euv_status"`, `DEFAULT_DOCS_OUT_DIR = "dist/docs"`.
 
-Verified at this baseline: `euv --version` reports `0.67.0`;
+Source-checked at this baseline: `CARGO_PKG_VERSION` is `0.73.0`;
 `euv targets --json` returns 38 concrete targets;
 `euv build --target all --plan --json` returns 36 production plans.
+
+## Verification options and app identity
+
+Construct `VerifyCliOptions::default()` and use `set_viewports(true)` or `set_compare(Some(previous_path))` with a `PathBuf`. `fetch_live_verify_report` supplies two false flags. Its explicit variant forwards `suite`, `viewports` and `fail_fast`. `--compare` reads a local report, not a baseline; it adds a table only outside `--json`. A missing or malformed comparison file fails before probing. Use `euv verify --suite ui --viewports --json-out previous.json`, then `euv verify --suite ui --viewports --compare previous.json`.
+
+```text
+pub fn fetch_live_verify_report_with_flags(live_url: &str, suite: VerifySuiteFilter, viewports: bool, fail_fast: bool) -> io::Result<VerifyProtocolReportV1>;
+pub fn format_verify_comparison_table(prev: &VerifyProtocolReportV1, curr: &VerifyProtocolReportV1) -> String;
+pub fn load_verify_report(path: &Path) -> io::Result<VerifyProtocolReportV1>;
+```
+
+In `[app]`, `bundle_id` overrides a previously parsed `id` or `package_id`; aliases only fill a missing value. `AndroidBuildConfig` and `HarmonyBuildConfig` separately expose `get_retain_data_on_uninstall`, `get_mut_retain_data_on_uninstall` and `set_retain_data_on_uninstall`. Configure the package as well as the runtime.
