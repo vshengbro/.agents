@@ -2,12 +2,12 @@
 
 ## Source baseline and inventory
 
-- Workspace version: `11.4.0`.
-- Authoritative checkout: `c63dd24c527ff2394c6b982c4d5858312a6ca046`.
+- Workspace version: `11.4.1`.
+- Authoritative checkout: `458466092c93645bca80286437286b4ac0b7bbbc`.
 - Binary name: `crate` (`crate-cli/Cargo.toml:14-16`).
 - `crate-cli/src/lib.rs:7-28` publicly re-exports all public items from `bump`, `command`, `config`, `coverage`, `fmt`, `help`, `logger`, `manifest`, `publish`, `runner`, `sync`, and `version`. `cli`, `message`, and `tool` remain crate-private.
 - `crate-cli/src/fmt/mod.rs:1-12` publicly re-exports all public items from its private `driver`, `json`, `markdown`, `text`, `toml`, `web`, and `yaml` submodules. Formatter option builders remain crate-private.
-- Rustdoc for the pinned source reports **11 public structs, 6 public enums, 4 public constants, and 43 public free functions**. Generated methods are additional public API and are specified below.
+- The pinned public source inventory contains **11 public structs, 6 public enums, 4 public constants, and 43 public free functions**. Generated methods are additional public API and are specified below.
 
 ## Public types and constants
 
@@ -74,8 +74,8 @@ Defaults leave every threshold as `None`, set `manifest_path` to `Cargo.toml`, `
 | --- | --- |
 | `execute_bump(manifest_path: &str, bump_type: &BumpVersionType) -> Result<String, Box<dyn Error>>` (async) | Shared-version workspaces bump only `[workspace.package].version`; run `sync` afterward. Heterogeneous virtual workspaces bump every member and realign local path dependencies. Single crates bump `[package].version`. Unrelated TOML formatting is preserved. |
 | `execute_sync(manifest_path: &str) -> Result<SyncReport, SyncError>` (async) | Aligns existing local `[workspace.dependencies]` aliases and versions with member package names/versions; it does not add missing entries, and no-op runs do not write. |
-| `resolve_publish_order(manifest_path: &str) -> Result<Vec<Package>, PublishError>` (async) | Uses member declaration order, positions a root package when required, and rejects invalid local dependency order. |
-| `execute_publish(manifest_path: &str, max_retries: u32) -> Result<Vec<PublishResult>, PublishError>` (async) | Ignores the supplied filename and uses its parent directory's `Cargo.toml` for both `sync` and order resolution, then publishes in resolved order, skips `publish = false`, and returns per-package results. Each package uses `cargo publish --allow-dirty --no-verify`; prior gates are therefore mandatory. Already-published versions count as success. |
+| `resolve_publish_order(manifest_path: &str) -> Result<Vec<Package>, PublishError>` (async) | Uses member declaration order, positions a root package when required, and rejects invalid local dependency order. It does not topologically sort members or perform a separate cycle scan. |
+| `execute_publish(manifest_path: &str, max_retries: u32) -> Result<Vec<PublishResult>, PublishError>` (async) | Ignores the supplied filename and uses its parent directory's `Cargo.toml` for both `sync` and order resolution, then publishes in resolved order, skips `publish = false`, and returns per-package results. A failed package does not stop later packages; `execute_cli` aggregates any failure into exit code `1`. Each package uses `cargo publish --allow-dirty --no-verify`; prior gates are therefore mandatory. Already-published versions count as success. |
 | `is_already_published(stderr: &str) -> bool` | Recognizes registry messages treated as idempotent success. |
 | `is_rate_limited(stderr: &str) -> bool` | Recognizes registry rate-limit responses. |
 | `parse_rate_limit_wait_secs(stderr: &str) -> Option<u64>` | Parses the registry deadline relative to current time, clamps it to 0..=5 hours, and adds 30 seconds of skew allowance. |
@@ -141,7 +141,7 @@ All direct formatters are synchronous and operate on `&str`:
 Coverage constraints:
 
 - The intended threshold range is `0.0..=100.0`; CLI parsing and setters do not enforce it, so library callers should validate values.
-- Coverage accounting canonicalizes each `file_path` when possible and falls back to the original path on failure, then requires the resulting path to be under `repo_root` and end in `.rs`. It excludes root `target/`, nested `/target/`, root `tests/`, nested `/tests/`, and `/tests.rs`; caller excludes match package names or relative directory prefixes on a segment boundary.
+- Coverage accounting canonicalizes each `file_path` when possible and falls back to the original path on failure, then requires the resulting path to be under `repo_root` and end in `.rs`. It excludes root `target/`, nested `/target/`, root `tests/`, nested `/tests/`, and `/tests.rs`. `--exclude` always filters source paths by repository-relative directory prefix on a segment boundary; it is converted to Cargo `--exclude` package arguments only when no explicit package/workspace scope was supplied through coverage options or Cargo arguments.
 - Duplicate file records and generic instantiations are folded by source coordinates. Full function coverage is deduplicated by function span; instantiation coverage counts raw function entries.
 - Each branch region contributes two outcomes. Incremental lines/branches are selected by changed start line; incremental regions/functions are selected when their spans intersect changed lines.
 - `json_out` is written before threshold failure is returned, so a structured report remains available for a failed gate.

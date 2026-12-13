@@ -1,6 +1,6 @@
 # `euv-ui` design system, themes, hooks and routing
 
-Source: `ui/src/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
+Source: `ui/src/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
 Names/signatures checked in source; examples were not compiled as standalone
 crates.
 
@@ -54,6 +54,9 @@ let style = tokens.card_style();
 `UiThemeState` exposes `new`, `toggle_mode`, `select_scheme`,
 `current_tokens`, and a `get_tokens()` memo. `provide_theme(theme)` publishes
 it to descendants; `active_theme_state()` reads the current optional state.
+Providing a theme also binds the touch-selection toolbar to the provider memo,
+including a provider installed before mounting. Clearing the provider detaches
+that effect; `live_tokens_untracked` re-establishes the binding when needed.
 
 Components should receive fallback tokens and resolve the live values with
 `use_live_tokens(fallback)` inside reactive work or

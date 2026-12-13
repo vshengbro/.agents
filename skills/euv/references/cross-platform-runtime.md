@@ -1,6 +1,6 @@
-# euv-ui 0.73.0 cross-platform runtime patterns
+# euv-ui 0.73.1 cross-platform runtime patterns
 
-> Baseline: euv-ui **0.73.0** / `7b2c65ca4226e4de6f8193e2df9fabd3553f8712`.
+> Baseline: euv-ui **0.73.1** / `1ce61a7f3acca0758ce71e1adb3f21530db097a8`.
 
 Examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md).
 
@@ -99,7 +99,7 @@ Built-in composition helpers:
 - `EuvStatGrid`: 1/2/3 columns by `Breakpoint`.
 - `EuvResponsiveGrid`: defaults to 1/2/3 columns at Compact/Medium/Expanded; `cols_compact`, `cols_medium`, and `cols_expanded` override the caps. `resolve_balanced_columns` selects a balanced cap for the current item count, and `partition_balanced_rows` exposes the corresponding ordered row indices. Do not promise a fixed column count for a partial item set.
 - `EuvAppShell`: desktop permanent sidebar, mobile drawer, optional mobile bottom nav, safe-area-aware chrome, and scroll auto-hide (compact/mobile viewports only; desktop topbar stays permanently visible).
-- `EuvChromeLayoutPolicy::resolve(&ShellViewportMetrics)` returns `ResolvedChromeLayout` for desktop, watch, side-safe-rail, top-safe-header, and bottom-floating-dock postures; reuse it instead of duplicating safe-area policy.
+- `EuvChromeLayoutPolicy::resolve(&ShellViewportMetrics)` returns `ResolvedChromeLayout` for desktop, watch, side-safe-rail, top-safe-header, and bottom-floating-dock postures; reuse it instead of duplicating safe-area policy. `WatchCompact` requires both `width < 300` and `height < 340`, so a phone shortened by a soft keyboard or narrow split-screen pane is not misclassified. Bottom-only safe-area insets still contribute to footer/body bottom clearance.
 
 Evidence: `core/src/style/layout_prop/enum.rs`, `ui/src/hook/runtime/fn.rs`, `ui/src/component/layout/enum.rs`, `ui/src/component/layout/impl.rs`, `ui/src/chrome_policy/`.
 

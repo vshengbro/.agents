@@ -1,6 +1,6 @@
-# euv-ui 0.73.0 public API index
+# euv-ui 0.73.1 public API index
 
-> Baseline: `euv` `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
+> Baseline: `euv` `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
 > Examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md).
 > Root export evidence: `ui/src/lib.rs`, `ui/src/component/mod.rs`, and each module's `mod.rs` / `pub use`. Generated getter/setter/builder methods come from `Getter`, `Data`, `New`, and `Props` derives and are additional to the top-level names below.
 
@@ -14,7 +14,7 @@ use euv_ui::*;    // components, themes, hooks, router, chrome policy, overlays,
 - Root `euv` (`src/lib.rs`) exports `euv_core::*` and `euv_macros::*`; on wasm32 it also exports `console_error_panic_hook`, `js_sys`, `wasm_bindgen`, `wasm_bindgen_futures`, and `web_sys`. It never exports `euv-ui`.
 - Root `euv-ui` glob-re-exports items from its private source modules `brand`, `chrome_policy`, `component`, `hook`, `overlay_stack`, `router`, and `theme`, plus `euv::TextSelectMode`. Those source module names are not public namespace paths; consume the re-exported items from the `euv_ui` root.
 - Core types such as `ThemeMode`, `Signal`, `Style`, `NodeId`, `Context`, `SceneTree`, `SafeAreaInsets`, `Breakpoint`, and `PageRetention` are imported from `euv`, not `euv-ui`.
-- `euv-ui` has no Cargo features in 0.73.0. All 17 schemes are runtime `DesignScheme` variants.
+- `euv-ui` has no Cargo features in 0.73.1. All 17 schemes are runtime `DesignScheme` variants.
 
 Minimal theme/component shape:
 

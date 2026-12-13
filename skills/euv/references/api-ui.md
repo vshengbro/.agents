@@ -1,6 +1,6 @@
 # `euv-ui` public API
 
-Source: `ui/src/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
+Source: `ui/src/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
 Curated public API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source; examples are **not compiled** as standalone crates.
 
@@ -62,7 +62,9 @@ view! {
 - Display/data: `EuvCard`, `EuvHeader`, `EuvStatCard`, `EuvTag`, `EuvAvatar`,
   `EuvIcon`, `EuvKbd`, `EuvTypography`, `EuvEmpty`, `EuvSkeleton`,
   `EuvSpinner`, `EuvTimeline`, `EuvList`, `EuvTree`, `EuvBadge`, `EuvAlert`,
-  `EuvProgress`, `EuvVirtualList`, `EuvTable`.
+  `EuvProgress`, `EuvVirtualList`, `EuvTable`. `EuvTable` exposes its container,
+  header row, and data rows as `List`/`ListItem` accessibility nodes and remaps
+  its subtree when the ambient theme changes.
 - Virtual lists: `EuvVirtualList::with_item_heights(Vec<f32>)` enables
   variable-height rows through `FenwickHeightTree`; `mount_with_handle` returns
   `EuvVirtualListHandle`. `FenwickHeightTree::{uniform,from_heights,set_height,offset_of,total_height,lower_bound,visible_range}`
@@ -86,7 +88,9 @@ view! {
 - `shadcn_complete` and `shadcn_extra` include chart, combobox, data table,
   date picker, command, calendar, carousel, menubar, trace, attachment,
   bubble, marker, questionnaire, and context-menu descriptors. Prefer the
-  module map/source for the full list.
+  module map/source for the full list. `EuvCommand` resolves selected,
+  hovered, and pressed states through live `OptionItem` interaction colors and
+  remaps its framed root when the ambient theme changes.
 
 ## VS Code Explorer helpers
 
@@ -277,7 +281,10 @@ Public types include `EuvViewport3DCameraState`,
   `remap_subtree_theme_in_place`, `remap_subtree_theme_excluding`,
   `use_fullscreen_active`, `is_fullscreen_active`, `enter_fullscreen`,
   `exit_fullscreen`, `reset_fullscreen_state`, and
-  `request_shell_chrome_reveal`.
+  `request_shell_chrome_reveal`. `provide_theme` automatically binds the
+  touch-selection toolbar to the provider memo, including providers installed
+  before mounting; `clear_provided_theme` detaches that effect, and
+  `live_tokens_untracked` re-establishes the binding when needed.
 - `EuvRouter::{new,prewarm_page_resources,retained_layer,
   retained_layer_reuse_count,retained_layer_prewarm_count,
   with_default_retention,route,route_with_retention,route_component,

@@ -1,11 +1,11 @@
-# euv-ui 0.73.0 verification and protocol gates
+# euv-ui 0.73.1 verification and protocol gates
 
-> Baseline: `euv` `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
+> Baseline: `euv` `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
 > Source of truth: `cli/src/args/enum.rs`, `cli/src/verify/`, `automation/src/verify_protocol/`, `performance/observability/scripts/validate_verify_protocol.py`, and `performance/observability/baselines/v1.json`.
 
 ## 1. CLI surface
 
-`euv verify --help` at this baseline exposes:
+Source-defined `euv verify` options:
 
 ```text
 Usage: euv verify [OPTIONS]
@@ -21,7 +21,7 @@ Usage: euv verify [OPTIONS]
   -h, --help                 print help
 ```
 
-`euv --version` reports `euv 0.73.0`. The binary is named `euv` in package `euv-cli`; use `cargo run -p euv-cli --bin euv -- ...` when invoking through Cargo. At this baseline `euv inspect --help` describes layout anomalies without a fixed count; `UiAnomalyRule::ALL.len()` is the source-derived rule count (`UI_ANOMALY_RULE_COUNT`), currently 11 including `PaintedTextOverlap`.
+`euv --version` reports `euv 0.73.1`. The binary is named `euv` in package `euv-cli`; use `cargo run -p euv-cli --bin euv -- ...` when invoking through Cargo. At this baseline `euv inspect --help` describes layout anomalies without a fixed count; `UiAnomalyRule::ALL.len()` is the source-derived rule count (`UI_ANOMALY_RULE_COUNT`), currently 11 including `PaintedTextOverlap`.
 
 Suite selection:
 
@@ -36,7 +36,9 @@ Suite selection:
 
 ## 2. Minimum commands
 
-Run from the workspace root:
+Run from the workspace root. CI and the pre-commit hook export
+`CARGO_INCREMENTAL=0`; `dev` and `release` profiles disable incremental
+compilation as well.
 
 ```sh
 cargo check -p euv-ui -p euv-docs -p euv-example

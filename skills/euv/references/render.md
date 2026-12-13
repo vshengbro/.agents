@@ -1,6 +1,6 @@
 # Rendering: modes, backends and parity
 
-Source baseline: `euv` `0.73.0` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712`.
+Source baseline: `euv` `0.73.1` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8`.
 
 Public items from `core/src/render/` are root-re-exported by `euv-core` and then
 by the `euv` facade. Names/signatures were checked against source. Examples are
@@ -52,6 +52,10 @@ crate-private; use generated accessors such as `get_present_mode()` /
 `adaptive()` starts in `AdaptiveSwitchMode::RecommendOnly` shadow mode;
 `adaptive_auto_switch()` enables frame-boundary auto-switching.
 `RenderBackendCandidate::is_direct_gpu()` returns `true` only for `GpuDirect`.
+Adaptive offscreen 3D/water resolution is floored at 75% for GPU direct and 60%
+for software fallback. Metal scene passes prefer 4x MSAA when supported;
+WebGL2 chooses 4x, 2x, or none from device capability and framebuffer
+completeness.
 
 ## `GraphicsBackend`
 
@@ -136,8 +140,9 @@ metrics for headless rendering (`core/src/render/pipeline/impl.rs:1218`). Use
 `get_bearing_x()` positions italic/overhanging glyphs. Hardware and software
 renderers share these values for mixed CJK/Latin/symbol runs, spaces, and tabs;
 `TextOverflow::Clip` emits a clip instead of shrinking glyph advances. The
-focused render tests in `core/tests/render/fn.rs:9304`, `:9498`, and `:9587`
-passed at this baseline. See [Fonts](api-fonts.md).
+focused render tests are in `core/tests/render/fn.rs:9639`, `:9833`, and
+`:9922`; they were not rerun during this documentation reconciliation. See
+[Fonts](api-fonts.md).
 
 ## GPU compute and render graph
 

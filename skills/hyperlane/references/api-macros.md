@@ -1,6 +1,6 @@
 # hyperlane-macros complete proc_macro signatures (80)
 
-> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
+> Source baseline: Hyperlane `23.6.1` / `cd1bf39bdcc26d67fd0c365da8a17930274f7548`.
 
 Source: `macros/src/lib.rs`; 80 public proc macros at this baseline: 79 attribute/function-like macros and the `OpenApiSchema` derive.
 

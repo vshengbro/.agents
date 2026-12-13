@@ -1,6 +1,6 @@
 # http-constant public API
 
-> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
+> Source baseline: Hyperlane `23.6.1` / `cd1bf39bdcc26d67fd0c365da8a17930274f7548`.
 
 Source: `constant/src/`. Crate name: `http-constant`. The crate root glob-re-exports the public items from its private constant modules; the `hyperlane` facade also re-exports those items through `hyperlane-core` / `http-type`.
 
@@ -31,17 +31,17 @@ These links list all 8,986 constant declarations by source file. Import names di
 
 | `http_constant` | `pub const` | API |
 | --- | ---: | --- |
-| [`body`](https://github.com/hyperlane-dev/hyperlane/blob/2748202b1b32b42730b1be121cf45ae4b7aa44d3/constant/src/body/const.rs) | 1 | `BODY` |
-| [`common`](https://github.com/hyperlane-dev/hyperlane/blob/2748202b1b32b42730b1be121cf45ae4b7aa44d3/constant/src/common/const.rs) | 6305 | `SPACE`, `MB_944`, `PB_1024` |
-| [`content_type_value`](https://github.com/hyperlane-dev/hyperlane/blob/2748202b1b32b42730b1be121cf45ae4b7aa44d3/constant/src/content_type_value/const.rs) | 784 | `APPLICATION_VND_LOTUS_1_2_3`, `APPLICATION_VND_MSEQ`, `APPLICATION_X_NDJSON` |
-| [`file_extension`](https://github.com/hyperlane-dev/hyperlane/blob/2748202b1b32b42730b1be121cf45ae4b7aa44d3/constant/src/file_extension/const.rs) | 1060 | `FILE_EXTENSION_123`, `FILE_EXTENSION_NNW`, `FILE_EXTENSION_CJ` |
-| [`header_key`](https://github.com/hyperlane-dev/hyperlane/blob/2748202b1b32b42730b1be121cf45ae4b7aa44d3/constant/src/header_key/const.rs) | 132 | `HEADERS`, `REFERRER_POLICY`, `IF_RANGE` |
-| [`header_value`](https://github.com/hyperlane-dev/hyperlane/blob/2748202b1b32b42730b1be121cf45ae4b7aa44d3/constant/src/header_value/const.rs) | 262 | `BASIC`, `NO_REFERRER`, `COOKIE_SAME_SITE_ATTRIBUTE_LOWERCASE` |
-| [`http2`](https://github.com/hyperlane-dev/hyperlane/blob/2748202b1b32b42730b1be121cf45ae4b7aa44d3/constant/src/http2/const.rs) | 11 | `CONNECTION_PREFACE`, `SETTINGS_MAX_FRAME_SIZE`, `STATIC_TABLE` |
-| [`http_status`](https://github.com/hyperlane-dev/hyperlane/blob/2748202b1b32b42730b1be121cf45ae4b7aa44d3/constant/src/http_status/const.rs) | 127 | `STATUS_CODE`, `NETWORK_AUTHENTICATION_REQUIRED`, `STATUS_CODE_500` |
-| [`http_version`](https://github.com/hyperlane-dev/hyperlane/blob/2748202b1b32b42730b1be121cf45ae4b7aa44d3/constant/src/http_version/const.rs) | 11 | `VERSION`, `HTTP_VERSION_1_1`, `EMPTY_HTTP_VERSION` |
-| [`method`](https://github.com/hyperlane-dev/hyperlane/blob/2748202b1b32b42730b1be121cf45ae4b7aa44d3/constant/src/method/const.rs) | 216 | `METHOD`, `PUT_OPTIONS_TRACE`, `ALL_METHODS` |
-| [`path`](https://github.com/hyperlane-dev/hyperlane/blob/2748202b1b32b42730b1be121cf45ae4b7aa44d3/constant/src/path/const.rs) | 1 | `PATH` |
-| [`protocol`](https://github.com/hyperlane-dev/hyperlane/blob/2748202b1b32b42730b1be121cf45ae4b7aa44d3/constant/src/protocol/const.rs) | 40 | `HTTP_LOWERCASE`, `WS_UPPERCASE`, `EMPTY_PROTOCOL` |
-| [`query`](https://github.com/hyperlane-dev/hyperlane/blob/2748202b1b32b42730b1be121cf45ae4b7aa44d3/constant/src/query/const.rs) | 1 | `QUERYS` |
-| [`session`](https://github.com/hyperlane-dev/hyperlane/blob/2748202b1b32b42730b1be121cf45ae4b7aa44d3/constant/src/session/const.rs) | 35 | `SESSION_COOKIE_NAME`, `SESSION_STATE_INVALID`, `SESSION_CONCURRENT_ACCESS_LIMIT` |
+| [`body`](https://github.com/hyperlane-dev/hyperlane/blob/cd1bf39bdcc26d67fd0c365da8a17930274f7548/constant/src/body/const.rs) | 1 | `BODY` |
+| [`common`](https://github.com/hyperlane-dev/hyperlane/blob/cd1bf39bdcc26d67fd0c365da8a17930274f7548/constant/src/common/const.rs) | 6305 | `SPACE`, `MB_944`, `PB_1024` |
+| [`content_type_value`](https://github.com/hyperlane-dev/hyperlane/blob/cd1bf39bdcc26d67fd0c365da8a17930274f7548/constant/src/content_type_value/const.rs) | 784 | `APPLICATION_VND_LOTUS_1_2_3`, `APPLICATION_VND_MSEQ`, `APPLICATION_X_NDJSON` |
+| [`file_extension`](https://github.com/hyperlane-dev/hyperlane/blob/cd1bf39bdcc26d67fd0c365da8a17930274f7548/constant/src/file_extension/const.rs) | 1060 | `FILE_EXTENSION_123`, `FILE_EXTENSION_NNW`, `FILE_EXTENSION_CJ` |
+| [`header_key`](https://github.com/hyperlane-dev/hyperlane/blob/cd1bf39bdcc26d67fd0c365da8a17930274f7548/constant/src/header_key/const.rs) | 132 | `HEADERS`, `REFERRER_POLICY`, `IF_RANGE` |
+| [`header_value`](https://github.com/hyperlane-dev/hyperlane/blob/cd1bf39bdcc26d67fd0c365da8a17930274f7548/constant/src/header_value/const.rs) | 262 | `BASIC`, `NO_REFERRER`, `COOKIE_SAME_SITE_ATTRIBUTE_LOWERCASE` |
+| [`http2`](https://github.com/hyperlane-dev/hyperlane/blob/cd1bf39bdcc26d67fd0c365da8a17930274f7548/constant/src/http2/const.rs) | 11 | `CONNECTION_PREFACE`, `SETTINGS_MAX_FRAME_SIZE`, `STATIC_TABLE` |
+| [`http_status`](https://github.com/hyperlane-dev/hyperlane/blob/cd1bf39bdcc26d67fd0c365da8a17930274f7548/constant/src/http_status/const.rs) | 127 | `STATUS_CODE`, `NETWORK_AUTHENTICATION_REQUIRED`, `STATUS_CODE_500` |
+| [`http_version`](https://github.com/hyperlane-dev/hyperlane/blob/cd1bf39bdcc26d67fd0c365da8a17930274f7548/constant/src/http_version/const.rs) | 11 | `VERSION`, `HTTP_VERSION_1_1`, `EMPTY_HTTP_VERSION` |
+| [`method`](https://github.com/hyperlane-dev/hyperlane/blob/cd1bf39bdcc26d67fd0c365da8a17930274f7548/constant/src/method/const.rs) | 216 | `METHOD`, `PUT_OPTIONS_TRACE`, `ALL_METHODS` |
+| [`path`](https://github.com/hyperlane-dev/hyperlane/blob/cd1bf39bdcc26d67fd0c365da8a17930274f7548/constant/src/path/const.rs) | 1 | `PATH` |
+| [`protocol`](https://github.com/hyperlane-dev/hyperlane/blob/cd1bf39bdcc26d67fd0c365da8a17930274f7548/constant/src/protocol/const.rs) | 40 | `HTTP_LOWERCASE`, `WS_UPPERCASE`, `EMPTY_PROTOCOL` |
+| [`query`](https://github.com/hyperlane-dev/hyperlane/blob/cd1bf39bdcc26d67fd0c365da8a17930274f7548/constant/src/query/const.rs) | 1 | `QUERYS` |
+| [`session`](https://github.com/hyperlane-dev/hyperlane/blob/cd1bf39bdcc26d67fd0c365da8a17930274f7548/constant/src/session/const.rs) | 35 | `SESSION_COOKIE_NAME`, `SESSION_STATE_INVALID`, `SESSION_CONCURRENT_ACCESS_LIMIT` |

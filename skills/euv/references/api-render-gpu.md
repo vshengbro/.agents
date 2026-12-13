@@ -1,6 +1,6 @@
 # Rendering, adaptive GPU, compute and render graph
 
-Source baseline: `euv` `0.73.0` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712`.
+Source baseline: `euv` `0.73.1` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8`.
 
 Public items from `core/src/render/` are root-re-exported by `euv-core` and the
 `euv` facade. Names/signatures were checked against source; examples are
@@ -48,6 +48,13 @@ Public types include:
 `adaptive_auto_switch()` enables frame-boundary auto-switching. Hardware
 failover and visual equivalence require target/device verification.
 `RenderBackendCandidate::is_direct_gpu()` returns `true` only for `GpuDirect`.
+Adaptive offscreen 3D/water resolution is floored at
+`FRAME_BUDGET_MIN_SCALE_GPU = 0.75` for GPU direct and
+`FRAME_BUDGET_MIN_SCALE_SOFTWARE = 0.60` for CPU software fallback. Metal scene
+passes prefer 4x MSAA when the device supports it; WebGL2 selects 4x, 2x, or no
+MSAA from `MAX_SAMPLES` and framebuffer completeness. Evidence: `core/src/render/adaptive/const.rs:45-48`,
+`core/src/render/gpu/fn.rs:2070-2075`, and
+`core/src/platform/web/fn.rs:2592-2664`.
 
 ## GPU compute layout (`core/src/render/compute/`)
 

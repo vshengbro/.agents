@@ -1,6 +1,6 @@
 # `euv-docs` public API
 
-Source: `docs/src/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
+Source: `docs/src/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
 Curated public-API inventory, not an exhaustive rustdoc dump. Names and
 signatures were checked in source; examples are not compiled as standalone
 crates. Check the actual site builder version before interpreting a generated
@@ -52,7 +52,8 @@ fn main() -> std::io::Result<()> {
 
 ## Crate root and cfg gates
 
-`bundle` is host-only (`#[cfg(not(target_arch = "wasm32"))]`);
+`bundle` is available on non-`wasm32` targets and in test builds
+(`#[cfg(any(test, not(target_arch = "wasm32")))]`);
 `codec`, `generator`, `model`, `parser`, and `viewer` are re-exported on every
 target. The wasm32 binary entry point is an empty stub.
 
@@ -70,7 +71,7 @@ target. The wasm32 binary entry point is an empty stub.
   invalid symbols/distances, length mismatch, page-count mismatch, and invalid
   JSON payloads.
 
-## `bundle` (host-only)
+## `bundle` (native and test builds)
 
 - `build_multilocale_wasm_site(src_dir: &Path, out_dir: &Path, release: bool,
   single_locale: Option<&str>) -> io::Result<GeneratedSiteReport>`.
@@ -118,6 +119,11 @@ builds the nested TOC. Public constants include `DEFAULT_DOC_TITLE`,
 and `DocSite::section_ordered_routes(&self, route: &str) -> Vec<String>` return
 readable routes strictly scoped to the top-level directory owning `route`. Home,
 `/directory`, and single-page sections return no cross-directory neighbors.
+Directory-index pages retain their final route segment when resolving relative
+links and assets; ordinary pages resolve from their parent directory. This
+prevents links such as `./getting-started.md` from popping the last segment of a
+directory route. Evidence: `docs/src/generator/fn.rs:1905-1929`.
+
 Evidence: `docs/src/model/impl.rs`.
 
 ## `parser`

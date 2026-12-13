@@ -1,8 +1,8 @@
 # Reactivity: Signal, Memo, Effect, Scope, Selector, batch
 
-Source baseline: `core/src/reactive/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
+Source baseline: `core/src/reactive/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
 
-Verification: names/signatures checked against this source tree. The source tree contains 18 `tests::reactive::*` tests and 7 `tests::reactive_coherency::*` tests (25 total). Code examples are illustrative and were not compiled as standalone crates. Runtime behavior requires target/device verification.
+Verification: names/signatures checked against this source tree. The source tree contains 21 `tests::reactive::*` tests and 7 `tests::reactive_coherency::*` tests (28 total). Code examples are illustrative and were not compiled as standalone crates. Runtime behavior requires target/device verification.
 
 The runtime is a **thread-local arena of generation-indexed slots**. `Signal`, `Memo`, `LocalState`, `GlobalState`, `Effect`, and `Scope` are `Copy` handles; `Selector` is an owned `Rc<RefCell<…>>` handle and is not `Copy`. User-facing constructors take no context/hook argument: `Signal::new(0)` is a plain constructor, and reading inside an `Effect`/`Memo`/reactive-text closure records the dependency automatically.
 
@@ -10,7 +10,7 @@ The runtime is a **thread-local arena of generation-indexed slots**. `Signal`, `
 
 | handle | construction | key methods |
 |---|---|---|
-| `Signal<T>` (`T: 'static`) | `Signal::new(v)`, `Signal::new_detached(v)` | `get`, `get_untracked`, `try_get`, `try_get_untracked`, `with`, `with_ref`, `try_with_ref`, `try_with_ref_untracked`, `set`, `set_if_changed`, `track`, `has_subscribers`, `subscriber_count`, `is_inline`, `id`, `dispose` |
+| `Signal<T>` (`T: 'static`) | `Signal::new(v)`, `Signal::new_detached(v)` | `get`, `get_untracked`, `try_get`, `try_get_untracked`, `with`, `with_ref`, `try_with_ref`, `try_with_ref_untracked`, `set`, `set_if_changed`, `try_update`, `update`, `track`, `has_subscribers`, `subscriber_count`, `is_inline`, `id`, `dispose` |
 | `Memo<T>` | `Memo::new(f)` / `computed!(…)` | `id` requires only `T: 'static`; `new`, `get`, `try_get`, `with_ref`, `try_with_ref`, and `dispose` require `T: Clone + PartialEq + 'static`; `get` also requires `T: Default` |
 | `Effect` | `Effect::new(f)` / `watch!(…)` | `id`, `dependency_count`, `dependency_edge_snapshot`, `dispose` |
 | `LocalState<T>` | `LocalState::new(v)` / `state!(v)` | `signal`, `get`, `get_untracked`, `try_get_untracked`, `set`, `set_if_changed`, `watch` |
@@ -24,8 +24,8 @@ The runtime is a **thread-local arena of generation-indexed slots**. `Signal`, `
 
 - **`get` tracks, `get_untracked` does not.** Use `get_untracked` inside event handlers and one-shot reads when the handler may execute inside a reactive scope; use tracking reads only where a subscription is intended.
 - `Signal::get`/`get_untracked` return `T::default()` after disposal. `try_get`/`try_get_untracked` return `Option<T>` and are the non-defaulting alternatives.
-- `Signal::set` returns `true` when the signal is alive and the write succeeds, even when the replacement equals the previous value. `set_if_changed` returns `true` only when the stored value actually changes.
-- `Signal::with` clones a snapshot and calls the reader outside the arena borrow; it tracks because it uses `try_get`. `with_ref` borrows the stored `&T` without cloning and tracks. `try_with_ref` returns `None` on disposal/borrow failure; `with_ref` panics in that case. `try_with_ref_untracked` is the non-tracking borrow variant.
+- `Signal::set` returns `true` when the signal is alive and the write succeeds, even when the replacement equals the previous value. `set_if_changed` returns `true` only when the stored value actually changes. Both drop the displaced value after releasing the runtime borrow. `try_update` mutates in place and returns `Option<bool>` (`None` on disposal/re-entrant borrow failure); `update` is the infallible-boolean wrapper that maps `None` to `false`.
+- `Signal::with` clones a snapshot and calls the reader outside the arena borrow; it tracks because it uses `try_get`. `with_ref` borrows the stored `&T` without cloning and tracks. `try_with_ref` returns `None` on disposal/borrow failure; `with_ref` requires `R: Default` and returns `R::default()` on that failure instead of panicking. `try_with_ref_untracked` is the non-tracking borrow variant.
 - `Memo::new` is lazy and evaluates on first read. Recomputation returning an equal value does not notify downstream subscribers. `Memo::get` returns `T::default()` after disposal; `try_get` returns `Option<T>`.
 - `Effect::new` runs immediately and then re-runs when tracked dependencies change. Disposing a handle unlinks its edges and drops its payload outside the runtime borrow.
 - `Signal::new_detached` creates a slot that no scope owns; it is not disposed with its parent scope. Global state and event channels use detached root-lifetime signals and are cleared by `reset_reactive_runtime`.

@@ -2,7 +2,7 @@
 
 Authoritative mapping from visual UI structures, Figma Auto-Layout frames, design tokens, and bespoke graphics to idiomatic native Rust `euv` (`view!`, keyless `style!`, `euv-macros`, `euv-core`) and `euv-ui` components.
 
-> Baseline: `euv` `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
+> Baseline: `euv` `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
 
 > **Important Boundary**: `euv` defaults to a zero-WebView, zero-DOM, zero-VDOM native Rust UI engine. Follow this skill for native `euv-ui` token, component, overlay, safe-area, and routing contracts. Never introduce CSS class registries or DOM tag templates. Always add `euv-ui` explicitly (`use euv::*; use euv_ui::*;`) because root `euv` re-exports `euv-core` and `euv-macros` only (never `euv-ui`).
 
@@ -16,7 +16,7 @@ Authoritative mapping from visual UI structures, Figma Auto-Layout frames, desig
 - **Named component attributes only**: Write `EuvButton { label: "Save" tokens: tokens }` — positional `EuvButton("Save")` is a compile error.
 - **Custom components**: Place `#[component]` (or `#[component(lifecycle)]` / `#[component(retention = Freeze)]`) on the `struct` (never on `impl`), derive `Props`, implement inherent `fn render(&self) -> NodeId { ... }`, and accept `style: Option<Style>` merged via `extra_style` inside a pre-bound `style!` block.
 - **Closures outside `view!`**: Bind multi-statement event handlers, canvas painters, and reactive closures to `let` bindings or helper functions before `view! { ... }`.
-- **Reactive state & accessors**: Mutate `Signal<T>` exclusively via `.set(...)` or `.set_if_changed(...)` (never `.update(...)`). Type-annotate all `let` bindings and closure parameters, and prefer Lombok getters (`tokens.get_palette()`, `palette.get_foreground()`) over direct `self.field` access.
+- **Reactive state & accessors**: Mutate `Signal<T>` via `.set(...)`, `.set_if_changed(...)`, `.try_update(...)`, or `.update(...)`; use `try_update` when borrow/disposal failure must be observed and `update` when `false` is the desired fallback. Type-annotate all `let` bindings and closure parameters, and prefer Lombok getters (`tokens.get_palette()`, `palette.get_foreground()`) over direct `self.field` access.
 
 ### Idiomatic Native `euv` Restoration Pattern
 

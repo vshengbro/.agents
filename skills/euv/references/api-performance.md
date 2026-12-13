@@ -1,7 +1,7 @@
 # `euv-performance` public API and gates
 
 Source: `performance/src/` and `performance/observability/` at
-`7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`. Curated public API, not an exhaustive rustdoc dump. Examples are source-checked; benchmark numbers remain host/GPU specific and were not regenerated at this HEAD.
+`1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`. Curated public API, not an exhaustive rustdoc dump. Examples are source-checked; benchmark numbers remain host/GPU specific and were not regenerated at this HEAD.
 
 `performance` is a workspace member with its own manifest
 (`--manifest-path performance/Cargo.toml`). The root `euv` package excludes the
@@ -162,4 +162,4 @@ inspect every distribution archive. Pure-Rust protocol APIs are not
 `devtools`-gated and may retain protocol strings when linked, so the scan result
 is specific to the produced `euv-example` artifacts.
 
-The current CI coverage job installs `crate-cli` and runs `crate coverage --profile coverage --line-threshold 78 --branch-threshold 58 --inc-line-threshold 90 --inc-branch-threshold 70 --base-ref <ref> --json-out dist/coverage/coverage-report.json --show-missed`. The 100% line/branch values are targets, not the enforced minima.
+The current CI coverage job installs `crate-cli` and runs `python3 -B scripts/test/coverage_runner.py crate coverage --profile coverage --line-threshold 78 --branch-threshold 58 --inc-line-threshold 90 --inc-branch-threshold 70 --base-ref <ref> --json-out dist/coverage/coverage-report.json --show-missed`. The wrapper validates the generated report before replacing the final output.

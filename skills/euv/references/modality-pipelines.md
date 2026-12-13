@@ -1,6 +1,6 @@
 # Multimodal Input-to-Euv Conversion Pipelines
 
-Source baseline: `euv` `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
+Source baseline: `euv` `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
 
 Detailed step-by-step workflows for restoring **Images / Screenshots**, **Design Mockups**, **Videos / Recordings**, **Natural-Language Descriptions**, and **Multimodal Combinations** into 1:1 native Rust `euv` + `euv-ui` code.
 

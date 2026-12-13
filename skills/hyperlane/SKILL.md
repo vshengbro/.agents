@@ -12,19 +12,19 @@ license: MIT
 
 ## 1. Source and mandatory rules
 
-- Baseline: Hyperlane `23.6.0` at `2748202b1b32b42730b1be121cf45ae4b7aa44d3`. Use the checked-out source, not crates.io or an older local checkout, as truth.
+- Baseline: Hyperlane `23.6.1` at `cd1bf39bdcc26d67fd0c365da8a17930274f7548`. Use the checked-out source, not crates.io or an older local checkout, as truth.
 - Apply `~/.agents/skills/rust-standards` before editing `.rs` or `Cargo.toml`, `~/.agents/skills/unit-testing-standards` for test-first behavior coverage, `~/.agents/skills/agents-standards` for `AGENTS.md`/`README.md` governance, and `~/.agents/skills/git-standards` for commits and PRs.
 - Keep root and crate READMEs free of `AGENTS.md`, `.agents/`, and AI-skill references.
 - Fix protocol, wire, and transport defects in `type/`, `core/src/protocol/`, or the relevant codec—not in routes or plugins.
-- Resolve workspace membership and versions from root `Cargo.toml` plus `cargo metadata --no-deps --format-version 1`.
+- Resolve workspace membership and versions from root `Cargo.toml` plus `cargo metadata --locked --no-deps --format-version 1`.
 - Examples in this skill and its references are source-checked but **unverified (not compiled)** unless explicitly marked compiled. Do not present them as build-tested.
 
 ## 2. Fast path
 
 ```sh
-cargo metadata --no-deps --format-version 1
-cargo run -p hyperlane-cli -- --help
-cargo run -p hyperlane-cli -- --version
+cargo metadata --locked --no-deps --format-version 1
+cargo run --locked -p hyperlane-cli -- --help
+cargo run --locked -p hyperlane-cli -- --version
 ```
 
 1. Confirm the source HEAD/version and the 49 workspace members; 40 are `hyperlane-plugin-*` crates.
@@ -92,20 +92,21 @@ Preserve one-way dependencies from constants/codecs through wire types to core, 
 ```sh
 crate fmt
 crate fmt
-cargo run -p hyperlane-cli -- fmt
-cargo run -p hyperlane-cli -- fmt
+cargo run --locked -p hyperlane-cli -- fmt
+cargo run --locked -p hyperlane-cli -- fmt
 crate fmt --check
-cargo run -p hyperlane-cli -- fmt --check
+cargo run --locked -p hyperlane-cli -- fmt --check
 cargo fmt --all -- --check
-cargo clippy --workspace --all-features --all-targets -- -D warnings
-cargo test --workspace --all-features
-cargo check --release --workspace --all-features
-crate coverage --line-threshold 100 --branch-threshold 100 --inc-line-threshold 100 --inc-branch-threshold 100 --base-ref origin/master --show-missed
+git diff --exit-code -- Cargo.lock
+cargo clippy --locked --workspace --all-features --all-targets -- -D warnings
+cargo test --locked --workspace --all-features
+cargo check --locked --release --workspace --all-features
+crate coverage --locked --line-threshold 100 --branch-threshold 100 --inc-line-threshold 100 --inc-branch-threshold 100 --base-ref origin/master --show-missed
 ```
 
-- `Cargo.lock` is ignored and not tracked at this baseline. Run `cargo fetch` (or an initial unlocked build) before any `--locked` command in a clean checkout; `cargo metadata --no-deps` does not need a lockfile.
-- `hyperlane fmt` runs unified `crate-cli` formatting, workspace `cargo fmt` for workspace/`Cargo.toml` targets, Hyperlane attribute normalization, then a second `cargo fmt` only when attributes changed and not checking. A single non-manifest file skips the workspace `cargo fmt` passes.
-- Release preparation must satisfy both source mandates: bump `[workspace.package].version` **and internal `[workspace.dependencies]` pins together**, then run `crate sync` and verify alignment/diffs. The `master` publish workflow also runs `crate sync`; that automation does not replace the aligned pre-merge release diff required by `AGENTS.md`. The workflow then runs formatting, publishing, and release jobs, with `coverage` as a required gate.
+- Root `Cargo.lock` is tracked and authoritative for CI, release, and pre-commit validation. Use `--locked`; formatting or sync must leave it unchanged, and the pre-commit hook requires the staged lock to match the worktree.
+- `hyperlane fmt` runs unified `crate-cli` formatting, workspace `cargo fmt` for workspace/`Cargo.toml` targets, Hyperlane attribute normalization, then a second `cargo fmt` only when attributes changed and not checking. A single non-manifest file skips the workspace `cargo fmt` passes. CI and the pre-commit hook export `CARGO_INCREMENTAL=0`; `dev`, `release`, `test`, and `bench` profiles disable incremental compilation.
+- Release preparation must satisfy both source mandates: bump `[workspace.package].version` **and internal `[workspace.dependencies]` pins together**, then run `crate sync` and verify alignment/diffs. The `master` publish workflow also runs `crate sync`; that automation does not replace the aligned pre-merge release diff required by `AGENTS.md`. The workflow then runs formatting, publishing, and release jobs. `publish` requires successful `setup`, `check`, `tests`, `coverage`, `clippy`, and `build`; `release` additionally requires successful `publish`.
 - `crate coverage` with 100% full and incremental line/branch thresholds is mandatory. Apply `~/.agents/skills/rust-standards` and `~/.agents/skills/unit-testing-standards` gates: test new behavior first under real wire bytes and never weaken assertions to pass.
 - `PACKAGES` in the release workflow is release-note input, not publish order. Downstream repository cascades are external policy and are not established by this source tree.
 - Pass structural, dependency-ordering, and pure-English gates without bypassing hooks. Verify remote SHA/content after any push performed by the integrating agent.

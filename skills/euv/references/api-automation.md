@@ -1,7 +1,7 @@
 # `euv-automation` public API
 
-Source: `automation/src/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` /
-`0.73.0`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
+Source: `automation/src/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` /
+`0.73.1`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source. Live device and cross-platform behavior require
 the intended target/device.
 
@@ -195,7 +195,7 @@ and [Performance](api-performance.md) for baseline and validator commands.
 
 Source evidence: `automation/src/anomaly/enum.rs:6-29`,
 `automation/src/anomaly/struct.rs:146-190`, and
-`automation/src/anomaly/impl.rs:298`, `:966`, `:989`, `:1199`.
+`automation/src/anomaly/impl.rs:312`, `:966`, `:989`, `:1199`.
 Exercise the anomaly tests with `cargo test -p euv-automation --lib --features devtools tests::anomaly::`.
 
 ## Live and visual checks

@@ -1,6 +1,6 @@
 # Runtime services and parallel/SoA layout
 
-Source baseline: `euv` `0.73.0` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712`.
+Source baseline: `euv` `0.73.1` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8`.
 
 `euv-core` declares the source groups as private modules and root-re-exports their
 public items; the `euv` facade then does `pub use { euv_core::*, euv_macros::* }`.
@@ -33,7 +33,12 @@ Public types: `EngineWorkerPool`, `AlignedAtomicUsize`, `EnginePoolState`.
 
 `global_engine_worker_pool` and `try_get_ready_engine_worker_pool` are compiled
 only on non-`wasm32` targets. On `wasm32`, pool construction has zero workers and
-parallel work executes serially on the caller.
+parallel work executes serially on the caller. Re-entrant native dispatch
+also falls back to the caller lane while the stack-pinned payload remains
+live. A dispatch that outlives its spin budget registers a waiter bit and
+checks completion in the same atomic operation, preventing a lost wakeup when
+a worker finishes before the caller parks. Evidence:
+`core/src/parallel/impl.rs:209-217,267-286`.
 
 ## UI dispatcher (`core/src/runtime/dispatcher/`)
 

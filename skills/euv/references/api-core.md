@@ -1,6 +1,6 @@
 # euv-core public API
 
-Source baseline: `euv` `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`, Rust edition 2024.
+Source baseline: `euv` `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`, Rust edition 2024.
 
 Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, module visibility, features, and target gates were checked against `Cargo.toml`, `core/src/lib.rs`, and the referenced source files. Examples are illustrative and are not compiled as standalone crates unless stated otherwise. Target/device behavior still requires verification on the intended target.
 
@@ -43,7 +43,7 @@ See [Scene](scene.md), [Layout](layout.md), and [Macros](api-macros.md).
 
 ## Reactivity
 
-- `Signal<T>` is a `Copy` generation-checked handle. Constructors are `new` and `new_detached`; reads are `get`, `get_untracked`, `try_get`, `try_get_untracked`, `with`, `with_ref`, `try_with_ref`, and `try_with_ref_untracked`; writes are `set` and `set_if_changed`; inspection/lifetime methods are `track`, `has_subscribers`, `subscriber_count`, `is_inline`, `id`, and `dispose`.
+- `Signal<T>` is a `Copy` generation-checked handle. Constructors are `new` and `new_detached`; reads are `get`, `get_untracked`, `try_get`, `try_get_untracked`, `with`, `with_ref`, `try_with_ref`, and `try_with_ref_untracked`; writes are `set`, `set_if_changed`, `try_update`, and `update`; inspection/lifetime methods are `track`, `has_subscribers`, `subscriber_count`, `is_inline`, `id`, and `dispose`. `try_update` returns `None` after disposal or re-entrant borrow failure; `update` maps that to `false`. Displaced values from `set`/`set_if_changed` are dropped after the runtime borrow is released.
 - `Memo<T>` is a lazy `Copy` handle. `new`, `get`, `try_get`, `with_ref`, `try_with_ref`, and `dispose` require `T: Clone + PartialEq + 'static`; `get` additionally requires `T: Default`. Equality short-circuits downstream notification.
 - `Effect::{new, id, dependency_count, dependency_edge_snapshot, dispose}`; `Effect::new` runs the callback immediately and then re-runs it when tracked dependencies change.
 - `LocalState<T>` exposes `new`, `signal`, `get`, `get_untracked`, `try_get_untracked`, `set`, `set_if_changed`, and `watch`. `GlobalState` exposes `provide`, `use_state`, `use_or_init`, `get`, `get_untracked`, `set`, `set_if_changed`, `watch`, `provide_named`, `use_named`, and `watch_named`.

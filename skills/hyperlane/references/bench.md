@@ -1,6 +1,6 @@
 # The hyperlane performance harness
 
-> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
+> Source baseline: Hyperlane `23.6.1` / `cd1bf39bdcc26d67fd0c365da8a17930274f7548`.
 
 Source: `performance/` in the hyperlane workspace at the baseline above.
 
@@ -47,7 +47,7 @@ The orchestrator drives Docker, not cargo directly. The usage string in
 `usage: hyperlane-performance <instrument|build|bench|report|certificates> ...`.
 
 ```sh
-cargo fetch
+cargo fetch --locked
 cargo fetch --manifest-path /path/to/baseline/Cargo.toml
 cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- instrument .
 cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- build candidate .
@@ -83,12 +83,12 @@ two images differ only in the library under test:
 ```sh
 mkdir -p /tmp/hyperlane-perf-baseline
 git archive "$(git merge-base origin/master HEAD)" | tar -x -C /tmp/hyperlane-perf-baseline
-cargo fetch
+cargo fetch --locked
 cargo fetch --manifest-path /tmp/hyperlane-perf-baseline/Cargo.toml
 cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- build baseline /tmp/hyperlane-perf-baseline
 ```
 
-The Docker build is `--locked`: the lock is authoritative, but `Cargo.lock` is ignored and not tracked. The preceding `cargo fetch` commands create the candidate and baseline locks. For a comparison context, the runner copies the current lock and runs `cargo update --workspace --offline --manifest-path <context>/Cargo.toml`; this updates workspace package versions without upgrading third-party pins. A build that cannot honour the lock must fail rather than resolve again: a fallback would let the two arms drift apart without anything reporting it.
+The Docker build is `--locked`: the tracked root `Cargo.lock` is authoritative for the candidate. An archived baseline may predate lock tracking, so its context can generate a lock with `cargo fetch --manifest-path ...`. For a comparison context, the runner copies the current lock and runs `cargo update --workspace --offline --manifest-path <context>/Cargo.toml`; this updates workspace package versions without upgrading third-party pins. A build that cannot honour the lock must fail rather than resolve again: a fallback would let the two arms drift apart without anything reporting it.
 
 ### Where the harness lives at run time
 
@@ -234,7 +234,7 @@ consistently negative, the bias is in the harness and not in the code.
 the baseline context with `git archive`, then:
 
 ```sh
-cargo fetch
+cargo fetch --locked
 cargo fetch --manifest-path "${{ runner.temp }}/baseline/Cargo.toml"
 cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- instrument .
 cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- build candidate .
@@ -244,7 +244,8 @@ cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- re
 ```
 
 It uploads `performance/results` as an artifact. The job has a 90 minute
-timeout and a concurrency group that cancels an in-flight run of the same ref.
+timeout, exports `CARGO_INCREMENTAL=0`, and has a concurrency group that
+cancels an in-flight run of the same ref.
 
 **There is no pull-request trigger and no schedule.** `perf.yml` runs on push
 to any branch and has no `workflow_dispatch` input.

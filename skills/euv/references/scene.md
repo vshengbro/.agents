@@ -1,6 +1,6 @@
 # Scene graph, ambient context, events, and lifecycle
 
-Source baseline: `core/src/scene/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
+Source baseline: `core/src/scene/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
 
 Verification: names/signatures checked against this source tree. Code examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md). Runtime behavior requires target/device verification.
 
@@ -165,7 +165,7 @@ The CLI dev server publishes `/__euv_ota/manifest.json`; production release endp
 
 ## Touch selection
 
-`SelectionState` stores character offsets, including selections across text nodes. Use `extract_from` for a single node only. `hit_test_handle` returns `Start` or `End`; `hit_test_toolbar` returns `Copy` or `SelectAll`. Both return `None` on a miss. `SceneTree::compute_touch_selection_overlay(viewport)` returns `None` for inactive selection. During a drag the toolbar is hidden. Use `ThemeTokens::sync_touch_selection_theme(&scene)` after theme changes. Avoid retaining scene borrows across callbacks.
+`SelectionState` stores character offsets, including selections across text nodes. Use `extract_from` for a single node only. `hit_test_handle` returns `Start` or `End`; `hit_test_toolbar` returns `Copy` or `SelectAll`. Both return `None` on a miss. `SceneTree::compute_touch_selection_overlay(viewport)` returns `None` for inactive selection. During a drag the toolbar is hidden. `provide_theme` automatically synchronizes touch-selection toolbar tokens through the provider memo; `clear_provided_theme` detaches the watcher. Call `ThemeTokens::sync_touch_selection_theme(&scene)` manually only for tokens that do not flow through the provider. Avoid retaining scene borrows across callbacks.
 
 ```text
 impl SceneHandle {

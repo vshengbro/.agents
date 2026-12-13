@@ -1,6 +1,6 @@
 # Layout and style
 
-Source baseline: `core/src/layout/` and `core/src/style/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
+Source baseline: `core/src/layout/` and `core/src/style/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
 
 Verification: names/signatures checked against this source tree. Focused tests are listed in [verification.md](verification.md). Standalone examples remain uncompiled.
 
@@ -86,7 +86,7 @@ See [Macros](api-macros.md) for the one-rule-per-line/no-semicolon grammar.
 
 `FitContent` requests intrinsic content-hugging sizing instead of cross-axis stretching. The source test `length_fit_content_hugs_in_column_and_centers_vertically_in_row` covers a `FitContent` pill inside a stretched column and the same pill vertically centered inside an `Flex::AlignItems(AlignItems::Center)` row. GPU length encoding treats `FitContent` like `Auto` because it requires intrinsic CPU measurement.
 
-## Typed style enums (0.73.0)
+## Typed style enums (0.73.1)
 
 `style!` now accepts domain rules rather than standalone property wrappers:
 
@@ -140,7 +140,7 @@ Source tests cover serial/parallel geometry parity across grid, flex, scroll, an
 
 ### Native text metrics and cache coherence
 
-`with_native_text_metrics(enabled, scale, body)` installs an unwind-safe thread-local override; `set_native_text_metrics_enabled` / `set_native_text_metrics_scale` set process-wide defaults. Native mode shares OS glyph advances across layout, wrapping, and rendering. The ASCII SIMD measurement fast path is disabled while native metrics are active (`core/src/layout/parallel/fn.rs:155`), and parallel workers receive the active mode and scale before solving (`core/src/layout/parallel/impl.rs:1342`). Text-size cache keys include native mode and quantized scale, so switching metric providers cannot reuse stale widths (`core/src/layout/cache/impl.rs:670`). The wrap boundary uses `WRAP_WIDTH_EPSILON` plus a small guard before treating a measurement as unwrapped, preventing a near-boundary cache entry from poisoning narrower mobile wrap heights (`core/src/layout/cache/impl.rs:445`).
+`with_native_text_metrics(enabled, scale, body)` installs an unwind-safe thread-local override; `set_native_text_metrics_enabled` / `set_native_text_metrics_scale` set process-wide defaults. Native mode shares OS glyph advances across layout, wrapping, and rendering. The ASCII SIMD measurement fast path is disabled while native metrics are active (`core/src/layout/parallel/fn.rs:155`), and parallel workers receive the active mode and scale before solving (`core/src/layout/parallel/impl.rs:1606-1607`). Text-size cache keys include native mode and quantized scale, so switching metric providers cannot reuse stale widths (`core/src/layout/cache/impl.rs:670`). The wrap boundary uses `WRAP_WIDTH_EPSILON` plus a small guard before treating a measurement as unwrapped, preventing a near-boundary cache entry from poisoning narrower mobile wrap heights (`core/src/layout/cache/impl.rs:445`).
 
 ## Behavioral constraints
 

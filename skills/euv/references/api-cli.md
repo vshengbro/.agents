@@ -1,11 +1,10 @@
 # `euv-cli` public API
 
-Source: `cli/src/` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
+Source: `cli/src/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
 Curated API, not an exhaustive rustdoc dump. Names and signatures were checked
-against this source baseline. The pinned CLI was built and its top-level,
-`verify`, `inspect`, `docs`, `build`, `dev`, and `update` help screens were
-inspected; device builds, Blender/GPU execution, and live update delivery were
-not run.
+against this source baseline. Top-level and subcommand behavior below is
+source-checked; device builds, Blender/GPU execution, and live update delivery
+were not run.
 
 `cli/src/lib.rs` glob-re-exports `args`, `blender`, `builder`, `command`,
 `config`, `dx`, `fmt`, `hot`, `platform`, `update_server`, and `verify`.
@@ -23,12 +22,12 @@ Top-level `Commands` has **15 variants**: `run`, `dev`, `update`, `docs`,
 `TargetArg` has **48 variants/selectors**: 38 concrete targets, nine expanding
 groups (`desktop`, `mobile`, `apple`, `terminal`, `harmony-all`, `wearables`,
 `miniapps`, `quickapps`, `all`), and the host alias `native`.
-`euv targets --json` returns the 38 concrete targets, including `ios-sim` and
-`ipad-sim`.
+`resolve_all_concrete_targets()` returns the 38 concrete targets, including
+`ios-sim` and `ipad-sim`; `euv targets --json` is the CLI projection.
 
-`euv build --all --plan` and `euv build --target all --plan` each print **36
-production plans**, excluding the two simulators while retaining `wearable` and
-`harmony-pc`. Use repeatable/comma-separated `--target`; `--plan` does not
+`resolve_production_targets()` returns **36 production targets**, excluding the
+two simulators while retaining `wearable` and `harmony-pc`; `euv build --all
+--plan` and `euv build --target all --plan` project that list into build plans. Use repeatable/comma-separated `--target`; `--plan` does not
 execute. These counts differ from the 13 `PlatformKind` production values.
 
 Build controls include `--parallel`, `--jobs`, `--manifest`, `--verify`,
@@ -166,9 +165,11 @@ GPU upload, and device Live-Link require target/device verification. See
   `OTA_MODULE_ENDPOINT = "/__euv_ota/module.wasm"`,
   `DEV_STATUS_ENDPOINT = "/__euv_status"`, `DEFAULT_DOCS_OUT_DIR = "dist/docs"`.
 
-Source-checked at this baseline: `CARGO_PKG_VERSION` is `0.73.0`;
-`euv targets --json` returns 38 concrete targets;
-`euv build --target all --plan --json` returns 36 production plans.
+Source-checked at this baseline: `CARGO_PKG_VERSION` is `0.73.1`;
+`resolve_all_concrete_targets()` returns 38 concrete targets and
+`resolve_production_targets()` returns 36. In release mode, `--version` is an
+expected-version assertion: an unknown package, missing/invalid package version,
+or mismatch with the CLI/config value fails before target execution.
 
 ## Verification options and app identity
 

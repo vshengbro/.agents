@@ -1,6 +1,6 @@
 # Platforms, window and OS integration
 
-Source baseline: `euv` `0.73.0` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712`.
+Source baseline: `euv` `0.73.1` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8`.
 
 Public items from `core/src/platform/`, `core/src/window/`, and the relevant
 `core/src/system/` modules are root-re-exported by `euv-core` and `euv`.
@@ -25,8 +25,9 @@ Optional host bridges can embed a WebView sheet.
   set and excludes `Headless`.
 - The CLI is a different model: `TargetArg` has 38 concrete targets including
   `ios-sim`/`ipad-sim`; `TargetArg::All` expands to 36 production targets.
-  Verified with `euv targets --json` (38 entries) and
-  `euv build --target all --plan --json` (36 plans) from the `0.73.0` binary.
+  Source resolvers return 38 concrete targets and 36 production targets;
+  `euv targets --json` and `euv build --target all --plan --json` are the CLI
+  projections.
 
 | `PlatformKind` | Representative CLI/Rust target | Backend / API |
 |---|---|---|

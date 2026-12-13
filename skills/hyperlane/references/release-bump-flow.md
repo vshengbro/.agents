@@ -1,19 +1,19 @@
 # Release bump flow
 
-> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
+> Source baseline: Hyperlane `23.6.1` / `cd1bf39bdcc26d67fd0c365da8a17930274f7548`.
 
 ## Invariant
 
 The workspace has **49 packages / 49 workspace members**, including **40 plugin crates**, all sharing one `[workspace.package].version`.
 
 ```bash
-cargo metadata --no-deps --format-version 1 \
+cargo metadata --locked --no-deps --format-version 1 \
   | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d["packages"]), len(d["workspace_members"])); print(sorted({p["version"] for p in d["packages"]}))'
 ```
 
-Expected at this baseline: `49 49` and `['23.6.0']`.
+Expected at this baseline: `49 49` and `['23.6.1']`.
 
-The root `hyperlane` package is a workspace member too. `hyperlane-performance` is an ordinary publishable member; there is no second workspace or second tracked `Cargo.lock`. `Cargo.lock` is ignored by `.gitignore`, so a clean checkout must run `cargo fetch` (or an initial unlocked build) before `--locked` commands.
+The root `hyperlane` package is a workspace member too. `hyperlane-performance` is an ordinary publishable member; there is no second workspace. The single root `Cargo.lock` is tracked and is the authoritative dependency input for CI, release, and pre-commit checks.
 
 ## Manual bump
 
@@ -22,7 +22,7 @@ Follow `AGENTS.md`: update `[workspace.package].version` and the internal `[work
 ```bash
 cd /path/to/hyperlane
 NEW_VER="23.7.0"
-OLD_VER="23.6.0"
+OLD_VER="23.6.1"
 
 # Update [workspace.package].version and internal [workspace.dependencies] pins.
 crate sync
@@ -30,7 +30,8 @@ git diff --stat
 git diff
 # Review every changed pin; member manifests should remain untouched.
 
-git add Cargo.toml
+git diff --exit-code -- Cargo.lock
+git add Cargo.toml Cargo.lock
 git commit -m "chore: bump version to $NEW_VER"
 ```
 
@@ -50,10 +51,10 @@ chore: sync workspace member deps and apply crate fmt and hyperlane fmt
 ```
 
 5. Runs `crate fmt` and `./target/release/hyperlane fmt` again; if that second pass changes the tree, amends the sync commit.
-6. Re-runs `crate fmt --check` and `./target/release/hyperlane fmt --check`, then reads the root version to derive `vX.Y.Z`.
+6. Re-runs `crate fmt --check` and `./target/release/hyperlane fmt --check`, verifies a clean tree including `Cargo.lock`, then reads the root version to derive `vX.Y.Z`.
 7. Runs `crate publish`.
 
-There is no separate `sync_workspace_version` job. Workflow jobs are `setup`, `check`, `tests`, `coverage`, `clippy`, `build`, `publish`, and `release`. `publish` requires `coverage` to succeed; the coverage job enforces 100% full and incremental line/branch thresholds through `crate coverage`.
+There is no separate `sync_workspace_version` job. Workflow jobs are `setup`, `check`, `tests`, `coverage`, `clippy`, `build`, `publish`, and `release`. `publish` requires successful `setup`, `check`, `tests`, `coverage`, `clippy`, and `build`; the coverage job enforces 100% full and incremental line/branch thresholds through `crate coverage --locked`. CI and pre-commit export `CARGO_INCREMENTAL=0`, and the `dev`, `release`, `test`, and `bench` profiles set `incremental = false`.
 
 ## `PACKAGES` is release-note input
 
@@ -69,9 +70,10 @@ crate sync
 crate fmt
 ./target/release/hyperlane fmt
 
-cargo metadata --no-deps --format-version 1 \
+cargo metadata --locked --no-deps --format-version 1 \
   | python3 -c 'import json,sys; print(sorted({p["version"] for p in json.load(sys.stdin)["packages"]}))'
 
+git diff --exit-code -- Cargo.lock
 git add -u
 git commit -m "chore: sync workspace member deps and apply crate fmt and hyperlane fmt"
 git push origin master

@@ -1,6 +1,6 @@
 # Pixel, Layout, and Motion 1:1 QA Verification Protocol
 
-Source baseline: `euv` `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
+Source baseline: `euv` `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
 
 Deterministic verification loop ensuring every restored `euv` + `euv-ui` screen matches its source image, design mockup, video recording, or natural-language specification at 1:1 detail quality across desktop, mobile, Light/Dark modes, and high-refresh targets.
 

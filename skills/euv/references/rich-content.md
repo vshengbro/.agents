@@ -1,7 +1,7 @@
-# euv-ui 0.73.0 rich content and public component index
+# euv-ui 0.73.1 rich content and public component index
 
-> Baseline: euv **0.73.0** / `7b2c65ca4226e4de6f8193e2df9fabd3553f8712`.
-> Examples are illustrative and were not compiled as standalone crates. Focused HTML-preview, code-preview, font, layout, render, and anomaly tests listed in [verification.md](verification.md) passed at this baseline.
+> Baseline: euv **0.73.1** / `1ce61a7f3acca0758ce71e1adb3f21530db097a8`.
+> Examples are illustrative and were not compiled as standalone crates. Focused HTML-preview, code-preview, font, layout, render, and anomaly tests are listed in [verification.md](verification.md); they were not rerun during this documentation reconciliation.
 > Component, type, and helper names below are publicly re-exported by `euv_ui`; module rows are source lookup paths. Verify signatures in the cited module before changing call sites.
 > See [public-api.md](public-api.md) for non-component exports and [verification.md](verification.md) for runtime gates.
 
@@ -217,4 +217,4 @@ Evidence: `ui/src/component/viewport3d/struct.rs`, `ui/src/component/viewport3d/
 
 ## 7. Validation status
 
-Public exports, prop names, enum variants, and helper signatures were checked against the pinned `0.73.0` source. Relevant suites include `ui/tests/{chart,chart_layout,theme,components,fullscreen_btn,forms_kit,layout_data_kit,html_preview,markdown_fixes,mermaid_layout,scene_studio,streaming_md,viewport3d,webview_sheet}`. Exercise the eight HTML-preview tests, code-preview toggle test and mixed CJK/English Markdown test. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior is proven by source inspection; run the cited tests and protocol suites for runtime evidence. Native Markdown/Mermaid/catalog copy feedback auto-resets after 1800 ms, and `/directory` is a real native docs route.
+Public exports, prop names, enum variants, and helper signatures were checked against the pinned `0.73.1` source. Relevant suites include `ui/tests/{chart,chart_layout,theme,components,fullscreen_btn,forms_kit,layout_data_kit,html_preview,markdown_fixes,mermaid_layout,scene_studio,streaming_md,viewport3d,webview_sheet}`. Exercise the eight HTML-preview tests, code-preview toggle test and mixed CJK/English Markdown test. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior is proven by source inspection; run the cited tests and protocol suites for runtime evidence. Native Markdown/Mermaid/catalog copy feedback auto-resets after 1800 ms, and `/directory` is a real native docs route.

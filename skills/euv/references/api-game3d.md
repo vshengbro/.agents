@@ -1,6 +1,6 @@
 # Game, 3D, asset and audio API
 
-Source baseline: `euv` `0.73.0` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712`.
+Source baseline: `euv` `0.73.1` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8`.
 
 `core/src/game/` is a private source group whose public items are glob-re-exported
 at the `euv-core` root and then by `euv`. Module names below are source paths,
@@ -263,16 +263,21 @@ and water/material constants.
   `AudioDriverKind`, `AudioOutputState`, and `AudioOutputError`.
 - Functions: `sanitize_pcm_sample`, `soft_limit_pcm_sample`,
   `equal_power_stereo_gains`, `new_pull_mixer`, `start_native`, `ingest_bus`,
-  `mix_into_ring`, and `pull_interleaved_f32`.
+  `mix_into_ring`, `pull_interleaved_f32`, and
+  `unlock_web_audio_from_user_gesture`. `AudioOutputBackend::set_config` updates
+  a running backend and returns `&mut Self`.
 - Defaults: `DEFAULT_AUDIO_SAMPLE_RATE_HZ = 48_000`,
   `DEFAULT_AUDIO_CHANNELS = 2`, `DEFAULT_AUDIO_RING_FRAMES = 4_096`, and
   `DEFAULT_AUDIO_MAX_VOICES = 32`.
 
-`start_native` currently implements CoreAudio AUHAL on macOS and returns
-`AudioOutputError::DriverUnavailable` on other targets. `new_pull_mixer` is the
-portable pull path; handle output errors and do not assume a native driver is
-present.
+`start_native` selects CoreAudio AUHAL on macOS, CoreAudio RemoteIO on iOS,
+Android AAudio, Linux ALSA, Windows WaveOut, OpenHarmony OHAudio, or browser
+Web Audio. Other native targets return `AudioOutputError::DriverUnavailable`.
+`new_pull_mixer` is the portable pull path; handle output errors and do not
+assume a native driver is present. On Web, call
+`unlock_web_audio_from_user_gesture()` synchronously from a user gesture; it is
+a harmless `true` no-op on native targets.
 
-Relevant source tests: `core/tests/game/`, `algorithms_kit/`,
-`modeling_kit/`, `light_rig/`, `raytrace_engine/`, `fluid_kit/`,
-`blender_assets/`, `blender_native/`, and `blender_runtime/`.
+Relevant source tests: `core/tests/game/`, `game_audio/`, `pcm_startup/`,
+`algorithms_kit/`, `modeling_kit/`, `light_rig/`, `raytrace_engine/`,
+`fluid_kit/`, `blender_assets/`, `blender_native/`, and `blender_runtime/`.

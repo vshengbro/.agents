@@ -1,6 +1,6 @@
 # Hyperlane pitfall index
 
-> Source baseline: Hyperlane `23.6.0` / `2748202b1b32b42730b1be121cf45ae4b7aa44d3`.
+> Source baseline: Hyperlane `23.6.1` / `cd1bf39bdcc26d67fd0c365da8a17930274f7548`.
 
 Use this as a pre-change checklist. Details live in the linked reference; source and compiler output remain authoritative.
 
@@ -47,7 +47,8 @@ Use this as a pre-change checklist. Details live in the linked reference; source
 | One plugin `init` contract | Most return `&'static Self`; logger/negotiate/static-files/rewrite have fallible contracts | [plugins](plugins.md#configuration-contracts-are-not-uniform) |
 | Six CLI subcommands | Four subcommands: `watch`, `new`, `template`, `fmt`; help/version are flags | [api-cli](api-cli.md) |
 | Duplicate fmt passes | Unified fmt already runs `cargo fmt`; Hyperlane reruns it only after attribute changes | [api-cli](api-cli.md) |
-| Using `--locked` in a clean checkout | `Cargo.lock` is ignored; run `cargo fetch` first | [bench](bench.md), [release](release-bump-flow.md) |
+| Treating `Cargo.lock` as generated/ignored | The root lock is tracked and authoritative; use `--locked` and require no diff after formatting/sync | [bench](bench.md), [release](release-bump-flow.md) |
+| Formatting changes `Cargo.lock` | Review and stage the lock change before committing; CI and pre-commit reject an unexpected diff | [release](release-bump-flow.md) |
 | Relying on route registration order | Static routes win; dynamic/regex candidates use `RoutePattern` order, then tail regex | [route params](hyperlane-macros-route-params.md) |
 | Publishing from `PACKAGES` order | `crate publish` publishes; `PACKAGES` only builds release notes | [release](release-bump-flow.md) |
 | Editing every member version manually | Bump the root version and internal workspace pins together; run `crate sync`, never member-file `sed` | [release](release-bump-flow.md) |

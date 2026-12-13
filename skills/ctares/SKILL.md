@@ -23,7 +23,7 @@ Section 1 Mandatory Rules / Section 2 Workspace Baseline / Section 3 crate-cli C
 
 ## 2. Workspace Baseline
 
-The audited source is version `11.4.0` at `c63dd24c527ff2394c6b982c4d5858312a6ca046`: a virtual Rust 2024 workspace with resolver `2` and **35 members**. Preserve this exact `[workspace.members]` order:
+The audited source is version `11.4.1` at `458466092c93645bca80286437286b4ac0b7bbbc`: a virtual Rust 2024 workspace with resolver `2` and **35 members**. Preserve this exact `[workspace.members]` order:
 
 ```text
 bin-encode-decode, chinese-identification-card, clonelicious, compare-version, future-fn,
@@ -35,7 +35,7 @@ cidr-radix, token-bucket, atomic-snowflake, wildcard-glob, ketama-hash-ring,
 bloom-bitset, jitter-backoff, utc-cron-expr, dotenv-typed, hmac-sha256-sign
 ```
 
-The root has no `[package]`; all 35 member packages report version `11.4.0`. The path `compare-version` has package name `compare_version`; every other member path equals its package name. Re-check root `Cargo.toml` and `cargo metadata --no-deps --format-version 1` after any membership change.
+The root has no `[package]`; all 35 member packages report version `11.4.1`. The path `compare-version` has package name `compare_version`; every other member path equals its package name. Re-check root `Cargo.toml` and `cargo metadata --no-deps --format-version 1` after any membership change.
 
 ## 3. crate-cli Contract
 
@@ -50,7 +50,7 @@ The root has no `[package]`; all 35 member packages report version `11.4.0`. The
 
 ## 4. Verification
 
-Run from the workspace root before committing or pushing. Run the formatter twice, then require both check gates and all remaining gates to pass:
+Run from the workspace root before committing or pushing. CI and the pre-commit hook export `CARGO_INCREMENTAL=0`; `dev`, `release`, `test`, and `bench` profiles disable incremental compilation. Run the formatter twice, then require both check gates and all remaining gates to pass:
 
 ```sh
 cargo run -p crate-cli -- fmt
@@ -72,7 +72,7 @@ For formatter changes, add regression tests under `crate-cli/tests/fmt/` coverin
 2. Pass all local gates and ensure `.github/workflows/*.yml` are formatted before push.
 3. Validate commit and PR text with `python3 ~/.agents/skills/git-standards/scripts/verify_english_only.py`; the repository-provided `.githooks/commit-msg` enforces the same policy when `core.hooksPath` is configured to `.githooks`. Its self-contained fallback requires a nonempty Conventional Commit subject (`feat|fix|refactor|perf|docs|test|build|ci|chore|style|revert`, optional scope/`!`), at most 72 characters, no trailing period, and ASCII-only non-comment lines. Never bypass a configured hook.
 4. Pass the local gates, open a PR, and merge it via the repository PR workflow before cascading; then wait for `.github/workflows/rust.yml` jobs `setup`, `check`, `tests`, `coverage`, `clippy`, `build`, `publish`, and `release` to finish green and verify the new version is live on `crates.io`.
-5. Cascade only after registry publication is verified. Direct consumers are `hyperlane` (`crate-cli`, `color-output`, `lombok-macros`, `tokio-broadcast`) and `euv` (`crate-cli`, `lombok-macros`). Because `euv` also pins `hyperlane`, upgrade `hyperlane` before `euv`.
+5. Cascade only after registry publication is verified. Direct consumers are `hyperlane` (`crate-cli`, `color-output`, `lombok-macros`, `tokio-broadcast`) and `euv` (`crate-cli`, `lombok-macros`). The audited sources already pin ctares `11.4.1`; `euv` also pins `hyperlane`/`hyperlane-plugin-sse` `23.6.1`, so upgrade `hyperlane` before `euv`.
 6. Resolve later-tier consumers and their order from current downstream manifests; do not hardcode unverified repository names or tier assignments.
 
 ## 6. References

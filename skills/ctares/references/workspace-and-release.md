@@ -3,10 +3,11 @@
 ## Source baseline
 
 - Repository: `crates-dev/ctares`.
-- Audited HEAD: `c63dd24c527ff2394c6b982c4d5858312a6ca046`.
-- Workspace version: `11.4.0`; edition `2024`; resolver `2` (`Cargo.toml:1-6,22-24`).
+- Audited HEAD: `458466092c93645bca80286437286b4ac0b7bbbc`.
+- Workspace version: `11.4.1`; edition `2024`; resolver `2` (`Cargo.toml:1-6,22-24`).
 - The root is virtual: `[workspace.package]` and `[workspace]` exist, but no root `[package]`.
-- `cargo metadata --no-deps --format-version 1` reports **35 workspace members**, all at version `11.4.0`.
+- `cargo metadata --no-deps --format-version 1` reports **35 workspace members**, all at version `11.4.1`.
+- CI and the pre-commit hook export `CARGO_INCREMENTAL=0`; `dev`, `release`, `test`, and `bench` profiles set `incremental = false` (`Cargo.toml:90-112`).
 
 ## Workspace members, order, and package names
 
@@ -90,10 +91,10 @@ stripe-pay-client -> stripe-pay-core
 
 The repository hook `.githooks/pre-commit`:
 
-- builds release `crate-cli` (`.githooks/pre-commit:24-27`);
-- runs double `crate fmt` and auto-stages newly modified tracked files, not untracked files (`:49-71`);
-- invokes staged Rust/TOML gates unless the global pre-commit wrapper is active (`:74-103`);
-- runs both formatting checks, Clippy with `-D warnings`, workspace tests, the same 100% full/incremental line/branch coverage gate, and the release workspace check (`:105-138`).
+- builds release `crate-cli` (`.githooks/pre-commit:25-28`);
+- runs double `crate fmt` and auto-stages newly modified tracked files, not untracked files (`:50-72`);
+- invokes staged Rust/TOML gates unless the global pre-commit wrapper is active (`:75-104`);
+- runs both formatting checks, Clippy with `-D warnings`, workspace tests, the same 100% full/incremental line/branch coverage gate, and the release workspace check (`:106-139`).
 
 Never bypass it.
 
@@ -110,13 +111,14 @@ Never bypass it.
 
 `.github/workflows/rust.yml` has jobs `setup`, `check`, `tests`, `coverage`, `clippy`, `build`, `publish`, and `release`:
 
-- Formatting: `cargo fmt --all -- --check`, then `cargo run -p crate-cli -- fmt --check` (`rust.yml:71-74`).
-- Tests: `cargo test --workspace --all-features -- --nocapture` (`:89-90`).
-- Coverage: release `crate-cli`, nightly `llvm-tools-preview`, `cargo-llvm-cov`, and 100% full/incremental line/branch thresholds; base ref is the PR base or `HEAD~1`/`HEAD` for pushes (`:92-142`).
-- Clippy: `cargo clippy --workspace --all-features --all-targets -- -D warnings` (`:144-159`).
-- Release build: `cargo check --release --workspace --all-features` (`:161-175`).
-- Publish runs only on `master` pushes after all gates pass. It runs `crate sync`, `crate fmt` twice, commits/pushes any resulting tracked changes, rechecks formatting and a clean tree, then runs `crate publish` (`:177-252`).
-- Release waits for publish, creates or updates tag `v<version>`, builds a source archive, and creates or updates the GitHub release (`:254-378`).
+- Formatting: `cargo fmt --all -- --check`, then `cargo run -p crate-cli -- fmt --check` (`rust.yml:72-75`).
+- Tests: `cargo test --workspace --all-features -- --nocapture` (`:90-91`).
+- Coverage: release `crate-cli`, nightly `llvm-tools-preview`, `cargo-llvm-cov`, and 100% full/incremental line/branch thresholds; base ref is the PR base or `HEAD~1`/`HEAD` for pushes (`:93-143`).
+- Clippy: `cargo clippy --workspace --all-features --all-targets -- -D warnings` (`:145-160`).
+- Release build: `cargo check --release --workspace --all-features` (`:162-176`).
+- Publish runs only on `master` pushes after all gates pass. It runs `crate sync`, `crate fmt` twice, commits/pushes any resulting tracked changes, rechecks formatting and a clean tree, then runs `crate publish` (`:178-253`).
+- Release waits for publish, creates or updates tag `v<version>`, builds a source archive, and creates or updates the GitHub release (`:255-379`).
+- The workflow cache uses SHA-pinned `actions/cache` v4 (`rust.yml:30`).
 
 Supporting global scripts are `~/.agents/skills/rust-standards/scripts/rust_pre_commit.py`, `~/.agents/skills/rust-standards/scripts/staged_file_gate.py`, `~/.agents/skills/rust-standards/scripts/verify_dep_order.py`, and `~/.agents/skills/git-standards/scripts/verify_english_only.py`.
 
@@ -133,18 +135,18 @@ The available authoritative downstream sources are:
 
 | Consumer | Source HEAD | Version | Direct ctares dependencies |
 | --- | --- | --- | --- |
-| `hyperlane` | `2748202b1b32b42730b1be121cf45ae4b7aa44d3` | `23.6.0` | `crate-cli`, `color-output`, `lombok-macros`, `tokio-broadcast` |
-| `euv` | `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` | `0.73.0` | `crate-cli`, `lombok-macros` |
+| `hyperlane` | `cd1bf39bdcc26d67fd0c365da8a17930274f7548` | `23.6.1` | `crate-cli`, `color-output`, `lombok-macros`, `tokio-broadcast` at `11.4.1` |
+| `euv` | `1ce61a7f3acca0758ce71e1adb3f21530db097a8` | `0.73.1` | `crate-cli`, `lombok-macros` at `11.4.1`; `hyperlane`, `hyperlane-plugin-sse` at `23.6.1` |
 
 Evidence:
 
-- `hyperlane/Cargo.toml:14-15` gives version `23.6.0`; `:112`, `:118`, `:121`, and `:123` pin the four direct ctares crates to `11.4.0`.
-- `euv/Cargo.toml:14-15` gives version `0.73.0`; `:66` and `:70` pin `crate-cli` and `lombok-macros` to `11.4.0`.
-- `euv/cli/Cargo.toml:22-24` enables `hyperlane` and `hyperlane-plugin-sse` through the default `update-server` feature; `:36-37` marks both dependencies optional. `euv/Cargo.toml:67,73` pins both to `23.6.0`.
+- `hyperlane/Cargo.toml:14-15` gives version `23.6.1`; `:112`, `:118`, `:121`, and `:123` pin the four direct ctares crates to `11.4.1`.
+- `euv/Cargo.toml:14-15` gives version `0.73.1`; `:66` and `:70` pin `crate-cli` and `lombok-macros` to `11.4.1`.
+- `euv/cli/Cargo.toml:22-24` enables `hyperlane` and `hyperlane-plugin-sse` through the default `update-server` feature; `:36-37` marks both dependencies optional. `euv/Cargo.toml:67,73` pins both to `23.6.1`.
 
-All six direct ctares pins are `11.4.0`. The verified Tier 1 cascade order is:
+All six direct ctares pins are already `11.4.1` in the audited sources. The verified Tier 1 cascade order remains:
 
-1. Publish and verify ctares `11.4.0`, or the intended next shared version.
+1. Publish and verify the intended ctares shared version.
 2. Upgrade and publish `hyperlane` against the new ctares crates.
 3. Upgrade and publish `euv` against both the new ctares crates and the upgraded `hyperlane` crates.
 
@@ -160,7 +162,7 @@ The available authoritative sources do not contain manifests for `hyperlane-quic
 
 - Workspace shape and order: `Cargo.toml:1-6,22-60`; `AGENTS.md:9,28-38`.
 - Public CLI surface: `crate-cli/Cargo.toml:14-16`; `crate-cli/src/lib.rs:7-28`.
-- Mandatory local gates: `AGENTS.md:54-58`; `.githooks/pre-commit:24-138`.
-- CI gates and publication: `.github/workflows/rust.yml:57-252`.
-- GitHub release creation: `.github/workflows/rust.yml:254-378`.
+- Mandatory local gates: `AGENTS.md:54-58`; `.githooks/pre-commit:25-139`.
+- CI gates and publication: `.github/workflows/rust.yml:58-253`.
+- GitHub release creation: `.github/workflows/rust.yml:255-379`.
 - Downstream pins: `hyperlane/Cargo.toml:112,118,121,123`; `euv/Cargo.toml:66-73`; `euv/cli/Cargo.toml:22-24,34-38`.

@@ -1,6 +1,6 @@
 # Native public export index
 
-Source: `euv` `0.73.0` at `7b2c65ca4226e4de6f8193e2df9fabd3553f8712`. This is a lookup index for the macOS ARM64 debug configuration, not a guarantee that a symbol is available on every target. It lists locally defined types, traits, aliases, functions, macros, statics and constants reachable from each library root. It omits associated items and foreign re-exports. Read the linked guides for signatures, examples and gates. Check [platforms](api-platform.md) separately for target-only APIs.
+Source: `euv` `0.73.1` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8`. This is a lookup index for the macOS ARM64 debug configuration, not a guarantee that a symbol is available on every target. It lists locally defined types, traits, aliases, functions, macros, statics and constants reachable from each library root. It omits associated items and foreign re-exports. Read the linked guides for signatures, examples and gates. Check [platforms](api-platform.md) separately for target-only APIs.
 
 To trace a name, search this file for its exact spelling, open the indicated source directory, and follow the exports in the crate root. Source directories are not import paths. Import UI components from `euv_ui`; use `euv` for core and macros. On `wasm32` the facade additionally exports `console_error_panic_hook`, `js_sys`, `wasm_bindgen`, `wasm_bindgen_futures` and `web_sys`.
 
@@ -174,7 +174,7 @@ To recheck an export or a generated accessor, substitute the owning package in `
 
 - const: `DEFAULT_AUDIO_CHANNELS`, `DEFAULT_AUDIO_MAX_VOICES`, `DEFAULT_AUDIO_RING_FRAMES`, `DEFAULT_AUDIO_SAMPLE_RATE_HZ`
 - enum: `AudioDriverKind`, `AudioOutputError`, `AudioOutputState`
-- fn: `equal_power_stereo_gains`, `sanitize_pcm_sample`, `soft_limit_pcm_sample`
+- fn: `equal_power_stereo_gains`, `sanitize_pcm_sample`, `soft_limit_pcm_sample`, `unlock_web_audio_from_user_gesture`
 - struct: `AudioOutputBackend`, `AudioOutputConfig`, `AudioOutputMetrics`, `GameAudioSession`
 
 ### `core/src/game/camera/`

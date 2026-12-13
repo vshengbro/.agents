@@ -1,6 +1,6 @@
 # Fonts, glyph metrics, and native text measurement
 
-Source baseline: `euv` `7b2c65ca4226e4de6f8193e2df9fabd3553f8712` / `0.73.0`.
+Source baseline: `euv` `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
 
 This reference covers the public font APIs exported from `core/src/font/` and
 re-exported by `euv-core` and `euv`. There are no font-specific Cargo features.
@@ -112,18 +112,18 @@ glyph is not an empty success.
 - Native mode bypasses the ASCII SIMD measurement fast path so OS advances are
   authoritative (`core/src/layout/parallel/fn.rs:155`).
 - Parallel layout propagates native mode and scale into each worker
-  (`core/src/layout/parallel/impl.rs:1342-1351`).
+  (`core/src/layout/parallel/impl.rs:1606-1617`).
 - Text-size cache keys include native mode and quantized scale
   (`core/src/layout/cache/impl.rs:670`).
 - `PaintPass` chooses native versus deterministic metrics from the active
   platform (`core/src/render/pipeline/impl.rs:1218`).
 - Hardware and software renderers share fractional advances and bearings
-  (`core/src/render/gpu/fn.rs:5668-5723`,
-  `core/src/render/software/impl.rs:3485`, `:3571`, `:3607`).
+  (`core/src/render/gpu/fn.rs:5905-5912`,
+  `core/src/render/software/impl.rs:3621-3624`).
 
 ## Verification
 
-Passed at this baseline:
+Focused checks to run (not rerun during this documentation reconciliation):
 
 ```sh
 cargo test -p euv-core --lib native_text_metrics_single_source_matches_rasterized_advances_for_mixed_cjk_latin_symbols
@@ -136,8 +136,8 @@ cargo test -p euv-core --lib software_and_hardware_renderers_tab_advance_parity_
 
 Source evidence: `core/src/font/system/fn.rs:4612`, `:4621`, `:4633`, `:4651`,
 `:4675`, `:4900`, `:4973`, `:5060`; `core/src/font/glyph/impl.rs:241`, `:263`,
-`:293`; tests in `core/tests/font/fn.rs:1018`, `core/tests/layout/fn.rs:3324`,
-`:3391`, and `core/tests/render/fn.rs:9304`, `:9498`, `:9587`.
+`:293`; tests in `core/tests/font/fn.rs:1018`, `core/tests/layout/fn.rs:3366`,
+`:3433`, and `core/tests/render/fn.rs:9639`, `:9833`, `:9922`.
 
 API evidence: `core/src/font/glyph/impl.rs:43`, `:66`, `:93`, `:122`;
 `core/src/render/pipeline/impl.rs:15`, `:147`, `:179`;

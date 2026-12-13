@@ -1,6 +1,6 @@
-# euv-ui 0.73.0 component and route templates
+# euv-ui 0.73.1 component and route templates
 
-> Baseline: euv-ui **0.73.0** / `7b2c65ca4226e4de6f8193e2df9fabd3553f8712`.
+> Baseline: euv-ui **0.73.1** / `1ce61a7f3acca0758ce71e1adb3f21530db097a8`.
 
 All examples use the current Rust component API. Flat modules keep props in `ui/src/component/<module>/struct.rs`; newer kits use nested paths such as `ui/src/component/layout_kit/scaffold/struct.rs` and `ui/src/component/forms_kit/selectors/struct.rs`. Behavior lives in sibling `impl.rs` or `fn.rs`. Component roots mount into the ambient `Context` and return `NodeId`. Import core types/macros from `euv` and components/tokens/hooks from `euv-ui`; see [public-api.md](public-api.md). Examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md). The showcase registration recipe is source-checked.
 
@@ -247,7 +247,7 @@ let _: bool = validator.validate_all();
 | `EuvTimeline` | `items: Vec<EuvTimelineItem>`, `tokens` (inline dot aligned via explicit `Flex::Direction(FlexDirection::Row)` `timeline_row_style`) |
 | `EuvList` | `items: Vec<String>`, `tokens` |
 | `EuvTree` | `roots: Vec<EuvTreeNode>`, `tokens`, optional `selected` |
-| `EuvTable` | `headers`, `rows`, `tokens`, optional `style` |
+| `EuvTable` | `headers`, `rows`, `tokens`, optional `style`; `List`/`ListItem` a11y for container/header/data rows and live-theme subtree remapping |
 | `EuvVirtualList` | `EuvVirtualList::new(total_items, item_height, scroll_y, tokens)`; optional `viewport_height`, `overscan`; `.with_item_heights(Vec<f32>)`; `.mount_with(row_builder)` / `.mount_with_handle(row_builder)` |
 | `EuvViewport3D` | Required: `title`, `camera: Signal<EuvViewport3DCameraState>`, `fullscreen: Signal<bool>`, `tokens`; notable optional: `mode`, `debug_view`, `world`, `quality`, `painter`, Studio inspector signals/callbacks |
 
@@ -302,7 +302,7 @@ Evidence: `ui/src/component/navigation/struct.rs`, `ui/src/component/nav_extra/s
 | `EuvNotification` | `visible`, `title`, `message`, `tone`, `tokens` |
 | `EuvLoading` | `active: Signal<bool>`, `label`, `tokens` |
 | `EuvAlertDialog` | `open`, `title`, `confirmed: Signal<bool>`, `tokens`, optional copy |
-| `EuvCommand` | `items`, `selected: Signal<Option<usize>>`, `tokens`, optional `query`/`placeholder`/`frameless` |
+| `EuvCommand` | `items`, `selected: Signal<Option<usize>>`, `tokens`, optional `query`/`placeholder`/`frameless`; selected/hover/pressed `OptionItem` colors and live-theme root remapping |
 
 Overlay invariants:
 
@@ -406,4 +406,4 @@ Evidence: `example/src/state/const.rs`, `example/src/pages/overview/fn.rs`.
 
 ## 10. Validation status
 
-Component names, props, and invariants above were checked against the pinned `0.73.0` source (`7b2c65ca4226e4de6f8193e2df9fabd3553f8712`). Source counts are 30 component modules (29 public plus private `html_preview`), 27 example page modules (including `shell`, excluding shared `common`; 28 module declarations total), and 26 `SHOWCASE_ROUTES` entries; the fullscreen parity suite covers 8 routes. The illustrative templates themselves remain uncompiled. Relevant suites include `ui/tests/{theme,components,chrome_policy,fullscreen_btn,forms_kit,layout_data_kit,html_preview,markdown_fixes,streaming_md,scene_studio,webview_sheet,viewport3d}` and `example/tests/showcase/{components,e2e,fullscreen_parity,redesign,platform}`. Platform-specific WebView/IME/GPU behavior still requires device or live-bridge verification; source inspection alone is not a runtime pass. Native Markdown, Mermaid, chat/log, and docs catalog copy feedback use the public 1800 ms reset helper; static HTML uses the same 1800 ms delay.
+Component names, props, and invariants above were checked against the pinned `0.73.1` source (`1ce61a7f3acca0758ce71e1adb3f21530db097a8`). Source counts are 30 component modules (29 public plus private `html_preview`), 27 example page modules (including `shell`, excluding shared `common`; 28 module declarations total), and 26 `SHOWCASE_ROUTES` entries; the fullscreen parity suite covers 8 routes. The illustrative templates themselves remain uncompiled. Relevant suites include `ui/tests/{theme,components,chrome_policy,fullscreen_btn,forms_kit,layout_data_kit,html_preview,markdown_fixes,streaming_md,scene_studio,webview_sheet,viewport3d}` and `example/tests/showcase/{components,e2e,fullscreen_parity,redesign,platform}`. Platform-specific WebView/IME/GPU behavior still requires device or live-bridge verification; source inspection alone is not a runtime pass. Native Markdown, Mermaid, chat/log, and docs catalog copy feedback use the public 1800 ms reset helper; static HTML uses the same 1800 ms delay.
