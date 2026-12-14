@@ -1,6 +1,6 @@
 # `euv` pitfalls (symptom → cause)
 
-Source baseline: `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
+Source baseline: `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
 Names/paths checked against this source tree; runtime behavior requires
 target/device verification unless an executed result is explicitly noted.
 
@@ -18,8 +18,10 @@ target/device verification unless an executed result is explicitly noted.
 | chart/3D crate import not found | There are no standalone chart/engine workspace crates; use `euv_ui::EuvEChart` and root `game` items. |
 | component does not mount | Implement `Component` (or use `#[component]`) and construct styles with `Style::default()` / `style!`. |
 | `use euv::*` does not bring in `EuvButton` | `euv-ui` is separate and not re-exported by the root; add it and `use euv_ui::*`. |
-| unknown `theme-*` feature | `euv-ui` 0.73.1 declares no features. Resolve schemes at runtime with `ThemeTokens::resolve`; do not look for `active_feature_scheme()`. |
+| unknown `theme-*` feature | `euv-ui` 0.73.4 declares no features. Resolve schemes at runtime with `ThemeTokens::resolve`; do not look for `active_feature_scheme()`. |
 | `EuvCodeBlock` not found | Import it from the `euv_ui` root; its source module is `ui/src/component/markdown/`. |
+| collapsed code block has no expand control | Direct `EuvCodeBlock` use requires `show_collapse_button(true)`; Markdown and Streaming Markdown forward it automatically when collapsed-by-default is set. |
+| custom code toolbar action does not appear | Build `EuvCodeBlockAction::{icon,text,icon_text}` and install it with `header_actions`/`header_action`; check `show_fullscreen_button(false)` only when hiding the built-in action. |
 | component missing from the module list | `ui/src/component/` has 30 child modules: 29 public modules plus crate-private `html_preview`, including `ai_dynamic`, `chart`, `markdown`, `mermaid`, `doc_kit`, `viewport3d`, and `vscode_explorer`. |
 
 ## Reactivity and routing
@@ -45,17 +47,23 @@ target/device verification unless an executed result is explicitly noted.
 | `index out of bounds` in `GlyphAtlas::glyph_by_slot` on HiDPI CJK/numeric text | Pre-warming sibling glyphs (e.g., ASCII digits) triggered `evict_lru_to_target` and compacted `entries` without pinning slots or re-resolving the originally fetched slot index. Pin slots or check `revision` and re-resolve after pre-warming; see [crash-prevention.md](crash-prevention.md). |
 | `clamp` panic (`min > max` or `NaN`) on mobile/split-screen/keyboard viewports | Dynamic layout bounds inverted when viewport shrank below padding. Always normalize non-finite values and order `(min, max)` before clamping; see [crash-prevention.md](crash-prevention.md). |
 | `RefCell` `already borrowed: BorrowMutError` during UI updates | A `RefCell` borrow guard remained live across `Signal::set` or callback dispatch. Drop all borrows before mutating reactive state and use `try_borrow`/`try_borrow_mut` on re-entrant paths; see [crash-prevention.md](crash-prevention.md). |
+| right-click input menu never opens | Use `Context::on_context_menu`; `EventKind::ContextMenu(Point)` is distinct from `Click`, and secondary pointer-up is not synthesized as a click. |
+| Web paste is empty or stale | Use `request_system_clipboard`; browser permission/API failure falls back to the process-local cache populated by copy/cut/cache helpers. |
+| Markdown image is stretched or shows alt caption | Preserve `Height::Auto` plus aspect ratio/max bounds; alt text is accessibility metadata, not a visible caption. |
+| browser Web top bar has a blank gap | Safe-area top insets are sanitized against browser chrome/canvas offset; use `resolve_for_platform` and do not reintroduce raw CSS env padding. |
 
 ## CLI, docs and update pitfalls
 
 | Symptom | Cause / fix |
 |---|---|
 | `euv build` target selection rejected | Use repeatable/comma-separated `--target`; `--all` / `--target all` plans 36 production targets, excluding `ios-sim` and `ipad-sim`; `--plan` prints only. |
-| planned wearable/miniapp command fails on `--vendor` | At 0.73.1, `build --plan` can emit internal steps containing `--vendor`, but the top-level Clap `Build` command does not accept that flag. This is a source/help inconsistency; do not assume every printed step is directly replayable. |
+| planned wearable/miniapp command fails on `--vendor` | At 0.73.4, `build --plan` can emit internal steps containing `--vendor`, but the top-level Clap `Build` command does not accept that flag. This is a source/help inconsistency; do not assume every printed step is directly replayable. |
 | `euv blender` unknown | The CLI has 15 top-level commands; `blender` is separate from `inspect`. |
 | Blender `cook`/`pack` examples use `--out` | The canonical flag is `--output`; `--out` is accepted as a hidden alias. `--plan` exists for `import`/`bake`/`cook`, not `pack`. |
 | `euv docs --release` seems ignored | The wrapper defaults `release = false`; the standalone `euv-docs` binary defaults multi-locale WASM release mode to `true`. |
 | `euv-docs --generate` does not see output | It can consume source and output positionally; `--out` is the explicit alternative. |
+| docs breadcrumb clicks do nothing | Bind both `EuvAppShell::breadcrumb_trail` and `on_breadcrumb_click`; derive segments with `DocsViewerState::breadcrumb_trail_for_route`. |
+| relative docs Markdown link 404s | Use `DocSite::resolve_doc_link`, which handles README/index, `.md`/`.html`, percent encoding, parent segments, query strings, and fragments. |
 | `update init` ignores `EUV_UPDATE_SIGNING_KEY` | `init` only accepts `--signing-key` or generates a fresh key. Later `push`/`verify`/`publish` commands resolve `--signing-key-env`. |
 | `update keygen --bytes` produces an unexpected length | The implementation clamps entropy bytes to `16..=128`; default is 32 bytes / 64 hex chars. |
 | `--theme-variants` produces no `euv-ui` variants | The builder discovers package `theme-*` features, but `euv-ui` currently declares none. |
@@ -69,7 +77,7 @@ target/device verification unless an executed result is explicitly noted.
 | default `euv-example` release contains native/WASM bridge markers | Stage 4 expects zero matches for its marker pattern in those specific artifacts. Inspect the actual cfg/features and linked code; do not generalize the scan to all packages or infer zero binary size/overhead. |
 | the anomaly count differs between tools | Derive the count from `UiAnomalyRule::ALL` through `UI_ANOMALY_RULE_COUNT` (11), not a hardcoded help-text claim. |
 | headless `verify` reports GPU/console metrics as zero | It must not; `headless_cpu` marks GPU validation, console errors, and OS idle CPU `unobservable` with reasons. A pass is not live GPU/device acceptance. |
-| baseline comparison looks inconsistent | `baselines/v1.json` was recorded at `23ee6046...`, not current HEAD `1ce61a7f...`; treat it as a versioned reference, not a measurement of this checkout. |
+| baseline comparison looks inconsistent | `baselines/v1.json` was recorded at `23ee6046...`, not at source baseline `10419b9...`; treat it as a versioned reference, not a measurement of this checkout. |
 | performance count says 28 | The `run_filtered_benchmark_suite` doc comment is stale; the authoritative `[BenchCase; 29]` array executes 29 cases. |
 | `euv-performance --help` starts benchmarking | The binary has no help/version handler and ignores unknown arguments; use the documented flags directly. |
 | stress count inferred from `Vec::with_capacity(13)` | Capacity is only a hint; `run_filtered_stress_matrix` pushes 14 scenarios. |

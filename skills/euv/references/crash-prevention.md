@@ -1,6 +1,6 @@
 # `euv` Crash Prevention & Concurrency Safety Standards
 
-Source baseline: `euv` `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
+Source baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
 
 Mandatory cross-platform stability, lock standardization, and panic-prevention rules for `euv` framework crates and downstream `euv` applications (Desktop, Android, iOS, Web/WASM, HarmonyOS, TUI).
 
@@ -37,8 +37,8 @@ Mandatory cross-platform stability, lock standardization, and panic-prevention r
 
 ## 4. Arena, Atlas, and Eviction Slot Integrity
 
-1. **No Stale Pre-Eviction Indices**: Whenever an arena, layout SoA buffer, or `GlyphAtlas` performs LRU eviction, compaction, or `truncate`/`clear`, any slot index acquired before eviction is invalid.
-2. **Pin or Re-Resolve Across Multi-Step Work**: Pin arena/atlas slots across multi-glyph or pre-warming batches (such as ASCII digit pre-warming), or record `revision` before the batch and re-resolve the target slot whenever `revision` changes before indexing into storage.
+1. **No Stale Pre-Eviction Indices**: Whenever an arena, layout SoA buffer, glyph atlas, or GPU image atlas performs LRU eviction, compaction, shelf reset, or `truncate`/`clear`, any slot index acquired before that change is invalid.
+2. **Pin or Re-Resolve Across Multi-Step Work**: Pin arena/atlas slots across multi-glyph or pre-warming batches (such as ASCII digit pre-warming), or record `revision` before the batch and re-resolve the target slot whenever `revision` changes before indexing into storage. Validate cached glyph slots against live entry length; retained hardware image batches must include image-atlas revision and shelf-reset epoch.
 3. **Capacity Parity Across Parallel SoA Vectors**: Never resize one parallel SoA/cache vector independently without ensuring every sibling vector indexed by the same slot covers `idx + 1`, and never index a `bfs_len`-sized buffer with an `arena_idx`.
 
 ## 5. FFI, Mobile Lifecycle, Audio Focus, and Thread Isolation

@@ -1,6 +1,6 @@
 # Fonts, glyph metrics, and native text measurement
 
-Source baseline: `euv` `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
+Source baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
 
 This reference covers the public font APIs exported from `core/src/font/` and
 re-exported by `euv-core` and `euv`. There are no font-specific Cargo features.
@@ -86,6 +86,8 @@ and `get_bearing_x`.
 Direct GPU and software text renderers use these values for pen advancement,
 italic/overhanging bearings, spaces, and tabs. Wrapping, ellipsis, and clipping
 control overflow; renderers do not shrink line advances to fit a narrow box.
+Glyph-atlas ASCII/digit cache hits validate the slot against the live entry
+length, and digit pre-warming stops when an eviction invalidates the batch.
 
 ## Target behavior
 
@@ -118,7 +120,7 @@ glyph is not an empty success.
 - `PaintPass` chooses native versus deterministic metrics from the active
   platform (`core/src/render/pipeline/impl.rs:1218`).
 - Hardware and software renderers share fractional advances and bearings
-  (`core/src/render/gpu/fn.rs:5905-5912`,
+  (`core/src/render/gpu/fn.rs:5954-5997`,
   `core/src/render/software/impl.rs:3621-3624`).
 
 ## Verification

@@ -1,6 +1,6 @@
 # Release bump flow
 
-> Source baseline: Hyperlane `23.6.1` / `cd1bf39bdcc26d67fd0c365da8a17930274f7548`.
+> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
 
 ## Invariant
 
@@ -11,7 +11,7 @@ cargo metadata --locked --no-deps --format-version 1 \
   | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d["packages"]), len(d["workspace_members"])); print(sorted({p["version"] for p in d["packages"]}))'
 ```
 
-Expected at this baseline: `49 49` and `['23.6.1']`.
+Expected at this baseline: `49 49` and `['23.6.3']`.
 
 The root `hyperlane` package is a workspace member too. `hyperlane-performance` is an ordinary publishable member; there is no second workspace. The single root `Cargo.lock` is tracked and is the authoritative dependency input for CI, release, and pre-commit checks.
 
@@ -22,7 +22,7 @@ Follow `AGENTS.md`: update `[workspace.package].version` and the internal `[work
 ```bash
 cd /path/to/hyperlane
 NEW_VER="23.7.0"
-OLD_VER="23.6.1"
+OLD_VER="23.6.3"
 
 # Update [workspace.package].version and internal [workspace.dependencies] pins.
 crate sync
@@ -54,7 +54,7 @@ chore: sync workspace member deps and apply crate fmt and hyperlane fmt
 6. Re-runs `crate fmt --check` and `./target/release/hyperlane fmt --check`, verifies a clean tree including `Cargo.lock`, then reads the root version to derive `vX.Y.Z`.
 7. Runs `crate publish`.
 
-There is no separate `sync_workspace_version` job. Workflow jobs are `setup`, `check`, `tests`, `coverage`, `clippy`, `build`, `publish`, and `release`. `publish` requires successful `setup`, `check`, `tests`, `coverage`, `clippy`, and `build`; the coverage job enforces 100% full and incremental line/branch thresholds through `crate coverage --locked`. CI and pre-commit export `CARGO_INCREMENTAL=0`, and the `dev`, `release`, `test`, and `bench` profiles set `incremental = false`.
+There is no separate `sync_workspace_version` job. Workflow jobs are `setup`, `check`, `tests`, `coverage`, `clippy`, `build`, `publish`, and `release`. `publish` requires successful `setup`, `check`, `tests`, `coverage`, `clippy`, and `build`; the coverage job enforces 100% full and incremental line/branch thresholds through `crate coverage --locked`. The pre-commit hook uses 99% full and 100% incremental thresholds; its 100% banner is stale. CI and pre-commit export `CARGO_INCREMENTAL=0`, and the `dev`, `release`, `coverage`, `test`, and `bench` profiles set `incremental = false`.
 
 ## `PACKAGES` is release-note input
 

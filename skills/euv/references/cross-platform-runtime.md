@@ -1,6 +1,6 @@
-# euv-ui 0.73.1 cross-platform runtime patterns
+# euv-ui 0.73.4 cross-platform runtime patterns
 
-> Baseline: euv-ui **0.73.1** / `1ce61a7f3acca0758ce71e1adb3f21530db097a8`.
+> Baseline: euv-ui **0.73.4** / `10419b9bbdf5352576bf98c124420d4dcd590e87`.
 
 Examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md).
 
@@ -70,7 +70,7 @@ let tokens: ThemeTokens = theme.current_tokens();
 - `live_tokens_untracked(fallback)` reads the same theme inside handlers, painters, and `bind_children` closures without subscribing — never capture stale mount-time `ThemeTokens` inside `bind_children`.
 - `EuvRouterOutlet::with_theme(...)` remaps retained page subtrees in place, preserving scroll and component state.
 - **Bi-directional live & `PageRetention::Freeze` sync**: Topbar theme, mode, and settings controls MUST stay bi-directionally synchronized with `/settings` and `/themes` both while active and when resuming frozen routes. Avoid one-way local copies of shared `ShowcaseState` signals.
-- **Native docs navigation**: `DocsViewerState::home_route()` selects the canonical home route. `/directory` is a real sidebar-free full-directory page; the sidebar is hidden on home and `/directory` and project-scoped inside project routes. `DOCS_BNAV_CATALOG_ROUTE = "/__euv_docs_catalog__"` is only the mobile bottom-nav sentinel that toggles the catalog drawer. Static HTML and native catalog copy feedback reset after 1800 ms.
+- **Native docs navigation**: `DocsViewerState::home_route()` selects the canonical home route. `/directory` is a real sidebar-free full-directory page; the sidebar is hidden on home and `/directory` and project-scoped inside project routes. The current viewer omits the redundant mobile bottom nav: the header directory button opens the scoped drawer directly, and desktop/article breadcrumbs use `breadcrumb_trail_for_route` plus `EuvAppShell::breadcrumb_trail` / `on_breadcrumb_click`. `DOCS_BNAV_CATALOG_ROUTE` and `bottom_nav_items` remain public for legacy consumers but are not mounted by the current viewer. Static HTML and native catalog copy feedback reset after 1800 ms.
 - Custom themed components should mark theme-owned nodes and attach their reactive scope, following built-in component implementations.
 
 Evidence: `ui/src/hook/runtime/fn.rs`, `ui/src/hook/context/struct.rs`, `ui/src/hook/context/impl.rs`, `ui/src/hook/context/fn.rs`, `ui/src/router/impl.rs`, `example/src/pages/settings/fn.rs`, `docs/src/viewer/const.rs`, `docs/src/viewer/fn.rs`, `docs/src/viewer/impl.rs`.
@@ -99,7 +99,7 @@ Built-in composition helpers:
 - `EuvStatGrid`: 1/2/3 columns by `Breakpoint`.
 - `EuvResponsiveGrid`: defaults to 1/2/3 columns at Compact/Medium/Expanded; `cols_compact`, `cols_medium`, and `cols_expanded` override the caps. `resolve_balanced_columns` selects a balanced cap for the current item count, and `partition_balanced_rows` exposes the corresponding ordered row indices. Do not promise a fixed column count for a partial item set.
 - `EuvAppShell`: desktop permanent sidebar, mobile drawer, optional mobile bottom nav, safe-area-aware chrome, and scroll auto-hide (compact/mobile viewports only; desktop topbar stays permanently visible).
-- `EuvChromeLayoutPolicy::resolve(&ShellViewportMetrics)` returns `ResolvedChromeLayout` for desktop, watch, side-safe-rail, top-safe-header, and bottom-floating-dock postures; reuse it instead of duplicating safe-area policy. `WatchCompact` requires both `width < 300` and `height < 340`, so a phone shortened by a soft keyboard or narrow split-screen pane is not misclassified. Bottom-only safe-area insets still contribute to footer/body bottom clearance.
+- `EuvChromeLayoutPolicy::resolve(&ShellViewportMetrics)` returns `ResolvedChromeLayout` for desktop, watch, side-safe-rail, top-safe-header, and bottom-floating-dock postures; use `resolve_for_platform(metrics, platform)` when host-specific Web top-inset behavior is required. Reuse this policy instead of duplicating safe-area logic. `WatchCompact` requires both `width < 300` and `height < 340`, so a phone shortened by a soft keyboard or narrow split-screen pane is not misclassified. Bottom-only safe-area insets still contribute to footer/body bottom clearance.
 
 Evidence: `core/src/style/layout_prop/enum.rs`, `ui/src/hook/runtime/fn.rs`, `ui/src/component/layout/enum.rs`, `ui/src/component/layout/impl.rs`, `ui/src/chrome_policy/`.
 
@@ -124,7 +124,7 @@ Safe-area and IME rules:
 - **Keep `SafeAreaInsets.bottom` free of `ime.bottom`**: Soft-keyboard height is tracked separately (`Context::get_keyboard_visible()` / keyboard rect), NEVER folded into `SafeAreaInsets.bottom`.
 - **Hide mobile bottom dock when keyboard opens**: While `keyboard_visible == true`, `EuvAppShell` hides the floating mobile bottom navigation dock so it never hovers mid-screen above the soft keyboard.
 - **16dp focused-input clearance & zero trailing void**: While the keyboard is open, the active scroll container adds temporary bottom scroll allowance to lift the focused input at least `KEYBOARD_INPUT_BOTTOM_CLEARANCE_DP` (`16.0` dp) above the keyboard top and `KEYBOARD_INPUT_TOP_CLEARANCE_DP` (`12.0` dp) below top chrome. When the keyboard hides, scroll bounds re-clamp immediately so zero empty trailing void remains.
-- Let `EuvAppShell`, `EuvModal`, and `EuvDrawer` apply their built-in safe-area policy; do not introduce CSS custom properties, meta-tag detection, or browser environment variables as a parallel contract.
+- Let `EuvAppShell`, `EuvModal`, and `EuvDrawer` apply their built-in safe-area policy; do not introduce CSS custom properties, meta-tag detection, or browser environment variables as a parallel contract. Web safe-area values pass through `sanitize_web_safe_area_insets`; normal browser tabs must not add synthetic top padding, while standalone/fullscreen and physical cutouts retain their insets.
 
 Evidence: `core/src/window/config/struct.rs`, `core/src/scene/event/const.rs`, `core/src/scene/tree/impl.rs`, `ui/src/hook/runtime/fn.rs`, `ui/src/component/layout/impl.rs`.
 
@@ -193,8 +193,8 @@ Evidence: `core/src/scene/tree/impl.rs`, `core/src/render/gpu/fn.rs`, `ui/src/co
 
 Built-in controls own their interaction paint:
 
-- Buttons set hover paint and register `Context::on_hover`, `on_pointer_down`, `on_pointer_up`, and `on_pointer_cancel`.
-- Interactive colors come from `ThemePalette::interaction_colors(...)`: hover and press change ONLY background tint (never text content, foreground color, font weight, or border width/color).
+- Buttons set hover paint and register `Context::on_hover`, `on_pointer_down`, `on_pointer_up`, and `on_pointer_cancel`. Secondary pointer-down dispatches `EventKind::ContextMenu(Point)` through `Context::on_context_menu` without triggering `Click`; built-in text inputs attach the native Cut/Copy/Paste/Select All menu.
+- Interactive colors come from `ThemePalette::interaction_colors(...)`: hover and press change ONLY background tint (never text content, foreground color, font weight, or border width/color). Clipboard reads use `request_system_clipboard`; native callbacks are immediate, while Web reads `navigator.clipboard.readText()` and falls back to the process-local cache.
 - Every interactive control (`EuvSwitch`, `EuvCheckbox`, `EuvRadioGroup`, dropdown/select/combobox/datepicker triggers, `EuvCommand` items, `EuvCollapsible`, `EuvTagInput`, clickable `EuvItem`) MUST expose bg-only hover feedback plus `A11yProps` roles, labels, values, checked/disabled state, and focusability. Audit existing controls: the current `EuvSelect` and `EuvCombobox` trigger rows do not yet set explicit a11y props.
 - Interactive keypads and custom pressable tiles MUST set `focusable: true` and clear pressed state on both `on_pointer_leave` and `on_pointer_cancel`.
 

@@ -1,6 +1,6 @@
-# euv-ui 0.73.1 component and route templates
+# euv-ui 0.73.4 component and route templates
 
-> Baseline: euv-ui **0.73.1** / `1ce61a7f3acca0758ce71e1adb3f21530db097a8`.
+> Baseline: euv-ui **0.73.4** / `10419b9bbdf5352576bf98c124420d4dcd590e87`.
 
 All examples use the current Rust component API. Flat modules keep props in `ui/src/component/<module>/struct.rs`; newer kits use nested paths such as `ui/src/component/layout_kit/scaffold/struct.rs` and `ui/src/component/forms_kit/selectors/struct.rs`. Behavior lives in sibling `impl.rs` or `fn.rs`. Component roots mount into the ambient `Context` and return `NodeId`. Import core types/macros from `euv` and components/tokens/hooks from `euv-ui`; see [public-api.md](public-api.md). Examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md). The showcase registration recipe is source-checked.
 
@@ -98,9 +98,9 @@ let card: NodeId = view! {
 };
 ```
 
-### `EuvHeader` and stretched heading/TOC accent bars
+### `EuvHeader` and heading/TOC accent bars
 
-Props: `title`, `subtitle`, `tokens`. It renders a level-1 heading with the page title treatment. Left accent bars beside wrapping titles (`EuvHeader`, Markdown `H1`, `EuvDocToc`, Docs right TOC) MUST use `Flex::AlignItems(AlignItems::Stretch)` on the containing row and `Flex::AlignSelf(AlignSelf::Stretch)` + `Height::Min(...)` on the vertical bar — NEVER fixed `Height::Size(...)` with `Flex::AlignItems(AlignItems::Center)` — so multi-line wrapped headings stay completely covered.
+Props: `title`, `subtitle`, `tokens`. It renders a level-1 heading with the page title treatment. Left accent bars beside wrapping `EuvHeader` and Markdown `H1` titles use stretched row/cross-axis alignment so multi-line headings stay covered. `EuvDocToc` and the Docs right TOC instead use centered rows with `Height::Min(30.0)` and a fixed 14 px centered accent bar; do not apply the stretched-heading rule to those TOC rows.
 
 ### `EuvPage`
 
@@ -131,8 +131,8 @@ Evidence: `ui/src/component/card/struct.rs`, `ui/src/component/card/impl.rs`, `u
 - `EuvDataGrid::new(columns, rows, tokens)` supports typed `EuvDataGridColumn` / `EuvDataGridSort`, search, multi-sort, selection, pagination, and column visibility. Use it instead of `EuvTable` when those interactions are required.
 - `EuvSceneStudio::new(title, viewport, tokens)` composes `EuvPageScaffold`, `EuvToolbar`, optional `EuvGameViewportFrame`, `EuvPropertyInspector`, and `EuvDescriptions`; it is a composition shell, not itself the PBR renderer.
 - `EuvStreamingMarkdown` takes `content: Signal<String>`, `is_streaming: Signal<bool>`, and `tokens`, with optional `citations`, `thinking_elapsed_ms`, `max_height`, `code_blocks_collapsed_by_default`, `style`, and link/citation/copy callbacks.
-- `EuvMarkdown` forwards optional `code_blocks_collapsed_by_default` to fenced blocks; `EuvCodeBlock` accepts typed `EuvCodeLanguage` (e.g. `EuvCodeLanguage::Rust`, `Markdown`, `Html`), exposes `collapsed_by_default`, and supports native `Preview` / `Code` toggling for explicit `Markdown`/`Html` and for `Auto` when the supplied filename resolves through `EuvCodeLanguage::from_filename` to Markdown (`.md`/`.mdx`/`.markdown`) or HTML (`.htm`/`.html`). Use `default_preview: true` to start in Preview, `.allow_preview(false)` or `preview_disabled: true` to suppress the toggle, and `code_preview_disabled` on nested Markdown containers. All collapse/preview defaults are `false`.
-- `EuvChatThread` takes `messages: Signal<Vec<ChatMessageData>>` and `tokens`, with optional `max_height`, `auto_height`, `code_blocks_collapsed_by_default`, empty-state text, `style`, and callbacks. `auto_height(true)` removes the internal vertical scroll container. `ChatMessageData` and `EuvChatMessage` expose `token_usage: String`; `EuvChatMessage` also exposes `code_blocks_collapsed_by_default`. `EuvChatComposer` exposes optional `status_text: Option<Signal<String>>` telemetry.
+- `EuvMarkdown` forwards optional `code_blocks_collapsed_by_default` to fenced blocks; `EuvCodeBlock` accepts typed `EuvCodeLanguage` (e.g. `EuvCodeLanguage::Rust`, `Markdown`, `Html`), exposes `collapsed_by_default`, and supports native `Preview` / `Code` toggling for explicit `Markdown`/`Html` and for `Auto` when the supplied filename resolves through `EuvCodeLanguage::from_filename` to Markdown (`.md`/`.mdx`/`.markdown`) or HTML (`.htm`/`.html`). Use `default_preview: true` to start in Preview, `.allow_preview(false)` or `preview_disabled: true` to suppress the toggle, and `code_preview_disabled` on nested Markdown containers. `show_collapse_button(true)` is required for a direct collapsed block; Markdown/Streaming Markdown set it automatically. Add toolbar actions with `.header_actions(vec![EuvCodeBlockAction::icon(...)])`, `.header_action(EuvCodeBlockAction::text(...))`, or `icon_text(...)`; `.show_fullscreen_button(false)` hides the built-in fullscreen action.
+- `EuvChatThread` takes `messages: Signal<Vec<ChatMessageData>>` and `tokens`, with optional `max_height`, `auto_height`, `code_blocks_collapsed_by_default`, empty-state text, `style`, and callbacks. `auto_height(true)` removes the internal vertical scroll container. `ChatMessageData` and `EuvChatMessage` expose `token_usage: String`; `EuvChatMessage` also exposes `code_blocks_collapsed_by_default` and `full_width_bubble(bool)`. `EuvChatComposer` exposes optional `status_text: Option<Signal<String>>` telemetry and keeps Send available during streaming when a draft exists.
 
 Evidence: `ui/src/component/layout_kit/scaffold/struct.rs`, `ui/src/component/data_kit/datagrid/struct.rs`, `ui/src/component/scene_studio/sandbox/struct.rs`, `ui/src/component/streaming_md/widget/struct.rs`, `ui/src/component/streaming_md/widget/impl.rs`, `ui/src/component/markdown/struct.rs`, `ui/src/component/markdown/impl.rs`, `ui/src/component/ai_dev/chat/struct.rs`, `ui/src/component/ai_dev/chat/impl.rs`.
 
@@ -145,9 +145,10 @@ Evidence: `ui/src/component/layout_kit/scaffold/struct.rs`, `ui/src/component/da
 - `value: Signal<String>`
 - `placeholder: String`
 - `password`, `disabled`, `borderless`
+- `size: EuvInputSize`, optional `style: Option<Style>`
 - `tokens: ThemeTokens`
 
-Its prop surface is limited to the fields listed above; keep validation metadata and callbacks in the owning form logic. Editing updates the bound signal through the framework change event. Single-line `TextOverflow::Clip` inputs preserve natural glyph advances without horizontal compression, maintain focused placeholder clearance, and pan horizontally to keep the caret visible; `EuvTextarea` and `EuvSearchBar` enforce matching horizontal padding and live theme token sync.
+Its prop surface is limited to the fields listed above; keep validation metadata and callbacks in the owning form logic. Editing updates the bound signal through the framework change event. Single-line `TextOverflow::Clip` inputs preserve natural glyph advances without horizontal compression, maintain focused placeholder clearance, and pan horizontally to keep the caret visible; `EuvTextarea` and `EuvSearchBar` enforce matching horizontal padding and live theme token sync. Text inputs attach the native right-click Cut/Copy/Paste/Select All menu; Web paste uses asynchronous clipboard read with cache fallback and sanitizes newlines/control characters for the target input mode.
 
 `EuvField` props: `label`, `error: String`, `error_signal: Option<Signal<Option<String>>>`, `control: NodeId`, `tokens`. Prefer `error_signal` for dynamic validation so error captions show, update, and clear reactively without remounting the field:
 
@@ -246,7 +247,7 @@ let _: bool = validator.validate_all();
 | `EuvSpinner` | `size`, `tokens` |
 | `EuvTimeline` | `items: Vec<EuvTimelineItem>`, `tokens` (inline dot aligned via explicit `Flex::Direction(FlexDirection::Row)` `timeline_row_style`) |
 | `EuvList` | `items: Vec<String>`, `tokens` |
-| `EuvTree` | `roots: Vec<EuvTreeNode>`, `tokens`, optional `selected` |
+| `EuvTree` | `roots: Vec<EuvTreeNode>`, `tokens`, optional `selected`; `EuvTreeNode::{with_id,node_id}` for stable selection keys and `default_expanded(false)` for initially collapsed branches |
 | `EuvTable` | `headers`, `rows`, `tokens`, optional `style`; `List`/`ListItem` a11y for container/header/data rows and live-theme subtree remapping |
 | `EuvVirtualList` | `EuvVirtualList::new(total_items, item_height, scroll_y, tokens)`; optional `viewport_height`, `overscan`; `.with_item_heights(Vec<f32>)`; `.mount_with(row_builder)` / `.mount_with_handle(row_builder)` |
 | `EuvViewport3D` | Required: `title`, `camera: Signal<EuvViewport3DCameraState>`, `fullscreen: Signal<bool>`, `tokens`; notable optional: `mode`, `debug_view`, `world`, `quality`, `painter`, Studio inspector signals/callbacks |
@@ -281,7 +282,7 @@ Evidence: `ui/src/component/display/struct.rs`, `ui/src/component/display/enum.r
 | `EuvSplitter` | `ratio_percent`, `primary`, `secondary`, `tokens` |
 | `EuvButtonGroup` | `children`, `tokens`, optional `wrap_fill` |
 
-`EuvAppShell` required props are `brand`, `sidebar: NodeId`, `main_content: NodeId`, and `tokens`. Important optional signals/nodes include `route_signal`, `top_bar_actions`, `mobile_header_actions`, `bottom_nav`, `breadcrumb`, `theme`, `page_padding`, `drawer_open`, `layout_mode`, `swipe_routes`, `swipe_routes_enabled`, and chrome auto-hide controls.
+`EuvAppShell` required props are `brand`, `sidebar: NodeId`, `main_content: NodeId`, and `tokens`. Important optional signals/nodes include `route_signal`, `top_bar_actions`, `mobile_header_actions`, `bottom_nav`, `breadcrumb`, `breadcrumb_trail`, `on_breadcrumb_click`, `theme`, `page_padding`, `drawer_open`, `layout_mode`, `swipe_routes`, `swipe_routes_enabled`, and chrome auto-hide controls. Use `show_mobile_menu_button(false)` when `mobile_header_actions` already supplies the drawer toggle.
 
 Evidence: `ui/src/component/navigation/struct.rs`, `ui/src/component/nav_extra/struct.rs`, `ui/src/component/doc_kit/struct.rs`, `ui/src/component/surface/struct.rs`, `ui/src/component/layout/struct.rs`.
 
@@ -406,4 +407,4 @@ Evidence: `example/src/state/const.rs`, `example/src/pages/overview/fn.rs`.
 
 ## 10. Validation status
 
-Component names, props, and invariants above were checked against the pinned `0.73.1` source (`1ce61a7f3acca0758ce71e1adb3f21530db097a8`). Source counts are 30 component modules (29 public plus private `html_preview`), 27 example page modules (including `shell`, excluding shared `common`; 28 module declarations total), and 26 `SHOWCASE_ROUTES` entries; the fullscreen parity suite covers 8 routes. The illustrative templates themselves remain uncompiled. Relevant suites include `ui/tests/{theme,components,chrome_policy,fullscreen_btn,forms_kit,layout_data_kit,html_preview,markdown_fixes,streaming_md,scene_studio,webview_sheet,viewport3d}` and `example/tests/showcase/{components,e2e,fullscreen_parity,redesign,platform}`. Platform-specific WebView/IME/GPU behavior still requires device or live-bridge verification; source inspection alone is not a runtime pass. Native Markdown, Mermaid, chat/log, and docs catalog copy feedback use the public 1800 ms reset helper; static HTML uses the same 1800 ms delay.
+Component names, props, and invariants above were checked against the pinned `0.73.4` source (`10419b9bbdf5352576bf98c124420d4dcd590e87`). Source counts are 30 component modules (29 public plus private `html_preview`), 27 example page modules (including `shell`, excluding shared `common`; 28 module declarations total), and 26 `SHOWCASE_ROUTES` entries; the fullscreen parity suite covers 8 routes. The illustrative templates themselves remain uncompiled. Relevant suites include `ui/tests/{theme,components,chrome_policy,fullscreen_btn,forms_kit,layout_data_kit,html_preview,markdown_fixes,streaming_md,scene_studio,webview_sheet,viewport3d}` and `example/tests/showcase/{components,e2e,fullscreen_parity,redesign,platform}`. Platform-specific WebView/IME/GPU behavior still requires device or live-bridge verification; source inspection alone is not a runtime pass. Native Markdown, Mermaid, chat/log, and docs catalog copy feedback use the public 1800 ms reset helper; static HTML uses the same 1800 ms delay.

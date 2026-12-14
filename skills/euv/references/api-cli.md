@@ -1,10 +1,10 @@
 # `euv-cli` public API
 
-Source: `cli/src/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
+Source: `cli/src/` at `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
 Curated API, not an exhaustive rustdoc dump. Names and signatures were checked
-against this source baseline. Top-level and subcommand behavior below is
-source-checked; device builds, Blender/GPU execution, and live update delivery
-were not run.
+against this source baseline. Code examples were not compiled or executed;
+described behavior was inspected in source only. Device builds, Blender/GPU
+execution, and live update delivery were not run.
 
 `cli/src/lib.rs` glob-re-exports `args`, `blender`, `builder`, `command`,
 `config`, `dx`, `fmt`, `hot`, `platform`, `update_server`, and `verify`.
@@ -32,10 +32,18 @@ execute. These counts differ from the 13 `PlatformKind` production values.
 
 Build controls include `--parallel`, `--jobs`, `--manifest`, `--verify`,
 `--raw-wasm`, `--skip-wasm-opt`, `--theme-variants`, `--smoke`, `--archive`,
-`--features`, `--form-factor`, `--render`, and `--release`. `--verify` checks
+`--features`, `--form-factor`, `--render`, `--release`, and
+repeatable/comma-separated `--abi`. Output controls include `--out-dir`,
+`--out-file`, `--base`, `--package`, `--device`, `--icon`, and `--json`.
+`--verify` checks
 bundle integrity, the SHA-256 manifest, zero-JS rules, and release AI-schema
 stripping. `--theme-variants` discovers `theme-*` features on the selected
-package; `euv-ui` itself currently declares no such features.
+package; `euv-ui` itself currently declares no such features. Android accepts
+`arm64-v8a`, `armeabi-v7a`, and `x86_64`; release signing resolves
+`EUV_ANDROID_KEYSTORE` or `EUV_ANDROID_KEYSTORE_BASE64`, password/alias variables,
+and `EUV_ANDROID_REQUIRE_RELEASE_KEYSTORE` through
+`resolve_android_signing_spec_with_env`. `decode_signing_base64` and
+`parse_signing_env_file` are public helpers.
 
 `euv dev --help` exposes nine `DevTargetArg` values (`docs`, `web`, `native`,
 `tui`, `cli`, `harmony`, `wearable`, `miniapp`, `quickapp`). OTA is enabled by
@@ -88,7 +96,9 @@ uses `run_live_verify_protocol`. See [Automation](api-automation.md).
 `status`, `push`, `watch`, `init`, `keygen`, `build`, `dev`, `verify`, `diff`,
 and `gc`. Shared `ReleaseManifest`, pin and rollback contracts cover
 `DeliveryChannelMode::{WasmComponent,DeclarativeData}` with default tracks
-`abi-v1-wasm` / `abi-v1-data`.
+`abi-v1-wasm` / `abi-v1-data`. This checkout pins `hyperlane = 23.6.1`,
+`hyperlane-plugin-sse = 23.6.1`, and `crate-cli = 11.4.1`; do not substitute
+versions from another local project.
 
 Minimal local sequence (run the `export` line printed by `init`, or inject the
 key through your shell's secret store):
@@ -165,7 +175,7 @@ GPU upload, and device Live-Link require target/device verification. See
   `OTA_MODULE_ENDPOINT = "/__euv_ota/module.wasm"`,
   `DEV_STATUS_ENDPOINT = "/__euv_status"`, `DEFAULT_DOCS_OUT_DIR = "dist/docs"`.
 
-Source-checked at this baseline: `CARGO_PKG_VERSION` is `0.73.1`;
+Source-checked at this baseline: `CARGO_PKG_VERSION` is `0.73.4`;
 `resolve_all_concrete_targets()` returns 38 concrete targets and
 `resolve_production_targets()` returns 36. In release mode, `--version` is an
 expected-version assertion: an unknown package, missing/invalid package version,

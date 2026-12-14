@@ -1,6 +1,6 @@
 # http-type public API and internal index
 
-> Source baseline: Hyperlane `23.6.1` / `cd1bf39bdcc26d67fd0c365da8a17930274f7548`.
+> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
 
 Source: `type/src/`. Crate name: `http-type` (directory `type/`). Use `http_type::*` directly or the `hyperlane::*` facade; `hyperlane::http_type` is not a public module path.
 

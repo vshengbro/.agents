@@ -1,6 +1,6 @@
-# euv-ui 0.73.1 public API index
+# euv-ui 0.73.4 public API index
 
-> Baseline: `euv` `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
+> Baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
 > Examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md).
 > Root export evidence: `ui/src/lib.rs`, `ui/src/component/mod.rs`, and each module's `mod.rs` / `pub use`. Generated getter/setter/builder methods come from `Getter`, `Data`, `New`, and `Props` derives and are additional to the top-level names below.
 
@@ -14,7 +14,7 @@ use euv_ui::*;    // components, themes, hooks, router, chrome policy, overlays,
 - Root `euv` (`src/lib.rs`) exports `euv_core::*` and `euv_macros::*`; on wasm32 it also exports `console_error_panic_hook`, `js_sys`, `wasm_bindgen`, `wasm_bindgen_futures`, and `web_sys`. It never exports `euv-ui`.
 - Root `euv-ui` glob-re-exports items from its private source modules `brand`, `chrome_policy`, `component`, `hook`, `overlay_stack`, `router`, and `theme`, plus `euv::TextSelectMode`. Those source module names are not public namespace paths; consume the re-exported items from the `euv_ui` root.
 - Core types such as `ThemeMode`, `Signal`, `Style`, `NodeId`, `Context`, `SceneTree`, `SafeAreaInsets`, `Breakpoint`, and `PageRetention` are imported from `euv`, not `euv-ui`.
-- `euv-ui` has no Cargo features in 0.73.1. All 17 schemes are runtime `DesignScheme` variants.
+- `euv-ui` has no Cargo features in 0.73.4. All 17 schemes are runtime `DesignScheme` variants.
 
 Minimal theme/component shape:
 
@@ -52,7 +52,7 @@ let button: NodeId = view! {
 | `fullscreen_btn` | `EuvFullscreenButton`, `EuvFullscreenButtonMode`, fullscreen icon/surface/style/corner helpers, toolbar surface/style/mount helpers, `schedule_copy_feedback_reset`, `COPY_FEEDBACK_RESET_MS` |
 | `layout` | `EuvAppShell`, `EuvShellLayoutMode`, `EuvDivider`, `EuvPage`, `EuvActionRow`, `EuvStatGrid`, shell/layout/docs width constants, FPS-bucket helpers |
 | `layout_kit` | `EuvPageScaffold`, `EuvSection`, `EuvSettingRow`, `EuvGameViewportFrame`, `EuvStack`, `EuvResponsiveGrid`, `EuvMasonry`, `EuvSplitPane`, `EuvSplitOrientation`, `EuvToolbar`, `EuvActionBar`, `EuvBackToTop`, `EuvAnchorNav`, `EuvAnchorItem`, `EuvAnchorSelectCallback`, `EuvAffix`, `EuvWatermark` |
-| `markdown` | `EuvMarkdown`, `EuvCodeBlock`, `EuvCodeLanguage`, `CodeThemePalette`, `CodeLang`, `CodeTokenKind`, `CodeSpan`, `EuvCodeBlockSizeMode`, block components `EuvMarkdownHeading`, `EuvMarkdownParagraph`, `EuvMarkdownQuote`, `EuvMarkdownList`, `EuvMarkdownListItem`, `EuvMarkdownTable`, `EuvMarkdownDefList`, `EuvMarkdownDefItem`, `EuvMarkdownFootnotes`, `EuvMarkdownFootnote`, `EuvMarkdownDivider`, `EuvMarkdownImage`, `EuvMarkdownDetails`, `EuvMarkdownMath`, `EuvMarkdownInlineCode`, AST/block/inline models, parser/tokenizer/asset/math helpers |
+| `markdown` | `EuvMarkdown`, `EuvCodeBlock`, `EuvCodeBlockAction`, `CodeBlockActionCallback`, `EuvCodeLanguage`, `CodeThemePalette`, `CodeLang`, `CodeTokenKind`, `CodeSpan`, `EuvCodeBlockSizeMode`, block components `EuvMarkdownHeading`, `EuvMarkdownParagraph`, `EuvMarkdownQuote`, `EuvMarkdownList`, `EuvMarkdownListItem`, `EuvMarkdownTable`, `EuvMarkdownDefList`, `EuvMarkdownDefItem`, `EuvMarkdownFootnotes`, `EuvMarkdownFootnote`, `EuvMarkdownDivider`, `EuvMarkdownImage`, `EuvMarkdownDetails`, `EuvMarkdownMath`, `EuvMarkdownInlineCode`, AST/block/inline models, parser/tokenizer/asset/math helpers |
 | `media` | `EuvImage`, `EuvSvgView`, `EuvGifPlayer`, `EuvLivePhoto`, `EuvVideoPlayer`, `EuvAudioPlayer`, `EuvPdfViewer`, `EuvHtmlView`, `HtmlLinkCallback`, SVG paint/dimension helpers |
 | `mermaid` | `EuvMermaid`, `MermaidDiagram` and 11 payload families (`Flowchart`, `Sequence`, `State` via `MermaidFlowchart`, `Class`, `Er`, `Pie`, `Gantt`, `Timeline`, `Mindmap`, `XyChart`, `GitGraph`), parser/measure/draw/scale helpers |
 | `nav_extra` | `EuvBreadcrumb`, `EuvPagination`, `EuvSteps`, `EuvAccordionItem`, `EuvAccordion`, `EuvToc` |
@@ -78,6 +78,8 @@ exports `AiDynamicTone`, `AiDynamicButtonVariant`, `AiDynamicTextStyle`,
 schema/budget/default/prompt constants. `AiDynamicHostCallback` consumes
 `AiDynamicHostEvent` by value; `eval_ai_dynamic_expr` and
 `eval_ai_dynamic_bool` take `&AiDynamicStateMap` and `&AiDynamicEvalScope`.
+
+`EuvCodeBlock` adds `show_collapse_button`, `show_fullscreen_button`, `header_actions`, and `header_action`; construct actions with `EuvCodeBlockAction::{icon,text,icon_text}`. The collapse toggle is hidden by default, while Markdown/Streaming Markdown enable it when their collapsed-by-default option is set. `EuvTreeNode::{with_id,node_id}` supplies stable selection keys and `EuvTree::default_expanded(false)` starts branches collapsed. `EuvChatMessage::full_width_bubble(true)` stretches message cards to container width. `EuvAppShell::{breadcrumb_trail,on_breadcrumb_click,show_mobile_menu_button}` supports clickable desktop breadcrumbs and custom mobile drawer controls.
 
 `EuvVirtualList::with_item_heights(Vec<f32>) -> Self` installs variable-height indexing and sets `total_items` from the supplied heights. `FenwickHeightTree` provides `uniform`, `from_heights`, `set_height`, `offset_of`, `total_height`, `lower_bound`, and `visible_range`; mount the list with `mount_with` or `mount_with_handle`.
 
@@ -136,7 +138,7 @@ Methods: `active_count_signal`, `push`, `remove`, `dismiss_top`, `dismiss_all`, 
 
 Types: `ShellViewportMetrics`, `NavDockPresentation`, `ResolvedChromeLayout`, `FullscreenSafeLayout`, `EuvChromeLayoutPolicy`, `NavDockOrientation`, `NavDockPlacement`, `ChromePosture`.
 
-Functions: `compute_side_rail_vertical_bounds`, `compute_side_rail_signal_clearance`, `resolve_nav_dock_presentation(viewport: Size, safe_area: SafeAreaInsets)`, and `resolve_fullscreen_safe_layout(viewport: Size, safe_area: SafeAreaInsets)`; `EuvChromeLayoutPolicy::resolve(metrics: &ShellViewportMetrics) -> ResolvedChromeLayout`.
+Functions: `compute_side_rail_vertical_bounds`, `compute_side_rail_signal_clearance`, `resolve_nav_dock_presentation(viewport: Size, safe_area: SafeAreaInsets)`, and `resolve_fullscreen_safe_layout(viewport: Size, safe_area: SafeAreaInsets)`; `EuvChromeLayoutPolicy::{resolve,resolve_for_platform}` accepts `&ShellViewportMetrics`, with the latter also taking `PlatformKind` for Web-specific top-inset behavior.
 
 Public constants: `CHROME_SIDE_SAFE_RAIL_MIN_WIDTH`, `CHROME_SIDE_SAFE_RAIL_ASYMMETRY_MIN`, `CHROME_SIDE_SAFE_RAIL_MIN_HEIGHT`, `CHROME_SIDE_RAIL_SIGNAL_CLEARANCE_PORTRAIT`, `CHROME_SIDE_RAIL_CAMERA_CLEARANCE`, `CHROME_SIDE_RAIL_EDGE_INSET`, `CHROME_SIDE_RAIL_BOTTOM_CORNER_GAP`, `CHROME_TOP_SAFE_HEADER_MIN_HEIGHT`, `CHROME_TOP_SAFE_HEADER_MIN_WIDTH`, `CHROME_TOP_SAFE_RIGHT_AVOIDANCE`, `CHROME_TOP_SAFE_LEFT_CORNER_PAD`, `CHROME_LANDSCAPE_CORNER_H_PAD`, `CHROME_SPLIT_CORNER_H_PAD`, `CHROME_SPLIT_CORNER_MIN_H_PAD`, `CHROME_LANDSCAPE_CORNER_TOP_PAD`, `CHROME_LANDSCAPE_DRAWER_TOP_PAD`, `CHROME_WATCH_VIEWPORT_MAX`, `CHROME_WATCH_DOCK_HEIGHT`, `CHROME_FULLSCREEN_CORNER_V_MIN`, and `CHROME_FULLSCREEN_CORNER_H_MIN`.
 

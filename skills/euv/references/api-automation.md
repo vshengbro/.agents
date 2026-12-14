@@ -1,7 +1,7 @@
 # `euv-automation` public API
 
-Source: `automation/src/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` /
-`0.73.1`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
+Source: `automation/src/` at `10419b9bbdf5352576bf98c124420d4dcd590e87` /
+`0.73.4`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source. Live device and cross-platform behavior require
 the intended target/device.
 

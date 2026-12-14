@@ -1,8 +1,8 @@
 # Hyperlane plugin crates
 
-> Source baseline: Hyperlane `23.6.1` / `cd1bf39bdcc26d67fd0c365da8a17930274f7548`.
+> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
 
-The workspace has **40 plugin crates**. Together with the root facade, core, macros, CLI, four HTTP support crates, and performance harness, `cargo metadata --no-deps --format-version 1` reports **49 packages / 49 workspace members**, all at `23.6.1`.
+The workspace has **40 plugin crates**. Together with the root facade, core, macros, CLI, four HTTP support crates, and performance harness, `cargo metadata --no-deps --format-version 1` reports **49 packages / 49 workspace members**, all at `23.6.3`.
 
 ## Current plugin inventory
 

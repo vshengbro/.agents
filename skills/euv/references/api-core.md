@@ -1,6 +1,6 @@
 # euv-core public API
 
-Source baseline: `euv` `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`, Rust edition 2024.
+Source baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`, Rust edition 2024.
 
 Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, module visibility, features, and target gates were checked against `Cargo.toml`, `core/src/lib.rs`, and the referenced source files. Examples are illustrative and are not compiled as standalone crates unless stated otherwise. Target/device behavior still requires verification on the intended target.
 
@@ -14,6 +14,10 @@ Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, mo
 - `core/src/lib.rs` privately declares and globally re-exports these source groups: `app`, `dynamic`, `font`, `game`, `layout`, `media`, `panic_forensics`, `parallel`, `platform`, `reactive`, `render`, `runtime`, `scene`, `style`, `sync_lock`, `system`, and `window`.
 - Those group modules are not public namespace paths. Use root paths such as `euv::App`, `euv::SceneTree`, or `euv::Signal`, not `euv::core::...` or `euv::game::...`.
 
+### Workspace dependency pins
+
+The root `[workspace.dependencies]` pins internal `euv*` path crates to `0.73.4`. External pins at this baseline are `crate-cli = 11.4.1`, `lombok-macros = 11.4.1`, `hyperlane = 23.6.1`, `hyperlane-plugin-sse = 23.6.1`, `clap = 4.6.10`, `syn = 3.0.10`, `quote = 1.0.47`, `proc-macro2 = 1.0.107`, `tokio = 1.54.1`, `serde = 1.0.230`, `serde_json = 1.0.157`, `serde_yaml = 0.9.34`, `chrono = 0.4.45`, `pulldown-cmark = 0.13.6`, `flate2 = 1.1.11`, `resvg = 0.51.0`, `wasm-bindgen = 0.2.130`, `wasm-bindgen-futures = 0.4.80`, `js-sys = 0.3.107`, `web-sys = 0.3.107`, and `console_error_panic_hook = 0.1.7`. Use these source pins; do not copy versions from a sibling checkout.
+
 ## Application and window
 
 - `AppConfig` is `Clone + Data + Debug + PartialEq`; Lombok generates public getters/setters such as `get_window`, `set_window`, and `get_clear_color`.
@@ -23,6 +27,7 @@ Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, mo
 - Render control includes `set_render_mode`, `set_present_mode`, `present_mode`, `set_adaptive_switch_mode`, `adaptive_switch_mode`, `adaptive_router_snapshot`, `adaptive_frame_metrics`, `set_fps_limit`, and `fps_limit`.
 - Inspection includes `platform_kind`, `platform_capabilities`, `raw_window_handle`, `a11y_tree`, `get_window_state`, `get_running`, `get_last_rendered_revision`, `get_scene`, `get_renderer`, `get_context`, `get_input_state`, `get_dynamic_hub`, `last_frame_telemetry`, and `last_frame_damage`.
 - Platform integration includes `queue_window_command`, `dispatch_window_event`, `dispatch_system_event`, `set_exact_physical_viewport`, `report_host_refresh_rate`, `notify_surface_lost`, `notify_surface_recreated`, and `handle_live_resize_now`.
+- Clipboard/editing helpers include `write_clipboard`, `copy_selection`, `take_cut_selection`, and `cut_selection`. `take_cut_selection` removes the focused input selection, updates the process-local clipboard cache, emits change, and does not write to the OS; `cut_selection` additionally calls `write_clipboard` but still returns the removed text when that OS write fails.
 - Core history is `Router::{at(String), path, push, back, forward, can_go_back}` with `DEFAULT_ROUTE_PATH = "/"`. This is distinct from `euv_ui::EuvRouter`.
 - `WindowConfig` uses Lombok-generated setters returning `&mut Self`, including `set_title`, `set_size`, `set_width`, `set_height`, `set_render`, and `set_fullscreen`.
 - `WindowCommand` variants are `SetTitle`, `SetSize`, `SetPosition`, `SetResizable`, `SetDecorations`, `SetAlwaysOnTop`, `SetFullscreen`, `SetVisible`, `SetCursor`, `SetIme`, `SetStatusBarStyle`, `RequestRedraw`, `SetRenderMode`, and `Close`. Each carries a `WindowId`; `App` drains the queue during frame processing.
@@ -34,7 +39,7 @@ See [Platforms](platform.md) and [Scene](scene.md).
 - `SceneTree` constructors: `create_node`, `create_view`, `create_text`, `create_input`, `create_image`, `create_scroll_view`, `create_canvas`, `create_canvas_with_caching`, `create_portal`, and `create_fragment`.
 - Mutation and query APIs include `append_child`, `append_children`, `replace_children`, `replace_child`, `get_node`, `get_node_mut`, `set_style`, `mutate_style`, `set_text`, `set_text_str`, `mutate_text`, `set_image`, `set_scroll_offset`, `set_virtual_scroll`, `dispose_subtree`, `attach_scope`, `attach_lifecycle`, `mark_dirty`, `collect_paint_damage`, `node_screen_bounds`, `start_transition`, `tick_transitions`, and `has_active_transitions`.
 - `SceneHandle::{new_tree, with_read, with_write, mutate, bind_text, bind_style}` shares the tree with services. `with_read` and `with_write` require an explicit fallback value for re-entrant borrow failures.
-- `Context` provides high-level builders, event handlers, `bind_children`, `bind_children_keyed`, responsive signals, clipboard/exit helpers, and one-shot timeouts. `Context::bind_style` returns `()`; `SceneHandle::bind_style` returns `Effect`.
+- `Context` provides high-level builders, event handlers (including `on_context_menu`), `bind_children`, `bind_children_keyed`, responsive signals, clipboard/exit helpers, and one-shot timeouts. `Context::bind_style` returns `()`; `SceneHandle::bind_style` returns `Effect`.
 - Public scene types include `NodeId`, `NodeKind`, `NodeTransition`, `Easing`, `PageRetention`, `Lifecycle`, `LifecyclePhase`, `Component`, `ComponentProps`, `DirtyFlags`, `Event`, `EventKind`, `EventHandler`, `CanvasDrawCallback`, `DynamicSlotFallback`, `InputNodeState`, `SelectionState`, and `ContextTimeoutCallback`. Safety helpers exported from `core/src/sync_lock/` are `safe_rwlock_read`, `safe_rwlock_write`, `try_safe_rwlock_read`, `try_safe_rwlock_write`, `safe_clamp_f32`, `safe_clamp_f64`, and `safe_utf8_prefix`.
 - `CanvasCaching::{DynamicPerFrame, RetainedStatic}` controls canvas command retention. `AxisAlignedBox3D` is the 3D bounds type.
 - `Length` variants are `Auto`, `FitContent`, `Number`, `Percent`, `Fraction`, `ViewportWidth`, and `ViewportHeight`. `Length::resolve` returns `None` for `Auto`, `FitContent`, and `Fraction`.
@@ -100,6 +105,7 @@ See [Rendering](render.md) and [GPU](api-render-gpu.md).
 - Glyph metrics: `RasterizedGlyph::advance_px`, `with_subpixel_metrics`, `with_advance_q4_and_bearing`, and generated `get_bearing_x` / `get_advance_q4`. These APIs are available on all targets; OS font engines are target-gated internally and deterministic fallback remains available.
 - Media: `DecodedRgbaImage`, `DecodedHdrImage`, PNG/JPEG/HDR/OpenEXR helpers, `GifDecoder`, `GifStreamPlayer`, `GifEncoder`, `VideoPlaybackPipeline`, `Mp4Demuxer`, `SoftwareVideoDecoder`, `HardwareZeroCopyDecoder`, `MediaSource`, `MediaMetadata`, `ImageAsset`, `GifAnimation`, `LivePhotoAsset`, `VideoTrack`, `AudioTrack`, `PdfDocument`, `HtmlDocument`, `SvgDocument`, and `MediaCodecRegistry`.
 - System: `A11yTree`, `A11yProps`, `PlatformServiceHub`, `SystemPermission`, `PermissionManager`, `ProtocolRegistry`, `DeepLinkEvent`, `SystemEvent`, `SystemEventSubscription`, `TextEditHistory`, `TextSelection`, and `ImePreeditState`.
+- Clipboard services: `write_system_clipboard`, `read_system_clipboard`, `cache_clipboard_text`, `request_system_clipboard`, and `ClipboardReadCallback = Rc<dyn Fn(Option<String>)>`. Native reads invoke the callback immediately; Web uses `navigator.clipboard.readText()` with the process-local cache as fallback.
 
 See [Media and System](api-media-system.md), [Fonts](api-fonts.md), and [Platforms](platform.md).
 

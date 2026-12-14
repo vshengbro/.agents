@@ -1,6 +1,6 @@
 # Platform backends, viewport tiling and host adapters
 
-Source baseline: `euv` `0.73.1` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8`.
+Source baseline: `euv` `0.73.4` at `10419b9bbdf5352576bf98c124420d4dcd590e87`.
 
 Public items from `core/src/platform/` are root-re-exported by `euv-core` and
 `euv`. The `viewport` source module is declared `pub mod` inside the private
@@ -172,7 +172,10 @@ behavior and vendor packaging require device verification.
   `TouchPointerTracker`, and `MobileSessionLifecycle`; helpers include
   `select_highest_refresh_mode`, `compute_frame_pacing`,
   `resolve_mobile_safe_area`, `resolve_safe_area_from_px`,
-  `parse_css_safe_area_px`, and `parse_web_safe_area_css`.
+  `parse_css_safe_area_px`, `parse_web_safe_area_css`, and
+  `sanitize_web_safe_area_insets`. The sanitizer removes top insets already
+  consumed by normal browser chrome or a canvas offset, preserves standalone/
+  fullscreen and true cutout insets, and leaves side/bottom insets intact.
 - Android: `AndroidPlatform`, `AndroidWindowRecord`, `AndroidTouchBatchEntry`,
   `AndroidPresentTelemetry`, touch batching, frame-rate, presentation, and
   fault helpers.
@@ -190,12 +193,13 @@ behavior and vendor packaging require device verification.
   `WebCanvasContextKind`, `WebPresentationMode`, safe-area/DPR/WebGPU probes,
   demand-RAF scheduling, resize observers, and canvas handoff helpers.
   One-time listeners cache dark-mode preference and invalidate safe-area insets
-  on window/`visualViewport` resize or scroll. Visibility, online/offline, and
+  on window/`visualViewport` resize or scroll and on standard/WebKit
+  `fullscreenchange`. Visibility, online/offline, and
   locale changes update cached state and wake demand-driven rendering. Capture-
   phase pointer/mouse/touch/key listeners unlock Web Audio on the first user
   gesture. The active cursor is preserved across canvas resize and context
-  handoff. Evidence: `core/src/platform/web/fn.rs:9-25,78-240,944-1013` and
-  `core/src/platform/web/impl.rs:591,909,1009-1030`.
+  handoff. Evidence: `core/src/platform/web/fn.rs` and
+  `core/src/platform/web/impl.rs`.
 
 Relevant source tests: `core/tests/platform/`, `platform_bridge/`,
 `window_platform/`, `hidpi_lossless/`, `terminal/`, and `perf_platforms/`.

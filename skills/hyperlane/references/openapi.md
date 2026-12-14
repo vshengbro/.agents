@@ -1,6 +1,6 @@
 # OpenAPI 3.1.0 metadata and serving
 
-> Source baseline: Hyperlane `23.6.1` / `cd1bf39bdcc26d67fd0c365da8a17930274f7548`.
+> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
 
 Source: `core/src/openapi/`, `macros/src/openapi/`, and `plugin/openapi/src/`.
 

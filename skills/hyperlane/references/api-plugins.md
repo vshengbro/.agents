@@ -1,6 +1,6 @@
 # Hyperlane plugin public API
 
-> Source baseline: Hyperlane `23.6.1` / `cd1bf39bdcc26d67fd0c365da8a17930274f7548`.
+> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
 
 This inventory was checked against the crate-root `pub use` trees and public initialization signatures at this SHA. It lists public root exports and primary constructors/accessors; the additional public method index at the end covers hand-written methods not already documented elsewhere in this skill. Attachment rules and ordering live in [plugins](plugins.md).
 

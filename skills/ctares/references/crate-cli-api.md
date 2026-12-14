@@ -2,8 +2,8 @@
 
 ## Source baseline and inventory
 
-- Workspace version: `11.4.1`.
-- Authoritative checkout: `458466092c93645bca80286437286b4ac0b7bbbc`.
+- Workspace version: `11.5.0`.
+- Authoritative checkout: `5de9e243ea9f13c4e63b689f6c6580d50481b4db`.
 - Binary name: `crate` (`crate-cli/Cargo.toml:14-16`).
 - `crate-cli/src/lib.rs:7-28` publicly re-exports all public items from `bump`, `command`, `config`, `coverage`, `fmt`, `help`, `logger`, `manifest`, `publish`, `runner`, `sync`, and `version`. `cli`, `message`, and `tool` remain crate-private.
 - `crate-cli/src/fmt/mod.rs:1-12` publicly re-exports all public items from its private `driver`, `json`, `markdown`, `text`, `toml`, `web`, and `yaml` submodules. Formatter option builders remain crate-private.
@@ -32,7 +32,7 @@ Enum variants:
 
 No struct fields are public; fields are `pub(crate)` or private. Lombok-generated public methods follow these rules:
 
-- `get_<field>(&self)` returns a copy for `Copy` fields, otherwise `&FieldType`.
+- Lombok getters default to `&FieldType`; `Copy` fields are returned by value only with an explicit by-value strategy such as `#[get(type(copy))]`.
 - `get_mut_<field>(&mut self)` returns `&mut FieldType` where generated.
 - `set_<field>(&mut self, value: FieldType) -> &mut Self` consumes the value.
 - For `Option<T>` fields without `#[get(type(copy))]`, `get_<field>` clones and unwraps `T` and panics when `None`; `try_get_<field>` returns `&Option<T>`.
@@ -72,15 +72,15 @@ Defaults leave every threshold as `None`, set `manifest_path` to `Cargo.toml`, `
 
 | Signature | Behavior |
 | --- | --- |
-| `execute_bump(manifest_path: &str, bump_type: &BumpVersionType) -> Result<String, Box<dyn Error>>` (async) | Shared-version workspaces bump only `[workspace.package].version`; run `sync` afterward. Heterogeneous virtual workspaces bump every member and realign local path dependencies. Single crates bump `[package].version`. Unrelated TOML formatting is preserved. |
-| `execute_sync(manifest_path: &str) -> Result<SyncReport, SyncError>` (async) | Aligns existing local `[workspace.dependencies]` aliases and versions with member package names/versions; it does not add missing entries, and no-op runs do not write. |
-| `resolve_publish_order(manifest_path: &str) -> Result<Vec<Package>, PublishError>` (async) | Uses member declaration order, positions a root package when required, and rejects invalid local dependency order. It does not topologically sort members or perform a separate cycle scan. |
-| `execute_publish(manifest_path: &str, max_retries: u32) -> Result<Vec<PublishResult>, PublishError>` (async) | Ignores the supplied filename and uses its parent directory's `Cargo.toml` for both `sync` and order resolution, then publishes in resolved order, skips `publish = false`, and returns per-package results. A failed package does not stop later packages; `execute_cli` aggregates any failure into exit code `1`. Each package uses `cargo publish --allow-dirty --no-verify`; prior gates are therefore mandatory. Already-published versions count as success. |
+| `execute_bump(manifest_path: &str, bump_type: &BumpVersionType) -> Result<String, Box<dyn Error>>` (async) | Shared-version workspaces bump only `[workspace.package].version`; run `sync` afterward. Heterogeneous virtual workspaces bump only members with literal string `[package].version` fields, skipping inherited-version members, and rewrite only existing `version` fields on local path dependencies whose targets were bumped; missing dependency version fields are not added. Single crates bump `[package].version`. Unrelated TOML formatting is preserved. |
+| `execute_sync(manifest_path: &str) -> Result<SyncReport, SyncError>` (async) | Aligns existing local `[workspace.dependencies]` aliases and versions with member package names/versions; it does not add missing entries, and no-op runs do not write. Version precedence is `workspace.package.version`, then root `package.version`, then each member's literal `package.version`. Member paths must exist literally. |
+| `resolve_publish_order(manifest_path: &str) -> Result<Vec<Package>, PublishError>` (async) | Uses literal member declaration order. `*` handling is limited to scanning the pattern's parent directory for immediate subdirectories containing `Cargo.toml`, sorted by path; it is not full glob expansion. It positions a root package when required and validates top-level local `[dependencies]`/`[build-dependencies]` plus versioned `[dev-dependencies]` only; `target.*` sections and path-only dev-dependencies are ignored. It does not topologically sort members or perform a separate cycle scan. |
+| `execute_publish(manifest_path: &str, max_retries: u32) -> Result<Vec<PublishResult>, PublishError>` (async) | Runs `sync` before order resolution. Because `sync` treats member strings literally, glob members normally fail with `MemberManifestMissing`, so `execute_publish` currently requires literal member paths. It ignores the supplied filename and uses its parent directory's `Cargo.toml` for both `sync` and order resolution, then publishes in resolved order, skips `publish = false`, and returns per-package results. A failed package does not stop later packages; `execute_cli` aggregates any failure into exit code `1`. Each package uses `cargo publish --allow-dirty --no-verify`; prior gates are therefore mandatory. Already-published versions count as success. |
 | `is_already_published(stderr: &str) -> bool` | Recognizes registry messages treated as idempotent success. |
 | `is_rate_limited(stderr: &str) -> bool` | Recognizes registry rate-limit responses. |
 | `parse_rate_limit_wait_secs(stderr: &str) -> Option<u64>` | Parses the registry deadline relative to current time, clamps it to 0..=5 hours, and adds 30 seconds of skew allowance. |
 
-`execute_publish` retries non-rate-limit failures up to `max_retries` times after the initial attempt. Rate-limit waits are tracked separately, capped at 24 per package, and included in `PublishResult::retries`.
+`execute_publish` retries non-rate-limit failures up to `max_retries` times after the initial attempt, with exponential backoff of `2_u64.saturating_pow(attempt)` seconds. Rate-limit waits are tracked separately, capped at 24 per package, and included in `PublishResult::retries`.
 
 ### Formatting entry points
 
@@ -96,10 +96,10 @@ Defaults leave every threshold as `None`, set `manifest_path` to `Cargo.toml`, `
 Pipeline details:
 
 - `execute_unified_fmt` accepts a workspace directory or a manifest file. It runs the Rust stages only when the selected manifest exists.
-- `execute_fmt` resolves the workspace root from `--manifest-path` (default `Cargo.toml`). It invokes `cargo fmt` only after text scanning and, in write mode, derive sorting succeed; either earlier stage can return early with an error.
+- `execute_fmt` resolves the workspace root from `--manifest-path` (default `Cargo.toml`). A text-check failure returns before `cargo fmt --check`; in write mode, text scanning and derive sorting must succeed before `cargo fmt`, and a failed Rust stage prevents later stages.
 - Write-mode Clippy command: `cargo clippy --fix --workspace --all-targets --allow-dirty`, plus `--manifest-path` when supplied. If `cargo-clippy` is missing, crate-cli attempts `rustup component add clippy`.
 - `UnifiedFmtReport` counters cover only the text pass, not derive sorting, `cargo fmt`, or Clippy. In write mode, `files_formatted` counts changed files; in check mode it would count files needing changes, but a nonzero count is returned as `Err`.
-- Derive sorting handles single-line `#[derive(...)]` attributes, sorts trait names by lowercase Unicode order, and scans only the root/member `src/` trees.
+- Derive sorting handles single-line `#[derive(...)]` attributes, sorts trait names by lowercase Unicode order, and scans the root `src/` plus literal member `src/` paths; it does not expand globbed member patterns.
 
 ### Direct text formatters
 
@@ -141,7 +141,7 @@ All direct formatters are synchronous and operate on `&str`:
 Coverage constraints:
 
 - The intended threshold range is `0.0..=100.0`; CLI parsing and setters do not enforce it, so library callers should validate values.
-- Coverage accounting canonicalizes each `file_path` when possible and falls back to the original path on failure, then requires the resulting path to be under `repo_root` and end in `.rs`. It excludes root `target/`, nested `/target/`, root `tests/`, nested `/tests/`, and `/tests.rs`. `--exclude` always filters source paths by repository-relative directory prefix on a segment boundary; it is converted to Cargo `--exclude` package arguments only when no explicit package/workspace scope was supplied through coverage options or Cargo arguments.
+- Coverage accounting canonicalizes each `file_path` when possible and falls back to the original path on failure, then requires the resulting path to be under `repo_root` and end in `.rs`. It excludes root `target/`, nested `/target/`, root `tests/`, nested `/tests/`, and paths ending in `/tests.rs`; a repository-root file named exactly `tests.rs` is not excluded by that suffix check. `--exclude` always filters source paths by repository-relative path prefix on a segment boundary, including an exact file path or its descendants; it is converted to Cargo `--exclude` package arguments only when no explicit package/workspace scope was supplied through coverage options or Cargo arguments.
 - Duplicate file records and generic instantiations are folded by source coordinates. Full function coverage is deduplicated by function span; instantiation coverage counts raw function entries.
 - Each branch region contributes two outcomes. Incremental lines/branches are selected by changed start line; incremental regions/functions are selected when their spans intersect changed lines.
 - `json_out` is written before threshold failure is returned, so a structured report remains available for a failed gate.
@@ -169,8 +169,8 @@ Parser constraints:
 - In coverage mode, unrecognized tokens are forwarded in order through `CoverageOptions::cargo_args`; tokens after `--` go to `test_args`.
 - `--manifest-path` configures both `Args` and coverage options.
 - `--show-missed` without a numeric value uses 50. When omitted, missed files print only on gate failure, using the same default limit.
-- `--branch` or either branch threshold implies branch collection and auto-selects nightly when no nonempty toolchain is supplied.
-- `crate-cli/README.md` shows the misleading positional bump form. The help text describes `--target-dir` as forwarded, while implementation passes it through environment variables.
+- `--branch` or either branch threshold implies branch collection and auto-selects nightly only when `toolchain` is `None`. An explicitly empty `Some("")` toolchain emits no `+toolchain` argument. Passthrough `cargo_args` containing `--branch` or `--branch=...` have the same branch-collection effect.
+- `crate-cli/README.md` shows the misleading positional bump form. It also says arguments after `--` go directly to `cargo llvm-cov`; they are stored in `CoverageOptions::test_args` and placed after the separator for test binaries. The help text describes `--target-dir` as forwarded, while implementation passes it through environment variables. Help says `sync` aligns to `workspace.package.version`, but actual precedence is `workspace.package.version`, then root `package.version`, then each member's literal `package.version`; heterogeneous bump skips inherited-version members and rewrites only existing `version` fields on local path dependencies.
 
 ## Formatting matrix
 
@@ -195,7 +195,7 @@ Parser constraints:
 
 Canonical options use `tidy`, not external Prettier/Taplo binaries: two-space indentation, width 80, LF, single quotes for JavaScript/TypeScript strings, double quotes for TSX JSX attributes, JavaScript semicolons, bracket spacing, trailing commas, and preserved Markdown/YAML prose wrapping. TOML uses four-space indentation, width 80, LF, no key/array/inline-table reordering, and at most two consecutive blank lines.
 
-Recursive scanning skips symlinks and these directory names: `.git`, `.worktrees`, `.codegraph`, `.cache`, `target`, `node_modules`, `dist`, `tmp`, `results`, `results2`, `data`, `logs`, `uploads`, `debug`, and `pkg`. It reads `.prettierignore` only from the scan root, supports gitignore-style globs/negation, sorts discovered files, and uses a thread pool for four or more files. Unreadable/non-UTF-8 files are skipped silently but remain in the scanned count.
+Recursive scanning skips symlinks and these directory names: `.git`, `.worktrees`, `.codegraph`, `.cache`, `target`, `node_modules`, `dist`, `tmp`, `results`, `results2`, `data`, `logs`, `uploads`, `debug`, and `pkg`. It reads `.prettierignore` only from the scan root, applies ordered gitignore-style globs and file-level negation, sorts discovered files, and uses a thread pool once four files are present. Worker count is `min(available_parallelism, max(files / 10, 1), files)`, so actual fan-out starts at 20 files on a multi-core host. Ignored directories are pruned, so a later negated child cannot resurrect a file inside an ignored directory. Unreadable/non-UTF-8 files are skipped silently but remain in the scanned count.
 
 ## Downstream consumers
 
@@ -210,7 +210,7 @@ Both call `format_workspace_text_files` directly for a non-manifest single file 
 
 - Public re-exports: `crate-cli/src/lib.rs:7-28`, `crate-cli/src/fmt/mod.rs:1-12`.
 - Parser and help: `crate-cli/src/config/fn.rs:80-362`, `crate-cli/src/help/fn.rs:2-97`.
-- Formatting pipeline and scanning: `crate-cli/src/fmt/driver/fn.rs:171-395`, `431-509`, `775-1092`, `1133-1275`.
-- Formatter options: `crate-cli/src/fmt/options/fn.rs:8-58`, `crate-cli/src/fmt/driver/const.rs:1-148`.
-- Coverage accounting and execution: `crate-cli/src/coverage/fn.rs:17-164`, `336-773`, `890-1109`.
-- Publishing: `crate-cli/src/publish/fn.rs:219-325`, `417-448`, `481-623`.
+- Formatting pipeline and scanning: `crate-cli/src/fmt/driver/fn.rs:279-395`, `431-509`, `521-773`, `775-1093`, `1133-1275`.
+- Formatter options: `crate-cli/src/fmt/options/fn.rs:8-58`, `crate-cli/src/fmt/driver/const.rs:1-18,144-148`.
+- Coverage accounting and execution: `crate-cli/src/coverage/fn.rs:17-164`, `369-773`, `890-1109`.
+- Publishing: `crate-cli/src/publish/fn.rs:15-103`, `236-330`, `351-377`, `422-529`, `540-628`.

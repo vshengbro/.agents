@@ -1,6 +1,6 @@
 # Platforms, window and OS integration
 
-Source baseline: `euv` `0.73.1` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8`.
+Source baseline: `euv` `0.73.4` at `10419b9bbdf5352576bf98c124420d4dcd590e87`.
 
 Public items from `core/src/platform/`, `core/src/window/`, and the relevant
 `core/src/system/` modules are root-re-exported by `euv-core` and `euv`.
@@ -151,5 +151,9 @@ the platform directly. Layout uses logical pixels; the renderer applies the
 physical scale factor. `ViewportMetrics` and tiled-surface helpers preserve
 exact logical/physical mappings for lossless scaling.
 
-Relevant source tests: `core/tests/platform/`, `platform_bridge/`,
-`window_platform/`, `hidpi_lossless/`, and `perf_platforms/`.
+Web safe-area reads are sanitized against display mode, viewport/screen
+geometry, and canvas top offset before becoming `SafeAreaInsets`; ordinary
+browser-tab chrome must not create a blank top gap, while standalone/fullscreen
+and real notch/cutout insets remain protected. Relevant source tests include
+`core/tests/platform/`, `platform_bridge/`, `window_platform/`,
+`hidpi_lossless/`, and `perf_platforms/`.

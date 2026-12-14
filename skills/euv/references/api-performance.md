@@ -1,7 +1,7 @@
 # `euv-performance` public API and gates
 
 Source: `performance/src/` and `performance/observability/` at
-`1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`. Curated public API, not an exhaustive rustdoc dump. Examples are source-checked; benchmark numbers remain host/GPU specific and were not regenerated at this HEAD.
+`10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`. Curated public API, not an exhaustive rustdoc dump. Code examples were not compiled or executed; API names and signatures were checked only against source. Benchmark numbers remain host/GPU specific and were not regenerated at this HEAD.
 
 `performance` is a workspace member with its own manifest
 (`--manifest-path performance/Cargo.toml`). The root `euv` package excludes the
@@ -161,5 +161,14 @@ and default release, then scans marker strings. It does not build
 inspect every distribution archive. Pure-Rust protocol APIs are not
 `devtools`-gated and may retain protocol strings when linked, so the scan result
 is specific to the produced `euv-example` artifacts.
+
+At this baseline the release workflow packages Android `arm64-v8a`,
+`armeabi-v7a`, and `x86_64` APKs; macOS `arm64`/`x86_64`, Windows
+`x86_64`/`aarch64`, and Linux `x86_64`/`aarch64` native archives; an iOS
+simulator `arm64` app bundle plus iOS device `arm64` and simulator `x86_64`
+libraries; Web WASM; and `SHA256SUMS.txt`. Packaging uses release builds
+without explicit `devtools`;
+Android CI passes `--abi`, requires a release keystore, and verifies APK
+signatures. These workflows are separate evidence from Stage 4.
 
 The current CI coverage job installs `crate-cli` and runs `python3 -B scripts/test/coverage_runner.py crate coverage --profile coverage --line-threshold 78 --branch-threshold 58 --inc-line-threshold 90 --inc-branch-threshold 70 --base-ref <ref> --json-out dist/coverage/coverage-report.json --show-missed`. The wrapper validates the generated report before replacing the final output.

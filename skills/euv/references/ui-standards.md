@@ -1,6 +1,6 @@
 # EUV UI Design, Interaction, and Production Quality Standards
 
-This standard defines the mandatory UI, interaction, overlay, cross-platform consistency, and performance rules for building high-craft applications with `euv` and `euv-ui` (including `euv-example`, `euv-docs`, `euv-agent`, and downstream apps). Following this document lets engineers assemble polished, flicker-free, cross-platform interfaces rapidly without layout regressions.
+This standard defines the mandatory UI, interaction, overlay, cross-platform consistency, and performance rules for building high-craft applications with `euv` and `euv-ui` (including `euv-example`, `euv-docs`, and downstream apps). Following this document lets engineers assemble polished, flicker-free, cross-platform interfaces rapidly without layout regressions.
 
 ## 1. Floating Overlay & Dropdown Discipline (Zero Reflow, Zero Collapse Blank)
 
@@ -47,14 +47,14 @@ Every expandable popup attached to a trigger — including `EuvSelect`, `EuvMult
    - Keep chat/composer inputs responsive even while background streams or tool runs are active, and maintain exact spacing above soft keyboards with zero post-focus vertical bounce.
 2. **Code Blocks & Technical Surfaces**:
    - `EuvCodeBlock` hides expand/collapse toggles by default (`show_collapse_button = false`); when explicitly enabled, render an icon-only button rather than text labels.
-   - Support caller-supplied top-right header action lists (`EuvCodeBlockAction::icon`, `text`, `icon_text` via `.header_actions(...)` / `.header_action(...)`) for contextual actions such as preview close or export, and ensure fullscreen code views scroll long content reliably.
+   - Support caller-supplied top-right header actions constructed with `EuvCodeBlockAction::{icon,text,icon_text}` and installed via `.header_actions(...)` / `.header_action(...)`; use `.show_fullscreen_button(false)` when the built-in action is inappropriate, and ensure fullscreen code views scroll long content reliably.
    - Avoid redundant redraws of diagrams, charts, and diff views when data has not changed; never emit striped or flickering artifacts on partial updates.
 3. **Media & Lightbox Ergonomics**:
    - Never distort image aspect ratios; scale proportionally to fit narrow viewports without rendering redundant alt/logo caption text beneath images.
    - Do not show intrusive loading buttons over inline images; in image lightbox modals, display only clean zoom/reset/close controls with responsive mouse-wheel zoom steps.
 4. **Documentation (`euv-docs`) Consistency**:
    - Render the homepage catalog using `EuvTree` expanded to Level 1 by default.
-   - Vertically center every right-hand TOC entry with stretched left accent bars (`AlignItems::Stretch` + `AlignSelf::Stretch`) for multi-line items.
+   - Vertically center right-hand TOC entries with `Height::Min(30.0)`, `AlignItems::Center`, and a fixed 14 px centered accent bar; reserve stretched accent bars for wrapping page/Markdown headings.
    - Make top-bar breadcrumbs clickable across both fresh and cached page navigations.
    - On mobile, open the scoped project directory sidebar drawer directly from the header directory button (matching desktop scope) and omit redundant mobile bottom navigation bars.
 
@@ -77,7 +77,7 @@ Every expandable popup attached to a trigger — including `EuvSelect`, `EuvMult
    - Wrap heavy embedded 2D/3D/canvas views in `DeferredGameScene` with `freeze()` / `resume_clean()` so route transitions never drop frames and idle scenes settle to `0.0` FPS / `~0%` CPU.
    - Back every optimization with real reproducible benchmark & stress-test measurements (`euv-performance` and client stress suites) covering all modules and interaction paths — never rely on visual guesswork or fabricated metrics.
 2. **Automated UI Anomaly & E2E Gates**:
-   - Every UI change MUST pass all 11 `UiAnomalyRule` checks (including `PaintedTextOverlap`, clipping, overflow, zero-size interactive targets, and sibling displacement checks).
+   - Every UI change MUST pass all 11 `UiAnomalyRule` checks: edge inset, clipping/overflow, safe-area collision, sibling overlap, contrast, control-height parity, scroll trapping, reactive repaint, display-list z-order, dual scroll regions, and painted-text overlap.
    - For dropdowns and overlays, automated tests MUST verify: (a) sibling bounds before open == sibling bounds while open == sibling bounds during and after close (exact `0.0 px` reflow), (b) popup stays within viewport + safe-area bounds, and (c) Escape + outside-click close cleanly.
 
 ## 6. Rapid High-Quality App Assembly Checklist

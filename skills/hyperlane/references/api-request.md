@@ -1,6 +1,6 @@
 # http-request public API (client)
 
-> Source baseline: Hyperlane `23.6.1` / `cd1bf39bdcc26d67fd0c365da8a17930274f7548`.
+> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
 
 Crate name: `http-request` (directory `request/`). Use `http_request::*` directly; the `hyperlane` facade does not expose a public `http_request` module.
 

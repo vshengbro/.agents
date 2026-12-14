@@ -1,6 +1,6 @@
 # Media and system services
 
-Source baseline: `euv` `0.73.1` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8`.
+Source baseline: `euv` `0.73.4` at `10419b9bbdf5352576bf98c124420d4dcd590e87`.
 
 `core/src/media/` publicly re-exports `gif`, `image`, `types`, and `video`;
 `codec` is crate-private, while `player` contributes inherent methods to public
@@ -153,7 +153,10 @@ subscription is scope-cleaned. `DeviceMotionSample` provides
   `SharePayload`, `IslandPresentationMode`, `HapticStyle`, and
   `BiometricKind`. Helpers cover native actions, clipboard bridges, external
   URLs, WebView sheets, Live Activities, haptics, biometrics, tray,
-  notifications, announcements, and sharing.
+  notifications, announcements, and sharing. Clipboard APIs are
+  `write_system_clipboard`, `read_system_clipboard`, `cache_clipboard_text`,
+  `request_system_clipboard`, and `ClipboardReadCallback`; Web reads are
+  asynchronous with cache fallback, while native reads call back immediately.
 - Permissions: `PermissionManager`, `PermissionDescriptor`,
   `SystemPermission`, and `PermissionStatus`; use `check`, `set_status`, and
   `request`, and handle denied/restricted states.
@@ -181,6 +184,8 @@ IME composition cancellation explicitly.
 editing methods include:
 
 - `undo(&mut self) -> bool` and `redo(&mut self) -> bool`;
+- `cut_selected(&mut self) -> Option<String>` removes the active selection and
+  returns its UTF-8 text; disabled and password inputs return `None`;
 - `select_word_at_char(&mut self, char_idx: usize)` and
   `select_line_at_char(&mut self, char_idx: usize)`;
 - `backspace_to_line_start(&mut self)` and `delete_to_line_end(&mut self)`.

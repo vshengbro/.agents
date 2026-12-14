@@ -1,6 +1,6 @@
-# euv-ui 0.73.1 verification and protocol gates
+# euv-ui 0.73.4 verification and protocol gates
 
-> Baseline: `euv` `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
+> Baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
 > Source of truth: `cli/src/args/enum.rs`, `cli/src/verify/`, `automation/src/verify_protocol/`, `performance/observability/scripts/validate_verify_protocol.py`, and `performance/observability/baselines/v1.json`.
 
 ## 1. CLI surface
@@ -21,7 +21,7 @@ Usage: euv verify [OPTIONS]
   -h, --help                 print help
 ```
 
-`euv --version` reports `euv 0.73.1`. The binary is named `euv` in package `euv-cli`; use `cargo run -p euv-cli --bin euv -- ...` when invoking through Cargo. At this baseline `euv inspect --help` describes layout anomalies without a fixed count; `UiAnomalyRule::ALL.len()` is the source-derived rule count (`UI_ANOMALY_RULE_COUNT`), currently 11 including `PaintedTextOverlap`.
+The `euv` binary package version is `0.73.4`. The binary is named `euv` in package `euv-cli`; use `cargo run -p euv-cli --bin euv -- ...` when invoking through Cargo. At this baseline `euv inspect --help` describes layout anomalies without a fixed count; `UiAnomalyRule::ALL.len()` is the source-derived rule count (`UI_ANOMALY_RULE_COUNT`), currently 11 including `PaintedTextOverlap`.
 
 Suite selection:
 
@@ -36,11 +36,11 @@ Suite selection:
 
 ## 2. Minimum commands
 
-Run from the workspace root. CI and the pre-commit hook export
-`CARGO_INCREMENTAL=0`; `dev` and `release` profiles disable incremental
-compilation as well.
+Run from the workspace root. For the mandatory pre-merge formatting gate, run both `euv fmt` and `crate fmt` twice before the check commands. CI and the pre-commit hook export `CARGO_INCREMENTAL=0`; `dev` and `release` profiles disable incremental compilation as well.
 
 ```sh
+python3 -B scripts/package_version.py
+cargo run --profile cli-fast -p euv-cli --bin euv -- fmt --check
 cargo check -p euv-ui -p euv-docs -p euv-example
 cargo test -p euv-ui --lib
 cargo test -p euv-docs
@@ -91,6 +91,17 @@ cargo test -p euv-core --lib software_and_hardware_renderers_tab_advance_parity_
 cargo test -p euv-automation --lib painted_text_overlap_detector_catches_mixed_cjk_overflow_and_respects_shields_and_layers
 cargo test -p euv-core --lib tests::sync_lock::
 cargo test -p euv-ui --lib responsive_grid
+cargo test -p euv-ui --lib euv_input_right_click_context_menu_supports_select_all_copy_cut_and_paste
+cargo test -p euv-ui --lib code_block_hides_collapse_button_by_default_and_uses_icon_when_enabled
+cargo test -p euv-ui --lib code_block_custom_header_actions_retheme_and_invoke_callbacks
+cargo test -p euv-ui --lib markdown_image_preserves_aspect_ratio_on_narrow_viewport_and_omits_caption_text
+cargo test -p euv-core --lib secondary_right_click_dispatches_context_menu_without_triggering_click
+cargo test -p euv-core --lib take_cut_selection_returns_removed_text_and_none_when_unfocused
+cargo test -p euv-core --lib web_safe_area_css_parser_is_strictly_zero_when_absent_and_exact_when_present
+cargo test -p euv-core --lib aspect_ratio_and_auto_height_centered_column_keep_children_visible_inside_bounds
+cargo test -p euv-core --lib incremental_gpu_image_atlas_widens_to_4096_before_resetting_shelves
+cargo test -p euv-docs --lib docs_relative_markdown_links_resolve_readme_sibling_parent_underscore_and_anchors
+cargo test -p euv-docs --lib docs_toc_vertical_centering_and_clickable_topbar_and_article_breadcrumbs
 ```
 
 Use `python3 scripts/test/workspace_tests.py --dry-run` to inspect the split workspace commands. Run `python3 scripts/test/ui_verify.py example --suite quick` for the showcase, or use `agent` / `both` with `--agent-root` pointing to the matching checkout. `--suite matrix` and `--suite full` expand coverage. Its `--json-out` uses `euv-ui-check/v1`, not the CLI verification schema. A passing headless UI sweep is not a live device, GPU or release-performance verdict.
@@ -196,7 +207,7 @@ The CLI does not load this baseline implicitly. Pass `--baseline` explicitly to 
 | `example/tests/showcase/redesign` | `redesign_all_routes_mount_cleanly_with_zero_overflow_across_viewports`: 26 static routes plus injected `/promo-live` at 390×844, 1280×800, 1920×1080. `redesign_wcag_contrast_across_all_routes_light_and_dark`: 26 routes × 6 theme pairs at 1280×800 with a 3.0 contrast threshold. `all_26_pages_and_mixed_cjk_english_symbols_hidpi_2x_painted_text_zero_overlap`: 26 routes × 3 viewports × Light/Dark at 2x, plus mixed Markdown/HTML widgets, requiring zero `PaintedTextOverlap` findings |
 | `example/tests/showcase/fullscreen_parity` | 8 fullscreen routes × Light/Dark × compact/desktop with Shadcn; game exit-button checks |
 | `example/tests/showcase/platform` | 6 platform routes at 390×844 and 1920×1080 |
-| `docs/tests/viewer_fixes` | real `/directory` navigation, project-scoped sidebar behavior, catalog SHA copy auto-reset, static HTML copy reset |
+| `docs/tests/viewer_fixes` | real `/directory` navigation, project-scoped sidebar behavior, catalog SHA copy auto-reset, static HTML copy reset, relative README/index/Markdown link resolution, centered TOC rows, clickable top-bar/article breadcrumbs |
 
 Do not describe these as a 34-theme × 26-route runtime sweep. Theme-wide token/protocol checks and all-route scene tests are separate gates.
 

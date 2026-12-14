@@ -1,6 +1,6 @@
 # `euv-ui` design system, themes, hooks and routing
 
-Source: `ui/src/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
+Source: `ui/src/` at `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
 Names/signatures checked in source; examples were not compiled as standalone
 crates.
 

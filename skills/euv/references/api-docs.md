@@ -1,6 +1,6 @@
 # `euv-docs` public API
 
-Source: `docs/src/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
+Source: `docs/src/` at `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
 Curated public-API inventory, not an exhaustive rustdoc dump. Names and
 signatures were checked in source; examples are not compiled as standalone
 crates. Check the actual site builder version before interpreting a generated
@@ -109,7 +109,10 @@ Core types are `DocSite`, `DocPage`, `DocBlock`, `DocTocItem`,
 Useful `DocSite` methods include `search`, `find_by_route`, `search_entries`,
 `find_by_route_or_key`, `catalog_tree`, `resolve_readable_route`,
 `catalog_ordered_routes`, `section_ordered_routes_from_tree`,
-`section_ordered_routes`, and `resolved_lang`. `DocTocTreeNode::from_flat`
+`section_ordered_routes`, `resolved_lang`, `decode_percent_utf8`, and
+`resolve_doc_link`. `resolve_doc_link(current_route, href)` resolves relative,
+root-absolute, README/index, `.md`/`.html`, percent-encoded, parent-segment,
+query, and fragment links against the loaded site. `DocTocTreeNode::from_flat`
 builds the nested TOC. Public constants include `DEFAULT_DOC_TITLE`,
 `DOCS_SITE_TITLE`, `DOCS_SITE_TAGLINE`, `DOCS_OFFICIAL_LOGO_URL`,
 `EUV_DOCS_RELEASE_MARKER`, `DOCS_CATALOG_CARD_CLASS`, and
@@ -160,6 +163,11 @@ Native entry points:
   whether the active route has a non-empty scoped sidebar.
 - `DocsViewerState::section_ordered_routes(&self, route: &str) -> Vec<String>`
   reuses the cached catalog tree for section-scoped navigation.
+- `DocsViewerState::breadcrumb_trail_for_route(&self, route: &str) -> Vec<(String, String)>`
+  builds clickable top-bar/article breadcrumb segments from the catalog.
+- `DocsViewerState::bottom_nav_items` remains public for legacy consumers, but
+  the current viewer does not mount an `EuvBottomNav`; mobile directory access
+  uses the header drawer action.
 - `DocsViewerState::swipe_routes_with_section_barriers(&self) -> Vec<String>`
   inserts empty-string barriers between top-level projects.
 - Locale/history helpers: `build_locale_switch_url`,
@@ -173,7 +181,10 @@ Evidence: `docs/src/viewer/impl.rs`.
 WASM exports include `boot_wasm_docs_bundle`,
 `boot_wasm_docs_compressed_bundle`, `wasm_docs_render_route`, pointer, scroll,
 keyboard/text-input, resize, safe-area, tick, idle-settle, and frame-demand
-functions. Public constants include `DOCS_WINDOW_TITLE`,
-`DOCS_WINDOW_WIDTH = 1200`, `DOCS_WINDOW_HEIGHT = 800`, `DOCS_FLAG_HEADLESS`,
+functions. `wasm_docs_pointer_event_button` preserves DOM mouse-button values
+for context-menu dispatch, and `wasm_docs_cut_selected` cuts focused input text
+without invoking OS clipboard writes; the generated WASM wrapper exposes the
+matching `euv_docs_pointer_event_button` and `euv_docs_cut_selected` functions.
+Public constants include `DOCS_WINDOW_TITLE`, `DOCS_WINDOW_WIDTH = 1200`, `DOCS_WINDOW_HEIGHT = 800`, `DOCS_FLAG_HEADLESS`,
 `DOCS_FLAG_GENERATE`, `DOCS_FLAG_INTERACTIVE`, `DOCS_DIRECTORY_ROUTE`, and
 `DOCS_BNAV_CATALOG_ROUTE`.

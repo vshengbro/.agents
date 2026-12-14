@@ -1,6 +1,6 @@
-# `euv-ui` 0.73.1 theme and design tokens
+# `euv-ui` 0.73.4 theme and design tokens
 
-> Baseline: `euv` `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
+> Baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
 > This reference describes the typed token model in `ui/src/theme/` and offline brand image pipeline in `ui/src/brand/`. It does not describe a CSS variable layer. Examples are illustrative and were not compiled for this reference.
 
 ## 1. Token architecture
@@ -33,7 +33,7 @@ Evidence: `ui/src/theme/token/struct.rs`, `ui/src/theme/token/static.rs`, `ui/sr
 
 Each variant has a lowercase `as_str()` identifier in `ui/src/theme/scheme/const.rs`. There are 17 schemes × 2 modes = 34 token combinations. All schemes share canonical geometry; schemes differ in palette colors.
 
-`euv-ui` has **no Cargo features** in 0.73.1. Do not document or invoke `theme-*` feature flags for this crate. Scheme selection is runtime through `DesignScheme`; `ThemeMode::{Light, Dark}` is defined in `euv-core` and imported from `euv`.
+`euv-ui` has **no Cargo features** in 0.73.4. Do not document or invoke `theme-*` feature flags for this crate. Scheme selection is runtime through `DesignScheme`; `ThemeMode::{Light, Dark}` is defined in `euv-core` and imported from `euv`.
 
 Evidence: `ui/src/theme/scheme/enum.rs`, `ui/src/theme/scheme/impl.rs`, `ui/src/theme/scheme/const.rs`, `ui/Cargo.toml`, `core/src/style/sheet/enum.rs`.
 
@@ -158,7 +158,7 @@ Evidence: `ui/src/theme/token/const.rs`, `ui/src/theme/token/impl.rs`, `ui/src/c
 | `KEYBOARD_INPUT_BOTTOM_CLEARANCE_DP` | 16 | Focused-input clearance above soft keyboard |
 | `KEYBOARD_INPUT_TOP_CLEARANCE_DP` | 12 | Focused-input clearance below top chrome |
 
-`EuvPageContainer` defaults to `max_width: 1120 px`. The native `euv-docs` viewer uses its own crate-private `DOCS_RIGHT_TOC_WIDTH = 228`, `DOCS_ARTICLE_PROSE_MAX_WIDTH = 820`, and a 24 px gap; do not confuse those viewer internals with the public `euv-ui` constants. `SHELL_BOTTOM_NAV_MAX_WIDTH = 540` is crate-private example/shell policy, not a public token.
+`EuvPageContainer` defaults to `max_width: 1120 px`. The native `euv-docs` viewer uses its own crate-private `DOCS_RIGHT_TOC_WIDTH = 248`, `DOCS_ARTICLE_PROSE_MAX_WIDTH = 820`, and a 24 px gap; do not confuse those viewer internals with the public `euv-ui` constants. `SHELL_BOTTOM_NAV_MAX_WIDTH = 540` is crate-private example/shell policy, not a public token.
 
 Evidence: `ui/src/theme/token/const.rs`, `ui/src/component/layout/const.rs`, `core/src/scene/event/const.rs`, `ui/src/component/surface/struct.rs`, `docs/src/viewer/const.rs`.
 

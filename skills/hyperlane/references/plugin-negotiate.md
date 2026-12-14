@@ -1,6 +1,6 @@
 # hyperlane-plugin-negotiate
 
-> Source baseline: Hyperlane `23.6.1` / `cd1bf39bdcc26d67fd0c365da8a17930274f7548`.
+> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
 
 Source: `plugin/negotiate/src/` at the baseline above. The crate provides response coding negotiation and conditional `304` handling.
 

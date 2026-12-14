@@ -1,6 +1,6 @@
 # Native public export index
 
-Source: `euv` `0.73.1` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8`. This is a lookup index for the macOS ARM64 debug configuration, not a guarantee that a symbol is available on every target. It lists locally defined types, traits, aliases, functions, macros, statics and constants reachable from each library root. It omits associated items and foreign re-exports. Read the linked guides for signatures, examples and gates. Check [platforms](api-platform.md) separately for target-only APIs.
+Source: `euv` `0.73.4` at `10419b9bbdf5352576bf98c124420d4dcd590e87`. This is a lookup index for the macOS ARM64 debug configuration, not a guarantee that a symbol is available on every target. It lists locally defined types, traits, aliases, functions, macros, statics and constants reachable from each library root. It omits associated items and foreign re-exports. Read the linked guides for signatures, examples and gates. Check [platforms](api-platform.md) separately for target-only APIs.
 
 To trace a name, search this file for its exact spelling, open the indicated source directory, and follow the exports in the crate root. Source directories are not import paths. Import UI components from `euv_ui`; use `euv` for core and macros. On `wasm32` the facade additionally exports `console_error_panic_hook`, `js_sys`, `wasm_bindgen`, `wasm_bindgen_futures` and `web_sys`.
 
@@ -690,7 +690,7 @@ To recheck an export or a generated accessor, substitute the owning package in `
 - const: `HIGH_REFRESH_DEFAULT_HZ`, `MAX_REFRESH_RATE_HZ`, `MIN_REFRESH_RATE_HZ`, `PLATFORM_NAME_ANDROID`, `PLATFORM_NAME_HARMONY_OS`, `PLATFORM_NAME_HEADLESS`, `PLATFORM_NAME_IOS`, `PLATFORM_NAME_IPADOS`, `PLATFORM_NAME_LINUX`
 - const: `PLATFORM_NAME_MACOS`, `PLATFORM_NAME_MINIAPP`, `PLATFORM_NAME_QUICKAPP`, `PLATFORM_NAME_TERMINAL`, `PLATFORM_NAME_TERMINAL_CLI`, `PLATFORM_NAME_WEARABLE`, `PLATFORM_NAME_WEB`, `PLATFORM_NAME_WINDOWS`, `PRO_MOTION_MIN_ACTIVE_HZ`
 - enum: `DeviceFormFactor`, `PlatformKind`, `RawWindowHandle`
-- fn: `compute_frame_pacing`, `parse_css_safe_area_px`, `parse_web_safe_area_css`, `resolve_mobile_safe_area`, `resolve_safe_area_from_px`, `select_highest_refresh_mode`
+- fn: `compute_frame_pacing`, `parse_css_safe_area_px`, `parse_web_safe_area_css`, `resolve_mobile_safe_area`, `resolve_safe_area_from_px`, `sanitize_web_safe_area_insets`, `select_highest_refresh_mode`
 - struct: `DisplayModeInfo`, `FramePacingConfig`, `MobileSessionLifecycle`, `PlatformCapabilities`, `TouchPointerTracker`
 
 ### `core/src/platform/macos/`
@@ -1128,11 +1128,12 @@ To recheck an export or a generated accessor, substitute the owning package in `
 - const: `NATIVE_ACTION_CLIPBOARD`, `NATIVE_ACTION_EXIT`, `NATIVE_ACTION_FULLSCREEN`, `NATIVE_ACTION_HAPTIC`, `NATIVE_ACTION_IME`, `NATIVE_ACTION_ISLAND`, `NATIVE_ACTION_NOTIFY`, `NATIVE_ACTION_OPEN_URL`, `NATIVE_ACTION_PERMISSION`
 - const: `NATIVE_ACTION_PROTOCOL`, `NATIVE_ACTION_TOAST`, `NATIVE_ACTION_WEBVIEW`, `WEBVIEW_ACTION_CLOSE`, `WEBVIEW_ACTION_FRAME`, `WEBVIEW_ACTION_RELOAD`
 - enum: `BiometricKind`, `HapticStyle`, `IslandPresentationMode`
-- fn: `active_webview_sheet_target`, `cancel_pending_webview_sheet_open`, `clear_clipboard_cache`, `clear_clipboard_read_bridge`, `clear_link_action_history`, `clear_theme_query_bridge`, `close_webview_sheet_bridge`, `dispatch_native_action`, `has_pending_webview_sheet_open`
+- fn: `active_webview_sheet_target`, `cache_clipboard_text`, `cancel_pending_webview_sheet_open`, `clear_clipboard_cache`, `clear_clipboard_read_bridge`, `clear_link_action_history`, `clear_theme_query_bridge`, `close_webview_sheet_bridge`, `dispatch_native_action`, `has_pending_webview_sheet_open`
 - fn: `is_valid_external_url`, `is_webview_sheet_native_attached`, `last_opened_external_url`, `last_webview_sheet_frame`, `open_external_url`, `open_webview_sheet_bridge`, `open_webview_sheet_bridge_deferred`, `parse_colorfgbg_theme_hint`, `parse_linux_theme_hint`
-- fn: `parse_windows_apps_use_light_theme`, `query_system_theme_mode`, `read_system_clipboard`, `register_clipboard_read_bridge`, `register_native_action_bridge`, `register_theme_query_bridge`, `reload_webview_sheet_bridge`, `sync_webview_sheet_frame`, `webview_sheet_native_dispatch_counts`
+- fn: `parse_windows_apps_use_light_theme`, `query_system_theme_mode`, `read_system_clipboard`, `register_clipboard_read_bridge`, `register_native_action_bridge`, `register_theme_query_bridge`, `reload_webview_sheet_bridge`, `request_system_clipboard`, `sync_webview_sheet_frame`, `webview_sheet_native_dispatch_counts`
 - fn: `write_system_clipboard`
 - struct: `LiveActivityContent`, `LiveActivityHandle`, `PlatformServiceHub`, `SharePayload`, `SystemNotification`, `SystemTrayConfig`
+- type: `ClipboardReadCallback`
 
 ### `core/src/system/event/`
 
@@ -1397,10 +1398,10 @@ To recheck an export or a generated accessor, substitute the owning package in `
 - enum: `CodeLang`, `CodeTokenKind`, `EuvCodeBlockSizeMode`, `EuvCodeLanguage`, `EuvMarkdownAlertKind`, `EuvMarkdownAlign`, `EuvMarkdownBlock`, `EuvMarkdownInline`
 - fn: `format_latex_math`, `markdown_heading_slug`, `parse_code_fence_info`, `parse_markdown_blocks`, `parse_markdown_echart_option`, `parse_markdown_inlines`, `resolve_emoji_shortcode`, `resolve_markdown_asset_url`, `tokenize_code_line`
 - fn: `tokenize_code_line_stateful`, `tokenize_code_line_with_lang`
-- struct: `CodeSpan`, `CodeThemePalette`, `CodeTokenizerState`, `EuvCodeBlock`, `EuvMarkdown`, `EuvMarkdownDefItem`, `EuvMarkdownDefList`, `EuvMarkdownDetails`, `EuvMarkdownDivider`
+- struct: `CodeSpan`, `CodeThemePalette`, `CodeTokenizerState`, `EuvCodeBlock`, `EuvCodeBlockAction`, `EuvMarkdown`, `EuvMarkdownDefItem`, `EuvMarkdownDefList`, `EuvMarkdownDetails`, `EuvMarkdownDivider`
 - struct: `EuvMarkdownFootnote`, `EuvMarkdownFootnotes`, `EuvMarkdownHeading`, `EuvMarkdownImage`, `EuvMarkdownInlineCode`, `EuvMarkdownList`, `EuvMarkdownListItem`, `EuvMarkdownMath`, `EuvMarkdownParagraph`
 - struct: `EuvMarkdownQuote`, `EuvMarkdownTable`
-- type: `MarkdownStrCallback`
+- type: `CodeBlockActionCallback`, `MarkdownStrCallback`
 
 ### `ui/src/component/media/`
 
@@ -1678,8 +1679,8 @@ To recheck an export or a generated accessor, substitute the owning package in `
 ### `cli/src/builder/android/`
 
 - enum: `AndroidAbi`, `AndroidTargetKind`
-- fn: `append_stored_entries_to_zip`, `assert_release_binary_ai_schema_clean`, `build_android_apk`, `compute_ieee_crc32`, `compute_semver_version_code`, `count_ai_schema_markers`, `detect_android_toolchain`, `generate_android_host_project`, `parse_android_abi`
-- fn: `render_android_manifest_xml`, `render_mode_const_expr`, `resolve_android_ndk_host_tag`, `resolve_android_ndk_linker`, `resolve_workspace_semver`, `write_icon_or_fallback`
+- fn: `append_stored_entries_to_zip`, `assert_release_binary_ai_schema_clean`, `build_android_apk`, `compute_ieee_crc32`, `compute_semver_version_code`, `count_ai_schema_markers`, `decode_signing_base64`, `detect_android_toolchain`, `generate_android_host_project`, `parse_android_abi`, `parse_signing_env_file`
+- fn: `render_android_manifest_xml`, `render_mode_const_expr`, `resolve_android_ndk_host_tag`, `resolve_android_ndk_linker`, `resolve_android_signing_spec_with_env`, `resolve_workspace_semver`, `write_icon_or_fallback`
 - struct: `AndroidBuildConfig`, `AndroidBuildReport`, `AndroidToolchain`
 - type: `MobileIconWriter`
 
@@ -1929,7 +1930,7 @@ To recheck an export or a generated accessor, substitute the owning package in `
 - const: `FLAG_SOFTWARE`, `MACOS_CF_STRING_ENCODING_UTF8`, `MACOS_EVENT_TRACKING_RUN_LOOP_MODE`, `SHOWCASE_WINDOW_HEIGHT`, `SHOWCASE_WINDOW_TITLE`, `SHOWCASE_WINDOW_WIDTH`
 - enum: `ShowcaseWebCanvasContextFamily`, `ShowcaseWebPresentationPath`, `ShowcaseWebTimingSource`, `WebDeferredEvent`
 - fn: `apply_showcase_history_route`, `capture_showcase_screenshots`, `create_showcase_app`, `create_showcase_app_default`, `create_showcase_app_for_platform`, `create_showcase_app_for_platform_with_viewport`, `create_showcase_app_with_storage`, `create_showcase_app_with_viewport`, `default_showcase_render_config`
-- fn: `dispatch_automation_uri`, `map_web_dom_key`, `normalize_web_hash_route`, `resolve_web_hash_route`, `run_headless_smoke`, `showcase_has_active_game_viewport`, `sync_showcase_adaptive_if_changed`, `web_is_ime_composition_key`, `web_should_dispatch_text_input`
+- fn: `dispatch_automation_uri`, `map_web_dom_key`, `normalize_web_hash_route`, `resolve_web_hash_route`, `resolve_web_live_presentation_path`, `run_headless_smoke`, `showcase_has_active_game_viewport`, `sync_showcase_adaptive_if_changed`, `web_is_ime_composition_key`, `web_should_dispatch_text_input`
 - struct: `ShowcaseAdaptiveSyncKey`, `ShowcaseWebCanvasSlot`, `ShowcaseWebDualCanvasCoordinator`, `WebDeferredEventQueue`
 
 ### `example/src/pages/ai_studio/`

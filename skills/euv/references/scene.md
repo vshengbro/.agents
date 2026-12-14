@@ -1,6 +1,6 @@
 # Scene graph, ambient context, events, and lifecycle
 
-Source baseline: `core/src/scene/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
+Source baseline: `core/src/scene/` at `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
 
 Verification: names/signatures checked against this source tree. Code examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md). Runtime behavior requires target/device verification.
 
@@ -88,7 +88,7 @@ Public damage types include `DamageRegion` (from `render`), `DirtyRectSet`, `Dir
 - `set_keyboard_inset`, `request_keyboard_avoidance`, and `ensure_focused_input_visible_above_keyboard`;
 - `active_webview_node` and `set_active_webview_node`;
 - `effective_text_select_mode`, `is_node_selectable`, and `effective_selection_color`;
-- `text_selection`, `set_text_selection`, `clear_text_selection`, `get_selected_text`, `get_selected_text_within`, and `select_all_text`.
+- `text_selection`, `set_text_selection`, `clear_text_selection`, `get_selected_text`, `get_selected_text_within`, and `select_all_text`. `get_selected_text` prefers the focused input selection before falling back to scene text selection.
 
 `SelectionState::single(node_id, anchor_char, focus_char)` constructs a single-node character-range selection. Multi-node selection state is represented by the same public type and the tree's selection APIs.
 
@@ -110,11 +110,11 @@ The `PageRetention::Freeze` router drives subtrees through `freeze_subtree`, `fr
 
 ## Events and accessibility
 
-Handlers are attached per node, not delegated from a root. `Context` exposes `on_click`, `on_change`, `on_scroll`, `on_pointer_down`, `on_pointer_move`, `on_pointer_up`, `on_pointer_cancel`, `on_pointer_enter`, `on_pointer_leave`, `on_focus`, `on_blur`, `on_hover`, `on_key`, and `set_a11y`.
+Handlers are attached per node, not delegated from a root. `Context` exposes `on_click`, `on_context_menu`, `on_change`, `on_scroll`, `on_pointer_down`, `on_pointer_move`, `on_pointer_up`, `on_pointer_cancel`, `on_pointer_enter`, `on_pointer_leave`, `on_focus`, `on_blur`, `on_hover`, `on_key`, and `set_a11y`.
 
 - `EventHandler = Rc<RefCell<dyn FnMut(&Event)>>`.
 - `Event` carries a target `NodeId` and `EventKind`.
-- `EventKind` variants are `Click(Point)`, `PointerDown(Point)`, `PointerMove(Point)`, `PointerUp(Point)`, `PointerCancel`, `PointerEnter`, `PointerLeave`, `Scroll(Point)`, `KeyDown(KeyCode, Modifiers)`, `KeyUp(KeyCode, Modifiers)`, `TextInput(String)`, `Change(String)`, `Focus`, and `Blur`.
+- `EventKind` variants are `Click(Point)`, `ContextMenu(Point)`, `PointerDown(Point)`, `PointerMove(Point)`, `PointerUp(Point)`, `PointerCancel`, `PointerEnter`, `PointerLeave`, `Scroll(Point)`, `KeyDown(KeyCode, Modifiers)`, `KeyUp(KeyCode, Modifiers)`, `TextInput(String)`, `Change(String)`, `Focus`, and `Blur`. Secondary pointer-down dispatches the nearest context-menu handler without synthesizing `Click`; bubbling stops at portals, fixed-position barriers, or explicit event-propagation barriers.
 - `view!`'s `on_hover` installs the same handler for pointer enter and leave; `on_key` maps to key-down. `on_pointer_cancel` is available on `Context` but is not a `view!` property keyword.
 - `InputState` is the polled keyboard/pointer/scroll path for game loops, driven by `App::step_game_frame`.
 
@@ -126,7 +126,7 @@ Handlers are attached per node, not delegated from a root. `Context` exposes `on
 
 Constructors/builders include `NodeTransition::for_node`, `with_delay`, `with_duration`, `with_easing`, `with_opacity`, `with_offset`, `with_scale`, `with_hide_on_complete`, `route_enter`, `route_slide_enter`, `route_slide_exit`, `fade`, `slide_fade`, `modal_enter`, and `modal_exit`. `sample` and `is_complete` inspect a transition.
 
-`start_transition`, `tick_transitions(dt_secs)`, and `has_active_transitions()` advance/query transitions. `App::has_active_animations()` reports whether the frame loop must keep rendering. For strictly monotonic overlay motion, choose non-overshooting curves such as `EaseOutQuint` or `EaseOutCubic`.
+`start_transition`, `tick_transitions(dt_secs)`, and `has_active_transitions()` advance/query transitions. Transform changes invalidate subtree bounds so revealed controls remain hit-testable. `App::has_active_animations()` reports whether the frame loop must keep rendering. For strictly monotonic overlay motion, choose non-overshooting curves such as `EaseOutQuint` or `EaseOutCubic`.
 
 ## One-shot timeouts
 
@@ -165,7 +165,7 @@ The CLI dev server publishes `/__euv_ota/manifest.json`; production release endp
 
 ## Touch selection
 
-`SelectionState` stores character offsets, including selections across text nodes. Use `extract_from` for a single node only. `hit_test_handle` returns `Start` or `End`; `hit_test_toolbar` returns `Copy` or `SelectAll`. Both return `None` on a miss. `SceneTree::compute_touch_selection_overlay(viewport)` returns `None` for inactive selection. During a drag the toolbar is hidden. `provide_theme` automatically synchronizes touch-selection toolbar tokens through the provider memo; `clear_provided_theme` detaches the watcher. Call `ThemeTokens::sync_touch_selection_theme(&scene)` manually only for tokens that do not flow through the provider. Avoid retaining scene borrows across callbacks.
+`SelectionState` stores character offsets, including selections across text nodes. Use `extract_from` for a single node only. Touch-selection paint uses the themed accent only when it has sufficient chroma; neutral accents fall back to the default selection color. `hit_test_handle` returns `Start` or `End`; `hit_test_toolbar` returns `Copy` or `SelectAll`. Both return `None` on a miss. `SceneTree::compute_touch_selection_overlay(viewport)` returns `None` for inactive selection. During a drag the toolbar is hidden. `provide_theme` automatically synchronizes touch-selection toolbar tokens through the provider memo; `clear_provided_theme` detaches the watcher. Call `ThemeTokens::sync_touch_selection_theme(&scene)` manually only for tokens that do not flow through the provider. Avoid retaining scene borrows across callbacks.
 
 ```text
 impl SceneHandle {

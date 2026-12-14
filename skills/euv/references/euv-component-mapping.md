@@ -2,7 +2,7 @@
 
 Authoritative mapping from visual UI structures, Figma Auto-Layout frames, design tokens, and bespoke graphics to idiomatic native Rust `euv` (`view!`, keyless `style!`, `euv-macros`, `euv-core`) and `euv-ui` components.
 
-> Baseline: `euv` `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
+> Baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
 
 > **Important Boundary**: `euv` defaults to a zero-WebView, zero-DOM, zero-VDOM native Rust UI engine. Follow this skill for native `euv-ui` token, component, overlay, safe-area, and routing contracts. Never introduce CSS class registries or DOM tag templates. Always add `euv-ui` explicitly (`use euv::*; use euv_ui::*;`) because root `euv` re-exports `euv-core` and `euv-macros` only (never `euv-ui`).
 
@@ -137,7 +137,7 @@ impl MetricTile {
 ### Shell, Layout & Navigation
 | Visual Pattern in Mockup / Screenshot / PRD | Authoritative `euv-ui` Component | Key Restoration Notes |
 | :-- | :-- | :-- |
-| Full app chrome (sidebar + topbar + mobile drawer + bottom nav) | `EuvAppShell` | PC `>= 960px` persistent topbar + sidebar; Mobile `< 960px` topbar + drawer + floating `EuvBottomNav`; supports `auto_hide_chrome_on_scroll`, `brand_logo`, `top_bar_actions`, `breadcrumb`, `theme`, `route_signal` |
+| Full app chrome (sidebar + topbar + mobile drawer + bottom nav) | `EuvAppShell` | PC `>= 960px` persistent topbar + sidebar; Mobile `< 960px` topbar + drawer + floating `EuvBottomNav`; supports `auto_hide_chrome_on_scroll`, `brand_logo`, `top_bar_actions`, `breadcrumb`, `breadcrumb_trail`, `on_breadcrumb_click`, `theme`, `route_signal` |
 | Page root container & max-width centering | `EuvPage`, `EuvPageContainer` | Responsive padding + `CONTENT_MAX_WIDTH` (`960px`) |
 | Page title & subtitle header | `EuvHeader`, `EuvNavbar`, `EuvFooter` | Concise 1–2 word mobile navbar titles with `TextOverflow::Ellipsis` |
 | Sidebar route list / bottom capsule nav | `EuvSidebarNav`, `EuvBottomNav`, `EuvNavItem` | Pure percentage-flex active pill on `EuvBottomNav`; auto-scroll active sidebar item into view |
@@ -171,9 +171,9 @@ impl MetricTile {
 ### Data Display, Rich Content, Media, AI Chat & 3D
 | Visual Pattern | Authoritative `euv-ui` Component | Key Restoration Notes |
 | :-- | :-- | :-- |
-| Typography, badges, tags, avatars, vector icons, keycaps | `EuvTypography`, `EuvBadge`, `EuvTag`, `EuvAvatar`, `EuvIcon` (`EuvIconName`), `EuvKbd` | Prefer native vector `EuvIcon` (`Copy`, `Check`, `Maximize`, `Minimize`, `Close`, `Search`, `Sun`, `Moon`, `Palette`, `Menu`, `Play`, `Pause`, `Refresh`, `Trash`, `ChevronDown`, `ArrowLeft`, `ArrowRight`) |
+| Typography, badges, tags, avatars, vector icons, keycaps | `EuvTypography`, `EuvBadge`, `EuvTag`, `EuvAvatar`, `EuvIcon` (`EuvIconName`), `EuvKbd` | Prefer native vector `EuvIcon` (`Copy`, `Check`, `Maximize`, `Minimize`, `Close`, `Search`, `Sun`, `Moon`, `Palette`, `Menu`, `Play`, `Pause`, `Refresh`, `Trash`, `ChevronDown`, `ChevronUp`, `ChevronRight`, `ArrowLeft`, `ArrowRight`) |
 | Lists, trees, timelines, tables, data tables, virtualized lists, carousels | `EuvList`, `EuvItem`, `EuvTree`, `EuvTimeline`, `EuvTable`, `EuvDataTable`, `EuvVirtualList`, `EuvCarousel` | `EuvTimeline` aligns dots inline via `Flex::Direction(FlexDirection::Row)`; use `EuvVirtualList` for large datasets (>100 rows) |
-| Markdown, syntax-highlighted code blocks, Mermaid diagrams | `EuvMarkdown` (`EuvMarkdownTable`), `EuvCodeBlock` (`EuvCodeLanguage`), `EuvMermaid` | GFM/math/alerts; stretched `H1`/TOC accent bars; `EuvCodeBlockSizeMode::AutoExpand` + `TextOverflow::Clip` + `Markdown`/`Html` (or filename-inferred `Auto`) `Preview`/`Code` toggle (`default_preview`, `.allow_preview`); 11 vector Mermaid families + 2D scroll + fullscreen |
+| Markdown, syntax-highlighted code blocks, Mermaid diagrams | `EuvMarkdown` (`EuvMarkdownTable`), `EuvCodeBlock` (`EuvCodeLanguage`), `EuvMermaid` | GFM/math/alerts; stretched `H1` accents and centered TOC rows; aspect-ratio-preserving images without visible captions; `EuvCodeBlockSizeMode::AutoExpand` + `TextOverflow::Clip` + `Markdown`/`Html` (or filename-inferred `Auto`) `Preview`/`Code` toggle (`default_preview`, `.allow_preview`); optional collapse/fullscreen controls and `EuvCodeBlockAction` header actions; 11 vector Mermaid families + 2D scroll + fullscreen |
 | JSON-driven AI interface | `EuvAiDynamicUi`, `AiDynamicSpec`, `AiDynamicNode`, `AiDynamicOp` | Static, signal-backed, or raw JSON; progressive partial JSON requires `EuvAiDynamicUi::streaming_mode(true)`; bounded parser/evaluator; native widgets and isolated reactive state |
 | Charts & dashboards (20+ ECharts series or lightweight chart) | `EuvEChart` (`EuvChartOption`), `EuvChart` | Full Apache ECharts parity (`Line`, `Bar`, `Pie`, `Scatter`, `Radar`, `Candlestick`, `Heatmap`, `Treemap`, `Sunburst`, `Sankey`, `Gauge`, `Graph`, `GeoMap`, etc.) with zero top clipping, DataZoom, and fullscreen |
 | Video, audio, PDF, AI chat bubbles/traces/attachments | `EuvVideoPlayer`, `EuvAudioPlayer`, `EuvPdfViewer`, `EuvBubble`, `EuvAttachment`, `EuvTrace`, `EuvMarker`, `EuvQuestionnaire` | Media playback freezes to 0% CPU/GPU on `SystemEvent::Background` |

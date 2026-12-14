@@ -1,10 +1,10 @@
 # hyperlane-cli public API
 
-> Source baseline: Hyperlane `23.6.1` / `cd1bf39bdcc26d67fd0c365da8a17930274f7548`.
+> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
 
 Source: `cli/src/`.
 
-The CLI has **four subcommands** — `watch`, `new`, `template`, `fmt` — plus `-h`/`--help` and `-v`/`--version` flags. `bump`, `sync`, and `publish` come from the external `crate-cli`. The package defines one binary named `hyperlane`; its help/version strings identify the tool as `hyperlane-cli`, and the version is `env!("CARGO_PKG_VERSION")` (`23.6.1` at this baseline).
+The CLI has **four subcommands** — `watch`, `new`, `template`, `fmt` — plus `-h`/`--help` and `-v`/`--version` flags. `bump`, `sync`, and `publish` come from the external `crate-cli`. The package defines one binary named `hyperlane`; its help/version strings identify the tool as `hyperlane-cli`, and the version is `env!("CARGO_PKG_VERSION")` (`23.6.3` at this baseline).
 
 There is no separate subcommand help parser. `--help` is handled by the top-level parser wherever it is encountered; source-checked behavior is `watch --help` → top-level help/exit 0, `fmt --help` and `new --help` → top-level help/exit 0, but `template --help` → “Template type is required”/exit 1 because the template type remains unset. Use top-level `--help` for reliable usage output.
 
@@ -24,7 +24,7 @@ Command behavior and parser constraints:
 
 A single non-manifest file still runs text formatting and Hyperlane attribute normalization, but skips both workspace `cargo fmt` passes.
 
-See [SKILL.md §7 Verification and release](../SKILL.md#7-verification-and-release).
+See [SKILL.md §3 Verification and Delivery](../SKILL.md#3-verification--delivery).
 
 ### `command::enum`
 

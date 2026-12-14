@@ -3,15 +3,16 @@
 ## Source baseline
 
 - Repository: `crates-dev/ctares`.
-- Audited HEAD: `458466092c93645bca80286437286b4ac0b7bbbc`.
-- Workspace version: `11.4.1`; edition `2024`; resolver `2` (`Cargo.toml:1-6,22-24`).
+- Audited HEAD: `5de9e243ea9f13c4e63b689f6c6580d50481b4db`.
+- Workspace version: `11.5.0`; edition `2024`; resolver `2` (`Cargo.toml:1-6,22-24`).
 - The root is virtual: `[workspace.package]` and `[workspace]` exist, but no root `[package]`.
-- `cargo metadata --no-deps --format-version 1` reports **35 workspace members**, all at version `11.4.1`.
-- CI and the pre-commit hook export `CARGO_INCREMENTAL=0`; `dev`, `release`, `test`, and `bench` profiles set `incremental = false` (`Cargo.toml:90-112`).
+- Root package metadata is version `11.5.0`, edition `2024`, and license `MIT`. Local `[workspace.dependencies]` entries are `system-time`, `color-output`, `lombok-macros`, `stripe-pay-core`, and `recoverable-spawn`, each with a local path and version `11.5.0` (`Cargo.toml:1-6,63-68`).
+- `cargo metadata --no-deps --format-version 1 --locked --offline` reports **36 workspace members**, all at version `11.5.0`.
+- CI and the pre-commit hook export `CARGO_INCREMENTAL=0`; `dev`, `release`, `coverage`, `test`, and `bench` profiles set `incremental = false` (`Cargo.toml:91-140`).
 
 ## Workspace members, order, and package names
 
-Preserve the exact root `[workspace.members]` order (`Cargo.toml:24-60`):
+Preserve the exact root `[workspace.members]` order (`Cargo.toml:24-61`):
 
 | # | Member path | Package name |
 | ---: | --- | --- |
@@ -50,8 +51,9 @@ Preserve the exact root `[workspace.members]` order (`Cargo.toml:24-60`):
 | 33 | `utc-cron-expr` | `utc-cron-expr` |
 | 34 | `dotenv-typed` | `dotenv-typed` |
 | 35 | `hmac-sha256-sign` | `hmac-sha256-sign` |
+| 36 | `raw-ptr-cast` | `raw-ptr-cast` |
 
-The path `compare-version` has package name `compare_version`; preserve the path spelling in `[workspace.members]`. Root `README.md` and `AGENTS.md:9` independently state 35 crates. A comment in `crate-cli/src/publish/fn.rs:334` mentions "24 crates"; runtime publishing uses the current 35-member workspace order.
+The path `compare-version` has package name `compare_version`; preserve the path spelling in `[workspace.members]`. Root `README.md:23,126` and `AGENTS.md:9,20` independently account for 36 crates and include `raw-ptr-cast`. A comment in `crate-cli/src/publish/fn.rs:339` still mentions "24 crates"; runtime publishing uses the current member list.
 
 Actual workspace-local dependency edges reported by `cargo metadata`:
 
@@ -77,11 +79,26 @@ stripe-pay-client -> lombok-macros
 stripe-pay-client -> stripe-pay-core
 ```
 
-`resolve_publish_order` uses member declaration order, validates that each local dependency precedes its dependent, and positions a root package when member dependencies require it. The current virtual root has no root package.
+`resolve_publish_order` uses literal member declaration order and has only limited `*` handling: it scans the pattern's parent directory for immediate subdirectories containing `Cargo.toml`, sorted by path. It validates top-level local `[dependencies]`/`[build-dependencies]` and versioned `[dev-dependencies]` only, ignoring `target.*` sections and path-only dev-dependencies, and positions a root package when member dependencies require it. The current virtual root has no root package.
+
+## New `raw-ptr-cast` crate
+
+- Package/path: `raw-ptr-cast`; version inherits `11.5.0`; no dependencies (`raw-ptr-cast/Cargo.toml:1-12`, `cargo metadata`).
+- Role: zero-dependency, zero-cost raw pointer/address conversions, FFI casts, inline pinned storage, stack buffers, and `Vec<u8>` spare-capacity writing.
+- `src/lib.rs:6-13` re-exports six public structs from private modules: `RawAddr`, `RawPtr<T>`, `StackBuf<T, N>`, `InlineStorage<WORDS>`, `InlineDropGuard<T>`, and `VecSpareWriter<'a>`.
+- Public free functions are grouped in `src/addr/fn.rs` and `src/cast/fn.rs`: 18 functions for address capture, reference reconstruction, lifetime extension, `c_void`/typed pointer casts, `read_cast`, and unaligned offset reads/writes.
+- Safety boundary: unchecked shared reconstruction requires non-null, aligned, valid memory for the full returned lifetime and no conflicting mutable aliases; mutable reconstruction requires exclusive accessibility for that lifetime. `try_as_ref`/`try_as_mut` and `try_*_from_addr` check only null and alignment; callers still guarantee validity, initialization, aliasing/exclusivity, and lifetime.
+- `RawPtr<T>` is `Copy`, `Clone`, `Debug`, `PartialEq`, `Eq`, and `Hash`; equality and hashing use the numeric address. Mutation through a pointer created from a shared reference still requires exclusive provenance.
+- `InlineStorage::write_in_place` is unsafe. Callers must guarantee `Self::fits::<T>()` and that the slot holds no active undropped value. The implementation only debug-asserts `fits::<T>()`; violating either caller obligation is UB.
+- **Unsafe `InlineDropGuard` hazard at this baseline:** `InlineDropGuard::new` is safe and accepts any `RawPtr<T>`, while `Drop` unconditionally calls `drop_in_place`. It does not enforce valid, initialized, exclusively owned, drop-once preconditions. Safe code can construct it from a null, dangling, shared, or already-owned pointer and trigger an invalid or double drop (UB). Do not endorse or use it as a safe drop guard; the source must be corrected before safe use.
+- `StackBuf<T, N>` initializes elements on `try_push`, rejects overflow without losing the value, supports `Copy` slice extension, and drops only initialized elements.
+- `VecSpareWriter` reserves capacity, provides checked and unchecked writes, and commits exactly the written byte count from `Drop`, including unwind. Checked byte/slice writes do not partially advance on failure.
+- Nine integration tests cover address/lifetime helpers, null and misalignment checks, pointer traits and unaligned access, inline storage/drop guards, stack buffers, cast helpers, and checked/unchecked writers (`raw-ptr-cast/tests/`).
+- Focused verification: `cargo test -p raw-ptr-cast --all-features`; the audited run passed 9 tests with 0 failures.
 
 ## Verification gates
 
-`AGENTS.md:54-58` defines this mandatory pre-merge sequence:
+`AGENTS.md:54-58` defines the documented mandatory pre-merge sequence:
 
 1. Run `cargo run -p crate-cli -- fmt` twice.
 2. Require `cargo run -p crate-cli -- fmt --check` and `cargo fmt --all -- --check` to pass.
@@ -89,12 +106,18 @@ stripe-pay-client -> stripe-pay-core
 4. Pass `cargo run --release -p crate-cli -- coverage --line-threshold 100 --branch-threshold 100 --inc-line-threshold 100 --inc-branch-threshold 100 --base-ref origin/master --show-missed`.
 5. Bump `[workspace.package].version`, run `cargo run -p crate-cli -- sync`, verify docs, and merge via PR before cascading downstream upgrades.
 
+Automated enforcement differs from the documented policy in 11.5.0:
+
+- `.githooks/pre-commit:124-136` prints "100% full & incremental" but invokes `--line-threshold 98 --branch-threshold 98 --inc-line-threshold 100 --inc-branch-threshold 100`.
+- `.github/workflows/rust.yml:129-136` uses the same 98% full and 100% incremental thresholds.
+- Use the stricter documented 100% command locally; record the 98/98/100/100 automated gate when diagnosing CI or hook behavior.
+
 The repository hook `.githooks/pre-commit`:
 
 - builds release `crate-cli` (`.githooks/pre-commit:25-28`);
 - runs double `crate fmt` and auto-stages newly modified tracked files, not untracked files (`:50-72`);
 - invokes staged Rust/TOML gates unless the global pre-commit wrapper is active (`:75-104`);
-- runs both formatting checks, Clippy with `-D warnings`, workspace tests, the same 100% full/incremental line/branch coverage gate, and the release workspace check (`:106-139`).
+- runs both formatting checks, Clippy with `-D warnings`, workspace tests, the automated coverage gate, and the release workspace check (`:106-139`).
 
 Never bypass it.
 
@@ -113,7 +136,7 @@ Never bypass it.
 
 - Formatting: `cargo fmt --all -- --check`, then `cargo run -p crate-cli -- fmt --check` (`rust.yml:72-75`).
 - Tests: `cargo test --workspace --all-features -- --nocapture` (`:90-91`).
-- Coverage: release `crate-cli`, nightly `llvm-tools-preview`, `cargo-llvm-cov`, and 100% full/incremental line/branch thresholds; base ref is the PR base or `HEAD~1`/`HEAD` for pushes (`:93-143`).
+- Coverage: release `crate-cli`, nightly `llvm-tools-preview`, `cargo-llvm-cov`, 98% full line/branch thresholds, and 100% incremental line/branch thresholds; base ref is the PR base or `HEAD~1`/`HEAD` for pushes (`:93-143`).
 - Clippy: `cargo clippy --workspace --all-features --all-targets -- -D warnings` (`:145-160`).
 - Release build: `cargo check --release --workspace --all-features` (`:162-176`).
 - Publish runs only on `master` pushes after all gates pass. It runs `crate sync`, `crate fmt` twice, commits/pushes any resulting tracked changes, rechecks formatting and a clean tree, then runs `crate publish` (`:178-253`).
@@ -124,9 +147,16 @@ Supporting global scripts are `~/.agents/skills/rust-standards/scripts/rust_pre_
 
 ## Release behavior
 
-- `bump` updates `[workspace.package].version` for a shared-version workspace; run `sync` afterward to propagate it. It also supports single crates and heterogeneous virtual workspaces.
-- `sync` updates existing `[workspace.dependencies]` entries whose `path` matches a member. It rewrites version literals to the shared root version, or the member version in a heterogeneous workspace, and renames aliases to the member's actual `[package].name`. It preserves unrelated TOML formatting and skips already-aligned entries.
-- `publish` runs `sync`, resolves and validates member order, skips `publish = false`, retries per package, and returns `Vec<PublishResult>`. Already-published versions count as success for idempotent retries. Package publication uses `cargo publish --allow-dirty --no-verify`, so the preceding gates are the verification barrier.
+| Operation | Exact behavior at this baseline |
+| --- | --- |
+| `bump`: shared-version workspace | Bumps only `[workspace.package].version`; run `sync` afterward. |
+| `bump`: heterogeneous virtual workspace | Bumps only members with literal string `[package].version` fields, skipping inherited-version members. Rewrites only existing `version` fields on local path dependencies whose targets were bumped; it does not add missing dependency version fields. |
+| `bump`: single crate | Bumps `[package].version`. |
+| `sync` | Aligns existing `[workspace.dependencies]` aliases and versions with member package names/versions and does not add missing entries. Version precedence is `workspace.package.version`, then root `package.version`, then each member's literal `package.version`. Member paths must exist literally; no-op runs do not write. |
+| `publish` | Runs `sync` first, so it currently requires literal member paths; glob strings normally fail with `MemberManifestMissing`. Order resolution has only limited parent-directory scanning for `*`. Validation covers top-level local dependencies/build-dependencies and versioned dev-dependencies only, ignoring `target.*` sections and path-only dev-dependencies. It skips `publish = false`, retries per package, and returns `Vec<PublishResult>`; already-published versions count as success. |
+
+- Non-rate-limit retry backoff is `2_u64.saturating_pow(attempt)` seconds. Registry rate-limit waits are separate, capped at 24 per package, and included in `PublishResult::retries` (`crate-cli/src/publish/fn.rs:486-528`).
+- Package publication uses `cargo publish --allow-dirty --no-verify`, so the preceding gates are the verification barrier.
 - A release is not fully delivered until `setup`, `check`, `tests`, `coverage`, `clippy`, `build`, `publish`, and `release` are green and the expected version is live on `crates.io`.
 
 ## Tier 1 downstream cascade
@@ -135,16 +165,17 @@ The available authoritative downstream sources are:
 
 | Consumer | Source HEAD | Version | Direct ctares dependencies |
 | --- | --- | --- | --- |
-| `hyperlane` | `cd1bf39bdcc26d67fd0c365da8a17930274f7548` | `23.6.1` | `crate-cli`, `color-output`, `lombok-macros`, `tokio-broadcast` at `11.4.1` |
-| `euv` | `1ce61a7f3acca0758ce71e1adb3f21530db097a8` | `0.73.1` | `crate-cli`, `lombok-macros` at `11.4.1`; `hyperlane`, `hyperlane-plugin-sse` at `23.6.1` |
+| `hyperlane` | `0451299b089f06ab01de1593f41a133c1f890a5c` | `23.6.3` | `crate-cli`, `color-output`, `lombok-macros`, `tokio-broadcast` at `11.4.2` |
+| `euv` | `10419b9bbdf5352576bf98c124420d4dcd590e87` | `0.73.4` | `crate-cli`, `lombok-macros` at `11.4.1`; `hyperlane`, `hyperlane-plugin-sse` at `23.6.1` |
 
 Evidence:
 
-- `hyperlane/Cargo.toml:14-15` gives version `23.6.1`; `:112`, `:118`, `:121`, and `:123` pin the four direct ctares crates to `11.4.1`.
-- `euv/Cargo.toml:14-15` gives version `0.73.1`; `:66` and `:70` pin `crate-cli` and `lombok-macros` to `11.4.1`.
+- `hyperlane/Cargo.toml:14-15` gives version `23.6.3`; `:112`, `:118`, `:121`, and `:123` pin the four direct ctares crates to `11.4.2`.
+- `euv/Cargo.toml:14-15` gives version `0.73.4`; `:66` and `:70` pin `crate-cli` and `lombok-macros` to `11.4.1`.
 - `euv/cli/Cargo.toml:22-24` enables `hyperlane` and `hyperlane-plugin-sse` through the default `update-server` feature; `:36-37` marks both dependencies optional. `euv/Cargo.toml:67,73` pins both to `23.6.1`.
+- Neither audited downstream source directly depends on `raw-ptr-cast` yet.
 
-All six direct ctares pins are already `11.4.1` in the audited sources. The verified Tier 1 cascade order remains:
+The verified Tier 1 cascade order remains:
 
 1. Publish and verify the intended ctares shared version.
 2. Upgrade and publish `hyperlane` against the new ctares crates.
@@ -154,15 +185,20 @@ The available authoritative sources do not contain manifests for `hyperlane-quic
 
 ## Current source-documentation mismatches
 
-- `crate-cli/README.md` shows `crate bump minor`, but the parser accepts bump flags only and ignores unknown positional arguments. Use `crate bump --minor`.
-- `crate-cli/src/publish/fn.rs:334` mentions "24 crates"; the current workspace has 35 members.
+- `crate-cli/README.md:51` shows `crate bump minor`, but the parser accepts bump flags only and ignores unknown positional arguments. Use `crate bump --minor`.
+- `crate-cli/README.md:56` says arguments after `--` are forwarded directly to `cargo llvm-cov`; they go to `CoverageOptions::test_args` and then after the separator to test binaries.
+- `crate-cli/src/publish/fn.rs:339` mentions "24 crates"; the current workspace has 36 members.
 - Coverage help describes `--target-dir` as forwarded; implementation sets `CARGO_TARGET_DIR` and `CARGO_LLVM_COV_TARGET_DIR` instead.
+- Help says `sync` aligns to `workspace.package.version`; actual precedence is `workspace.package.version`, then root `package.version`, then each member's literal `package.version`. Heterogeneous bump skips inherited-version members and rewrites only existing `version` fields on local path dependencies.
+- `AGENTS.md:37,57` and the pre-commit echo request 100% full coverage, while the actual hook and CI use 98% full line/branch thresholds and 100% incremental thresholds.
 
 ## Source evidence index
 
-- Workspace shape and order: `Cargo.toml:1-6,22-60`; `AGENTS.md:9,28-38`.
+- Workspace shape and order: `Cargo.toml:1-6,22-61`; `AGENTS.md:9,20,28-38`; `README.md:23,126`.
+- New crate: `raw-ptr-cast/Cargo.toml`; `raw-ptr-cast/src/lib.rs`; `raw-ptr-cast/src/{addr,cast,inline,pointer,stack,writer}/`; `raw-ptr-cast/tests/`.
 - Public CLI surface: `crate-cli/Cargo.toml:14-16`; `crate-cli/src/lib.rs:7-28`.
 - Mandatory local gates: `AGENTS.md:54-58`; `.githooks/pre-commit:25-139`.
 - CI gates and publication: `.github/workflows/rust.yml:58-253`.
 - GitHub release creation: `.github/workflows/rust.yml:255-379`.
+- Publish ordering and retry: `crate-cli/src/publish/fn.rs:15-103,236-330,486-628`.
 - Downstream pins: `hyperlane/Cargo.toml:112,118,121,123`; `euv/Cargo.toml:66-73`; `euv/cli/Cargo.toml:22-24,34-38`.

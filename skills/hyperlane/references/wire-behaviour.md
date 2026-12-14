@@ -1,6 +1,6 @@
 # HTTP/1.x wire behaviour (RFC 9110 / 9112)
 
-> Source baseline: Hyperlane `23.6.1` / `cd1bf39bdcc26d67fd0c365da8a17930274f7548`.
+> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
 
 Source: `type/src/response/impl.rs`, `type/src/chunked/`, `type/src/stream/`, `core/src/protocol/`, and `request/src/request/parser/` at the baseline above.
 

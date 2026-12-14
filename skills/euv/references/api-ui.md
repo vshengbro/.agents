@@ -1,6 +1,6 @@
 # `euv-ui` public API
 
-Source: `ui/src/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
+Source: `ui/src/` at `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
 Curated public API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source; examples are **not compiled** as standalone crates.
 
@@ -74,11 +74,17 @@ view! {
 - Forms: `EuvInput`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented`,
   `EuvLabel`, `EuvForm`, `EuvTextarea`, `EuvNumberInput`, `EuvRadioGroup`,
   `EuvSlider`, `EuvSelect`, `EuvRating`, `EuvColorPicker`, `EuvTimePicker`,
-  `EuvTagInput`.
+  `EuvTagInput`. `EuvInput`, `EuvTextarea`, `EuvAutocomplete`,
+  `EuvSearchBar`, `EuvMentionInput`, and `EuvChatComposer` attach the native
+  right-click Cut/Copy/Paste/Select All menu; paste is sanitized for the input
+  mode and Web clipboard reads fall back to the process-local cache.
 - Layout: `EuvAppShell`, `EuvDivider`, `EuvPage`, `EuvActionRow`,
   `EuvStatGrid`, `EuvPageContainer`, `EuvPanel`, `EuvSpace`, `EuvGrid`,
   `EuvScrollArea`, `EuvSplitter`, `EuvNavbar`, `EuvFooter`,
-  `EuvButtonGroup`, `EuvToggle`.
+  `EuvButtonGroup`, `EuvToggle`. `EuvAppShell::breadcrumb_trail` binds
+  `Signal<Vec<(String, String)>>`, `on_breadcrumb_click` receives the selected
+  route, and `show_mobile_menu_button(false)` suppresses the built-in
+  hamburger when `mobile_header_actions` supplies the drawer toggle.
 - Media: `EuvImage`, `EuvSvgView`, `EuvGifPlayer`, `EuvLivePhoto`,
   `EuvVideoPlayer`, `EuvAudioPlayer`, `EuvPdfViewer`, `EuvHtmlView`.
 - Navigation/overlays: `EuvSidebarNav`, `EuvTabs`, `EuvNavItem`,
@@ -124,14 +130,23 @@ non-`wasm32`; SVG rasterization returns `None` on `wasm32`.
 - Drawing/query helpers: `render_echart_to_display_list`,
   `render_echart_in_viewport`, `hit_test_chart`, `EuvChartState`,
   `compute_chart_min_content_size`.
-- `EuvMarkdown`, `EuvCodeBlock`, `parse_markdown_blocks`,
-  `parse_markdown_inlines`, `parse_markdown_echart_option`,
-  `markdown_heading_slug`, `resolve_markdown_asset_url`, `tokenize_code_line`,
-  `format_latex_math`, `EuvMarkdownBlock`, `EuvMarkdownInline`,
-  `CodeThemePalette`, `CodeSpan`, `EuvCodeBlockSizeMode`.
+- `EuvMarkdown`, `EuvCodeBlock`, `EuvCodeBlockAction`, `CodeBlockActionCallback`,
+  `parse_markdown_blocks`, `parse_markdown_inlines`,
+  `parse_markdown_echart_option`, `markdown_heading_slug`,
+  `resolve_markdown_asset_url`, `tokenize_code_line`, `format_latex_math`,
+  `EuvMarkdownBlock`, `EuvMarkdownInline`, `CodeThemePalette`, `CodeSpan`,
+  `EuvCodeBlockSizeMode`.
 - `EuvCodeBlock::default_preview(bool)` starts Markdown/HTML blocks in Preview;
   `.allow_preview(false)` suppresses the toggle. The underlying prop is
-  `preview_disabled`; `default_preview` is the matching prop. `EuvMarkdown`
+  `preview_disabled`; `default_preview` is the matching prop. New toolbar
+  controls are `show_collapse_button(bool)` (default `false`),
+  `show_fullscreen_button(bool)` (sets the `Option<bool>` prop; omitted/`None`
+  defaults to visible),
+  `header_actions(Vec<EuvCodeBlockAction>)`, and `header_action(...)`. Construct
+  actions with `EuvCodeBlockAction::{icon,text,icon_text}`. Markdown and
+  Streaming Markdown forward `code_blocks_collapsed_by_default` to both
+  `collapsed_by_default` and `show_collapse_button`; direct `EuvCodeBlock`
+  callers must enable the toggle explicitly. `EuvMarkdown`
   exposes `code_preview_disabled` and `.allow_code_preview(bool)` for nested
   fenced blocks. Explicit `EuvCodeLanguage::{Markdown,Html}` enable preview;
   `Auto` also enables preview when its filename resolves through
@@ -176,13 +191,9 @@ Run the eight `ui/tests/html_preview/` cases and the separate code-preview toggl
 `allow_code_preview(false)` builder backed by `code_preview_disabled`; nested
 Markdown previews suppress their own code preview to prevent recursion. See
 [Rich Content](rich-content.md#3-markdown-code-and-mermaid).
-Source evidence: `ui/src/component/mod.rs:14`, `:40-48`;
-`ui/src/component/html_preview/fn.rs:1024`, `:1042`;
-`ui/src/component/html_preview/const.rs:1-8`;
-`ui/src/component/markdown/struct.rs:242-251`;
-`ui/src/component/markdown/impl.rs:659`, `:675`, `:695-705`;
-`ui/src/component/markdown/const.rs:785`, `:805-808`;
-`ui/src/component/html_preview/fn.rs:307-313`, `:434-438`.
+Source evidence: `ui/src/component/mod.rs`,
+`ui/src/component/html_preview/{const,fn}.rs`, and
+`ui/src/component/markdown/{const,fn,impl,struct}.rs`.
 
 - Documentation: `EuvDocToc`, `EuvDocTocItem`, `EuvDocPager`,
   `EuvDocPagerLink`, `EuvDocSectionNav`, `EuvDocSectionGroup`,
@@ -199,7 +210,9 @@ arguments or use the named setters.
   `ChatMessageData`, `ChatToolCall`, `ChatAttachment`, `EuvDiffViewer`,
   `EuvJsonTree`, `EuvLogViewer`, `EuvRichTextToolbar`; helpers include
   `compute_word_diff`, `compute_line_diff`, `flatten_json_tree`,
-  `filter_log_entries`, and `apply_markdown_format`.
+  `filter_log_entries`, and `apply_markdown_format`. `EuvChatMessage::full_width_bubble(true)`
+  stretches message cards to container width; the composer keeps Send visible
+  during streaming when a non-empty draft exists.
 - AI dynamic UI: `EuvAiDynamicUi`, `AiDynamicSpec`, `AiDynamicNode`,
   `AiDynamicOp`, `AiDynamicSource`, `AiDynamicStateMap`, `AiDynamicEvalScope`,
   `AiDynamicHostEvent`, `AiDynamicParseError`, `AiDynamicHostCallback`,
@@ -218,9 +231,7 @@ arguments or use the named setters.
   partial-JSON auto-closing and the live streaming badge for
   `AiDynamicSource::JsonSignal` require the explicit `.streaming_mode(true)`
   builder flag (or `streaming_mode: true` in `view!`); the default is `false`.
-  Source: `ui/src/component/ai_dynamic/mod.rs:8`, `struct.rs:5-145`,
-  `enum.rs:94-140`, `type.rs:4-7`, and `fn.rs:153`, `:163`, `:814`, `:944`,
-  `:1340`.
+  Source: `ui/src/component/ai_dynamic/{mod,struct,enum,type,fn}.rs`.
 - Data kit: `EuvKanbanBoard`, `EuvKanbanColumn`, `EuvKanbanCard`,
   `EuvDataGrid`, `EuvDataGridColumn`, `EuvDataGridSort`, `EuvDescriptions`,
   `EuvResult`, `EuvEmptyState`, `EuvTour`, `EuvNotificationCenter`,
@@ -302,9 +313,11 @@ Public types include `EuvViewport3DCameraState`,
   `ThemeTokens::resolve(scheme, mode)`, `ThemeTokens::key()`,
   `ThemeKey::resolve()`, and `card_style()` are the main entry points;
   `ThemeTokens::resolve_static` is crate-private.
-- Chrome policy: `EuvChromeLayoutPolicy::resolve`, `ResolvedChromeLayout`,
-  `ChromePosture`, `NavDockOrientation`, `NavDockPlacement`,
-  `ShellViewportMetrics`, `NavDockPresentation`, and `FullscreenSafeLayout`.
+- Chrome policy: `EuvChromeLayoutPolicy::{resolve,resolve_for_platform}`,
+  `ResolvedChromeLayout`, `ChromePosture`, `NavDockOrientation`,
+  `NavDockPlacement`, `ShellViewportMetrics`, `NavDockPresentation`, and
+  `FullscreenSafeLayout`. `resolve_for_platform` keeps Web top chrome flush
+  when no physical top inset exists while preserving side cutout clearance.
 
 See [Theme](theme.md) for the scheme/token contract and [Pitfalls](pitfalls.md)
 for known source/help inconsistencies.
@@ -314,5 +327,6 @@ for known source/help inconsistencies.
 - `EuvButton::loading(bool)` defaults to false. `disabled_signal` and `loading_signal` take a `Signal<bool>` each and override the corresponding static flag. Either state suppresses activation. Bind a pending request using `button.loading_signal(pending)`.
 - `EuvHeader` and `EuvStatCard` accept `.style(value)` for `Into<Option<Style>>`. `game_viewport_frame_style(tokens, height_px)` returns the inline viewport frame `Style`.
 - `EuvResponsiveGrid::resolve_balanced_columns(5, 4)` returns 3. `partition_balanced_rows(5, 4)` gives `[[0, 1, 2], [3, 4]]`. The column count is at least one; empty input returns no rows.
+- Tree selection uses `EuvTreeNode::with_id(...)` / `node_id()` and falls back to the label when no id is set; `EuvTree::default_expanded(false)` starts branches collapsed. `EuvIconName` includes `ChevronDown`, `ChevronUp`, and `ChevronRight`.
 - Configure code selection with `EuvDiffViewer::{text_select,selectable}` or `EuvMarkdown::{code_text_select,code_selectable}`. Diff lines default to `TextSelectMode::None`; Markdown code defaults to `SelectAndCopy`. `StreamingMdInline` supports `Underline`, `Highlight`, `Kbd`, `Sup` and `Sub` with string payloads. Handle `StreamingMdBlockKind::Html { source }` and `Details { summary, body, is_open }` in block renderers.
 - `ThemeTokens::touch_selection_toolbar_theme()` yields a `TouchSelectionToolbarTheme`; `sync_touch_selection_theme(&scene)` installs it for a `SceneHandle`.

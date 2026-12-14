@@ -1,6 +1,6 @@
 # Rendering, adaptive GPU, compute and render graph
 
-Source baseline: `euv` `0.73.1` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8`.
+Source baseline: `euv` `0.73.4` at `10419b9bbdf5352576bf98c124420d4dcd590e87`.
 
 Public items from `core/src/render/` are root-re-exported by `euv-core` and the
 `euv` facade. Names/signatures were checked against source; examples are
@@ -54,7 +54,7 @@ Adaptive offscreen 3D/water resolution is floored at
 passes prefer 4x MSAA when the device supports it; WebGL2 selects 4x, 2x, or no
 MSAA from `MAX_SAMPLES` and framebuffer completeness. Evidence: `core/src/render/adaptive/const.rs:45-48`,
 `core/src/render/gpu/fn.rs:2070-2075`, and
-`core/src/platform/web/fn.rs:2592-2664`.
+`core/src/platform/web/fn.rs:2787-2850`.
 
 ## GPU compute layout (`core/src/render/compute/`)
 
@@ -108,7 +108,9 @@ GPU layout.
 - Incremental atlases: `IncrementalGpuGlyphAtlas`, `GpuGlyphPlacement`,
   `IncrementalGpuImageAtlas`, and `GpuImagePlacement`. Use their
   `insert_or_get`, sync, dirty-rect, and flush methods rather than replacing the
-  atlas each frame.
+  atlas each frame. The image atlas widens up to `4096` before resetting
+  shelves; retained hardware batch identity includes both image-atlas revision
+  and shelf-reset epoch.
 - Dirty uploads: `coalesce_dirty_buffer_spans`.
 - Defaults: `RENDER_GRAPH_DEFAULT_MAX_IN_FLIGHT = 2`,
   `RENDER_GRAPH_DIRTY_SPAN_GAP_BYTES = 256`, glyph/image atlases start at
@@ -156,7 +158,10 @@ Constants: `GPU_UPLOAD_BELT_MAX_BYTES_PER_FRAME = 4 MiB`,
 `submit_native_gpu_batches` has a real Metal submission path on Apple targets;
 other targets retain the public function but do not provide equivalent physical
 GPU execution. Treat zero timestamps and `Unobservable` timing as missing
-measurements, not successful zero-cost frames.
+measurements, not successful zero-cost frames. Direct-GPU frame-image packing
+tries slot caps `2044`, `1020`, `508`, and `252` within the byte/dimension
+budget, downscaling oversized crops with bilinear filtering instead of dropping
+visible images.
 
 ## Shader precompilation
 
@@ -189,7 +194,7 @@ Direct GPU text compilation uses the active font provider's native/deterministic
 mode, applies `bearing_x`, and steps spaces/tabs through
 `measure_effective_glyph_advance_phys`; line advances are not shrunk to fit,
 so wrapping, ellipsis, and clipping remain the only overflow controls
-(`core/src/render/gpu/fn.rs:5668-5723`).
+(`core/src/render/gpu/fn.rs:5905-5997`).
 Software rendering uses the same advances and bearings
 (`core/src/render/software/impl.rs:3485`, `:3571`, `:3607`). See
 [Fonts](api-fonts.md) for feature/target gates and tests.

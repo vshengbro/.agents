@@ -1,6 +1,6 @@
 # euv-macros syntax reference
 
-Source baseline: `macros/src/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
+Source baseline: `macros/src/` at `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
 
 Scope: names, grammar, generated contracts, and target gates checked against the macro implementations and `macros/tests/expansion/`. Code examples are illustrative and were not compiled as standalone crates. Run `cargo test -p euv-macros --test expansion` for expansion coverage.
 

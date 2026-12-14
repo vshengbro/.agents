@@ -1,6 +1,6 @@
 # Layout and style
 
-Source baseline: `core/src/layout/` and `core/src/style/` at `1ce61a7f3acca0758ce71e1adb3f21530db097a8` / `0.73.1`.
+Source baseline: `core/src/layout/` and `core/src/style/` at `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
 
 Verification: names/signatures checked against this source tree. Focused tests are listed in [verification.md](verification.md). Standalone examples remain uncompiled.
 
@@ -86,7 +86,7 @@ See [Macros](api-macros.md) for the one-rule-per-line/no-semicolon grammar.
 
 `FitContent` requests intrinsic content-hugging sizing instead of cross-axis stretching. The source test `length_fit_content_hugs_in_column_and_centers_vertically_in_row` covers a `FitContent` pill inside a stretched column and the same pill vertically centered inside an `Flex::AlignItems(AlignItems::Center)` row. GPU length encoding treats `FitContent` like `Auto` because it requires intrinsic CPU measurement.
 
-## Typed style enums (0.73.1)
+## Typed style enums (0.73.4)
 
 `style!` now accepts domain rules rather than standalone property wrappers:
 
@@ -105,7 +105,7 @@ Scalar resolution is deterministic: `FlexFactor::{None,One,Number}` resolves to 
 
 ## Layout engine
 
-`LayoutEngine::compute(&mut self, tree: &mut SceneTree, viewport: Size) -> LayoutStats` is the main entry point. It walks the retained graph, skips clean subtrees, measures text, and fills each node's `LayoutBox`.
+`LayoutEngine::compute(&mut self, tree: &mut SceneTree, viewport: Size) -> LayoutStats` is the main entry point. It walks the retained graph, skips clean subtrees, measures text, and fills each node's `LayoutBox`. Aspect-ratio resolution clamps derived width/height to min/max bounds and then reduces the other axis when a finite max bound would otherwise be exceeded; tests cover auto-height centered columns keeping children visible.
 
 Related methods:
 
