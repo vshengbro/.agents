@@ -59,7 +59,7 @@ The root `euv` package plus eight `[workspace.members]` produce nine metadata pa
 - [Public export index](references/exports.md): find the owning crate and source group before selecting a guide.
 
 - Verification protocol & non-regression gates: [protocol-schema.md](references/protocol-schema.md), [verification.md](references/verification.md), [validate_verify_protocol.py](scripts/validate_verify_protocol.py)
-- UI component & theme standards: [public-api.md](references/public-api.md), [design-tokens.md](references/design-tokens.md), [component-templates.md](references/component-templates.md), [cross-platform-runtime.md](references/cross-platform-runtime.md), [rich-content.md](references/rich-content.md)
+- UI component & theme standards: [ui-standards.md](references/ui-standards.md), [public-api.md](references/public-api.md), [design-tokens.md](references/design-tokens.md), [component-templates.md](references/component-templates.md), [cross-platform-runtime.md](references/cross-platform-runtime.md), [rich-content.md](references/rich-content.md)
 - 1:1 multimodal design restoration & pixel QA: [modality-pipelines.md](references/modality-pipelines.md), [euv-component-mapping.md](references/euv-component-mapping.md), [pixel-1to1-qa-protocol.md](references/pixel-1to1-qa-protocol.md)
 - Macros and `view!` grammar: [api-macros.md](references/api-macros.md)
 - Core facade and dynamic OTA: [api-core.md](references/api-core.md), [api-fonts.md](references/api-fonts.md)

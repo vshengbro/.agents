@@ -146,6 +146,7 @@ Source tests cover serial/parallel geometry parity across grid, flex, scroll, an
 
 - **Logical pixels everywhere.** DPI scale is applied by the renderer; a `Width::Size(Length::Number(100.0))` box is 100 logical px on a 2x display.
 - **No cascade.** Two rules never “win” over each other; the last builder call sets the property. Sharing styles means calling the same `style!`-generated constructor.
+- **Balanced homogeneous rows & grids (no orphan wraps).** Whenever a row or grid displays multiple homogeneous elements (buttons, cards, metric tiles, quick-action chips), distribute horizontal space evenly (`Flex::Grow(FlexFactor::One)` / `EuvResponsiveGrid`), prefer even column counts (`2`, `4`, …), and avoid wrapping a single orphan item onto its own row (`item_count % cols == 1` steps down to an even or balanced split such as `2 + 2` or `3 + 2`). When narrow viewports still force an odd or partial final row, stretch the final row's item(s) across `100%` of the container width so there is no awkward half-empty stub.
 - **Text measurement is part of layout** (`core/src/font/measurer/`), so intrinsic text size is known before paint and layout does not depend on paint-time reflow.
 - **Responsive behavior** comes from `ResponsiveStyle::resolve` plus the `Context` breakpoint signal, not media queries.
 - **Damage tracking is explicit.** `SceneTree::collect_paint_damage(scale)` returns the `DamageRegion` to rasterize, and `FrameStats::get_pixels_shaded()` reports how much of the framebuffer changed.
