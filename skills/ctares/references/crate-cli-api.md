@@ -2,8 +2,8 @@
 
 ## Source baseline and inventory
 
-- Workspace version: `11.5.0`.
-- Authoritative checkout: `5de9e243ea9f13c4e63b689f6c6580d50481b4db`.
+- Workspace version: `11.7.0`.
+- Authoritative checkout: `126b0ad74910479d4e4ba2dd3a8f30784aed115f`.
 - Binary name: `crate` (`crate-cli/Cargo.toml:14-16`).
 - `crate-cli/src/lib.rs:7-28` publicly re-exports all public items from `bump`, `command`, `config`, `coverage`, `fmt`, `help`, `logger`, `manifest`, `publish`, `runner`, `sync`, and `version`. `cli`, `message`, and `tool` remain crate-private.
 - `crate-cli/src/fmt/mod.rs:1-12` publicly re-exports all public items from its private `driver`, `json`, `markdown`, `text`, `toml`, `web`, and `yaml` submodules. Formatter option builders remain crate-private.
@@ -55,6 +55,32 @@ No struct fields are public; fields are `pub(crate)` or private. Lombok-generate
 `CoverageOptions` fields: `manifest_path`, `line_threshold`, `branch_threshold`, `region_threshold`, `function_threshold`, `instantiation_threshold`, `inc_line_threshold`, `inc_branch_threshold`, `inc_region_threshold`, `inc_function_threshold`, `base_ref`, `toolchain`, `target_dir`, `packages`, `excludes`, `all_features`, `keep_profraw`, `branch`, `show_missed`, `json_out`, `raw_json_out`, `input_json`, `cargo_args`, `test_args`, `cargo_bin`, and `git_bin`.
 
 Defaults leave every threshold as `None`, set `manifest_path` to `Cargo.toml`, `base_ref` to `HEAD`, `all_features` to `true`, all other booleans to `false`, all vectors empty, and `cargo_bin`/`git_bin` to `cargo`/`git` (`crate-cli/src/coverage/impl.rs:4-39`).
+
+## Compiled library usage
+
+The exact example below was compiled and run with `cargo run -p crate-cli --example skill_api_probe --offline` in a disposable `git archive` of the pinned HEAD. It is not a source-tree doctest; the API inventory above is source-checked.
+
+```rust
+use std::path::Path;
+
+use crate_cli::{
+    check_optional_threshold, detect_format_kind, format_text_by_path, CommandType,
+    FileFormatKind,
+};
+
+fn main() {
+    let kind: FileFormatKind = detect_format_kind(Path::new("demo.json"));
+    assert_eq!(kind, FileFormatKind::Json);
+    let formatted: String = format_text_by_path(Path::new("demo.json"), "{\"answer\":42}");
+    assert!(formatted.contains("answer"));
+    let (percent, passed): (f64, bool) = check_optional_threshold(9, 10, Some(90.0));
+    assert_eq!(percent, 90.0);
+    assert!(passed);
+    let _: CommandType = CommandType::Fmt;
+}
+```
+
+For CLI embedding, call `parse_args_from` with an iterator that includes `argv[0]`, then await `execute_cli(&args)` inside a Tokio runtime. For framework formatting, await `execute_unified_fmt(root, check)`; unlike `execute_fmt`, it never runs Clippy fix.
 
 ## Root function inventory
 
@@ -170,7 +196,7 @@ Parser constraints:
 - `--manifest-path` configures both `Args` and coverage options.
 - `--show-missed` without a numeric value uses 50. When omitted, missed files print only on gate failure, using the same default limit.
 - `--branch` or either branch threshold implies branch collection and auto-selects nightly only when `toolchain` is `None`. An explicitly empty `Some("")` toolchain emits no `+toolchain` argument. Passthrough `cargo_args` containing `--branch` or `--branch=...` have the same branch-collection effect.
-- `crate-cli/README.md` shows the misleading positional bump form. It also says arguments after `--` go directly to `cargo llvm-cov`; they are stored in `CoverageOptions::test_args` and placed after the separator for test binaries. The help text describes `--target-dir` as forwarded, while implementation passes it through environment variables. Help says `sync` aligns to `workspace.package.version`, but actual precedence is `workspace.package.version`, then root `package.version`, then each member's literal `package.version`; heterogeneous bump skips inherited-version members and rewrites only existing `version` fields on local path dependencies.
+- `crate-cli/README.md` says arguments after `--` go directly to `cargo llvm-cov`; they are stored in `CoverageOptions::test_args` and placed after the separator for test binaries. The help text describes `--target-dir` as forwarded, while implementation passes it through environment variables. Help says `sync` aligns to `workspace.package.version`, but actual precedence is `workspace.package.version`, then root `package.version`, then each member's literal `package.version`; heterogeneous bump skips inherited-version members and rewrites only existing `version` fields on local path dependencies.
 
 ## Formatting matrix
 

@@ -1,6 +1,6 @@
 # Hyperlane pitfall index
 
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
 Use this as a pre-change checklist. Details live in the linked reference; source and compiler output remain authoritative.
 
@@ -45,6 +45,8 @@ Use this as a pre-change checklist. Details live in the linked reference; source
 | Confusing compression with negotiate | `plugin/compression` and `plugin/negotiate` both exist with different responsibilities | [plugins](plugins.md#compression-and-negotiate-coexist) |
 | Assuming a dependency mutates a manual `Server` | Attribute hooks enter inventory; `#[hyperlane]` or explicit `handle_hook` installs them | [plugins](plugins.md#attachment-model) |
 | One plugin `init` contract | Most return `&'static Self`; logger/negotiate/static-files/rewrite have fallible contracts | [plugins](plugins.md#configuration-contracts-are-not-uniform) |
+| Assuming a cancelled cache load strands waiters | The leader drop guard publishes `None`, removes the key, and wakes followers | [api-plugins](api-plugins.md#hyperlane-plugin-cache) |
+| Assuming every capacity check starts a purge | Rate-limit and session stores single-flight capacity-triggered purges | [api-plugins](api-plugins.md), [plugins](plugins.md) |
 | Six CLI subcommands | Four subcommands: `watch`, `new`, `template`, `fmt`; help/version are flags | [api-cli](api-cli.md) |
 | Duplicate fmt passes | Unified fmt already runs `cargo fmt`; Hyperlane reruns it only after attribute changes | [api-cli](api-cli.md) |
 | Treating `Cargo.lock` as generated/ignored | The root lock is tracked and authoritative; use `--locked` and require no diff after formatting/sync | [bench](bench.md), [release](release-bump-flow.md) |

@@ -1,7 +1,7 @@
 # `euv-performance` public API and gates
 
 Source: `performance/src/` and `performance/observability/` at
-`10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`. Curated public API, not an exhaustive rustdoc dump. Code examples were not compiled or executed; API names and signatures were checked only against source. Benchmark numbers remain host/GPU specific and were not regenerated at this HEAD.
+`f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`. Curated public API, not an exhaustive rustdoc dump. Code examples were not compiled or executed; API names and signatures were checked only against source. Benchmark numbers remain host/GPU specific and were not regenerated at this HEAD.
 
 `performance` is a workspace member with its own manifest
 (`--manifest-path performance/Cargo.toml`). The root `euv` package excludes the
@@ -41,10 +41,10 @@ Use `allocation_tracking_active()` to check.
 
 - Ordinary suite: **29 cases** in the authoritative `[BenchCase; 29]` array in
   `suite/fn.rs`. A nearby doc comment still says 28; the executed array is 29.
-- Stress matrix: **14 entries** in `run_filtered_stress_matrix`, including
+- Stress matrix: **15 entries** in `run_filtered_stress_matrix`, including
   partial-damage A/B, virtual-list tail, resize, TUI diff, 240/360/480Hz
-  scenarios, 2D/3D pacing, and cold-start TTFF. The vector capacity hint of 13
-  is not the executed count.
+  scenarios, 2D/3D pacing, floating-portal overlays, and cold-start TTFF. The
+  vector capacity hint of 13 is not the executed count.
 - Hotspot stress suite: **17 cases** covering dirty layout, hit testing, pointer routing, display-list construction, rasterization, glyph shaping, reactive fan-out/diamonds, HiDPI quality, backend overhead, and 3D water-horizon quality. `run_filtered_hotspot_stress_suite(filter: Option<&str>) -> HotspotStressReport`, `format_hotspot_stress_report`, and `hotspot_stress_to_json` are public. Reports contain `HotspotStressEntry`; quality helpers expose `VisualQualityMetrics` and `Water3dHorizonMetrics`.
 - Parallel A/B suite: **six cases**, AB-1 through AB-6: sparse reactivity,
   heavy text reflow, 20k grid, 50k spring indirect, mixed dashboard, and
@@ -81,7 +81,7 @@ Scenario functions include `stress_partial_single_row_update_ab`,
 `stress_game2d_240hz_stability`, `stress_game2d_480hz_pacing`,
 `stress_game3d_240hz_stability`, `stress_game3d_240hz_stability_gpu`,
 `stress_game3d_480hz_city_hud_pacing`, `stress_game3d_ue5_dense_city_240hz`,
-and `stress_cold_start_ttff`.
+`stress_floating_portal_overlay_240hz`, and `stress_cold_start_ttff`.
 
 Suite entry points are `run_stress_matrix`, `run_filtered_stress_matrix`,
 `format_stress_matrix_report`, and `stress_matrix_to_json`. Public budget

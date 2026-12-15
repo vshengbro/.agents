@@ -1,6 +1,6 @@
 # Scene graph, ambient context, events, and lifecycle
 
-Source baseline: `core/src/scene/` at `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
+Source baseline: `core/src/scene/` at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
 
 Verification: names/signatures checked against this source tree. Code examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md). Runtime behavior requires target/device verification.
 

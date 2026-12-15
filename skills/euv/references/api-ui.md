@@ -1,6 +1,6 @@
 # `euv-ui` public API
 
-Source: `ui/src/` at `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
+Source: `ui/src/` at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
 Curated public API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source; examples are **not compiled** as standalone crates.
 
@@ -71,10 +71,13 @@ view! {
   provides `O(log N)` height updates and range queries.
   `EuvVirtualListHandle::{root,row_node,patch_row,update_row}` targets
   materialized rows without rebuilding siblings.
-- Forms: `EuvInput`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented`,
+- Forms: `EuvInput`, `EuvInputSize`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented`,
   `EuvLabel`, `EuvForm`, `EuvTextarea`, `EuvNumberInput`, `EuvRadioGroup`,
   `EuvSlider`, `EuvSelect`, `EuvRating`, `EuvColorPicker`, `EuvTimePicker`,
-  `EuvTagInput`. `EuvInput`, `EuvTextarea`, `EuvAutocomplete`,
+  `EuvTagInput`. `EuvInput::trailing(NodeId)` mounts a non-shrinking inline
+  action slot inside the input row; `password(true)` adds the built-in
+  Show/Hide password control without exposing the value in accessibility
+  snapshots. `EuvInput`, `EuvTextarea`, `EuvAutocomplete`,
   `EuvSearchBar`, `EuvMentionInput`, and `EuvChatComposer` attach the native
   right-click Cut/Copy/Paste/Select All menu; paste is sanitized for the input
   mode and Web clipboard reads fall back to the process-local cache.
@@ -129,13 +132,18 @@ non-`wasm32`; SVG rasterization returns `None` on `wasm32`.
   `EuvChartGeoMapSeries`; additional gauge/radial types are also exported.
 - Drawing/query helpers: `render_echart_to_display_list`,
   `render_echart_in_viewport`, `hit_test_chart`, `EuvChartState`,
-  `compute_chart_min_content_size`.
+  `compute_chart_min_content_size`. Chart cards clip rounded corners and
+  fullscreen content; public telemetry helpers include
+  `euv_chart_data_view_build_count`, `euv_chart_lazy_materialize_count`, and
+  `euv_chart_paint_build_count`.
 - `EuvMarkdown`, `EuvCodeBlock`, `EuvCodeBlockAction`, `CodeBlockActionCallback`,
   `parse_markdown_blocks`, `parse_markdown_inlines`,
   `parse_markdown_echart_option`, `markdown_heading_slug`,
   `resolve_markdown_asset_url`, `tokenize_code_line`, `format_latex_math`,
   `EuvMarkdownBlock`, `EuvMarkdownInline`, `CodeThemePalette`, `CodeSpan`,
-  `EuvCodeBlockSizeMode`.
+  `EuvCodeBlockSizeMode`. `EuvMarkdownImage::apply_loaded_image_result` applies
+  an asynchronous decode result to a mounted image container, replacing the
+  placeholder on success or collapsing it on failure.
 - `EuvCodeBlock::default_preview(bool)` starts Markdown/HTML blocks in Preview;
   `.allow_preview(false)` suppresses the toggle. The underlying prop is
   `preview_disabled`; `default_preview` is the matching prop. New toolbar
@@ -207,12 +215,17 @@ Lombok `New` generates field-based constructors; `Props` generates
 arguments or use the named setters.
 
 - AI dev: `EuvChatMessage`, `EuvChatThread`, `EuvChatComposer`,
-  `ChatMessageData`, `ChatToolCall`, `ChatAttachment`, `EuvDiffViewer`,
-  `EuvJsonTree`, `EuvLogViewer`, `EuvRichTextToolbar`; helpers include
-  `compute_word_diff`, `compute_line_diff`, `flatten_json_tree`,
-  `filter_log_entries`, and `apply_markdown_format`. `EuvChatMessage::full_width_bubble(true)`
+  `ChatMessageData`, `ChatToolCall`, `ChatAttachment`, `ChatRole`,
+  `ChatToolStatus`, `ChatActionCallback`, `ChatFeedbackCallback`,
+  `ChatFeedbackKind`, `ChatMessageIdCallback`, `ChatSendCallback`,
+  `EuvDiffViewer`, `EuvJsonTree`, `EuvLogViewer`, `EuvRichTextToolbar`;
+  helpers include `compute_composer_height`, `compute_word_diff`,
+  `compute_line_diff`, `flatten_json_tree`, `filter_log_entries`, and
+  `apply_markdown_format`. `EuvChatMessage::full_width_bubble(true)`
   stretches message cards to container width; the composer keeps Send visible
-  during streaming when a non-empty draft exists.
+  during streaming when a non-empty draft exists. Feedback callbacks receive
+  `(message_id, ChatFeedbackKind)`; token usage is rendered in the hover action
+  bar for user and assistant messages.
 - AI dynamic UI: `EuvAiDynamicUi`, `AiDynamicSpec`, `AiDynamicNode`,
   `AiDynamicOp`, `AiDynamicSource`, `AiDynamicStateMap`, `AiDynamicEvalScope`,
   `AiDynamicHostEvent`, `AiDynamicParseError`, `AiDynamicHostCallback`,
@@ -307,7 +320,9 @@ Public types include `EuvViewport3DCameraState`,
   `with_exit_prompt`, `with_route_order`, and `with_page_padding`.
 - `EuvOverlayStack::{active_count_signal,push,remove,dismiss_top,dismiss_all,
   dismiss_fullscreen,has_fullscreen,active_count,active_labels,clear,
-  bind_signal}` manages the app-owned portal layer.
+  bind_signal}` manages the app-owned portal layer. Dropdowns, popovers,
+  hover cards, context menus, navigation menus, and tooltips use floating
+  portals with viewport/safe-area clamping and live theme remapping.
 - `DesignScheme::all() -> [Self; 17]`; 17 schemes × Light/Dark produce 34
   token sets in `THEME_TOKENS_LUT: OnceLock<[ThemeTokens; 34]>`.
   `ThemeTokens::resolve(scheme, mode)`, `ThemeTokens::key()`,

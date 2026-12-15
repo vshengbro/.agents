@@ -1,6 +1,6 @@
 # Platforms, window and OS integration
 
-Source baseline: `euv` `0.73.4` at `10419b9bbdf5352576bf98c124420d4dcd590e87`.
+Source baseline: `euv` `0.73.13` at `f8131536bac6eff5b69c0d9d7957711681d58506`.
 
 Public items from `core/src/platform/`, `core/src/window/`, and the relevant
 `core/src/system/` modules are root-re-exported by `euv-core` and `euv`.

@@ -1,10 +1,10 @@
 # hyperlane-cli public API
 
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
 Source: `cli/src/`.
 
-The CLI has **four subcommands** — `watch`, `new`, `template`, `fmt` — plus `-h`/`--help` and `-v`/`--version` flags. `bump`, `sync`, and `publish` come from the external `crate-cli`. The package defines one binary named `hyperlane`; its help/version strings identify the tool as `hyperlane-cli`, and the version is `env!("CARGO_PKG_VERSION")` (`23.6.3` at this baseline).
+The CLI has **four subcommands** — `watch`, `new`, `template`, `fmt` — plus `-h`/`--help` and `-v`/`--version` flags. `bump`, `sync`, and `publish` come from the external `crate-cli`. The package defines one binary named `hyperlane`; its help/version strings identify the tool as `hyperlane-cli`, and the version is `env!("CARGO_PKG_VERSION")` (`23.9.0` at this baseline). Compiling and running `cargo run --locked -p hyperlane-cli -- --version` and `--help` at this SHA reports `hyperlane-cli 23.9.0` and the four subcommands above.
 
 There is no separate subcommand help parser. `--help` is handled by the top-level parser wherever it is encountered; source-checked behavior is `watch --help` → top-level help/exit 0, `fmt --help` and `new --help` → top-level help/exit 0, but `template --help` → “Template type is required”/exit 1 because the template type remains unset. Use top-level `--help` for reliable usage output.
 

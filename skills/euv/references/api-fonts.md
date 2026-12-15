@@ -1,6 +1,6 @@
 # Fonts, glyph metrics, and native text measurement
 
-Source baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
+Source baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
 
 This reference covers the public font APIs exported from `core/src/font/` and
 re-exported by `euv-core` and `euv`. There are no font-specific Cargo features.
@@ -24,6 +24,7 @@ rasterization is unavailable.
 - `TextMeasurer`, `DeterministicTextMeasurer`, `TextLayoutResult`, and
   `TextLine`: measurement and wrapped-line results.
 - `FontRenderBackend`: provider backend discriminant.
+- `ExternalClusterRasterizerFn = fn(&str, f32, TextStyle) -> Option<RasterizedGlyph>`: process-wide host callback for native grapheme-cluster rasterization.
 
 `NativeSystemFont::system()` selects the host font engine;
 `NativeSystemFont::deterministic()` bypasses OS engines for bit-identical
@@ -95,10 +96,10 @@ length, and digit pre-warming stops when an eviction invalidates the batch.
 - Windows rasterizes glyphs through Win32 GDI (`GetGlyphOutlineW`) and also
   lazily initializes a separate thread-local DirectWrite factory; the glyph
   rasterization path does not consume that factory.
-- Linux and Android use dynamically loaded FreeType.
-- wasm32 uses Web Canvas glyph strips and readback/upload batching.
-- Other targets can register `register_external_glyph_rasterizer`; without a
-  native provider, deterministic glyph and measurement fallbacks remain valid.
+- Linux and Android use dynamically loaded FreeType. Fixed-strike color emoji bitmaps are decoded and scaled into straight RGBA8; Android can also use the generated JNI cluster bridge.
+- wasm32 uses Web Canvas glyph strips and readback/upload batching, including cluster rasterization.
+- Other targets can register `register_external_glyph_rasterizer` or `register_external_cluster_rasterizer`; without a native provider, deterministic glyph, cluster, and emoji fallbacks remain valid.
+- `should_accept_native_glyph_bitmap(key, width, height, buffer_len)` rejects monochrome outlines for default color-emoji scalars; a missing native color glyph is not treated as a valid empty success.
 
 Public deterministic helpers `rasterize_unicode_deterministic`,
 `rasterize_cluster_deterministic`, and `rasterize_emoji_deterministic` return
@@ -109,23 +110,52 @@ Public deterministic helpers `rasterize_unicode_deterministic`,
 `Vec<Option<RasterizedGlyph>>` aligned with the input keys. A missing native
 glyph is not an empty success.
 
+## Color emoji and external rasterizers
+
+`rasterize_native_cluster(cluster, physical_size, style)` first invokes the registered external cluster callback, then uses CoreText on Apple targets, Web Canvas on `wasm32`, or native glyph/color-emoji fallback on other targets. `rasterize_emoji_deterministic(cluster, physical_size)` always returns a straight RGBA8 deterministic emblem.
+
+- `register_external_cluster_rasterizer(Option<ExternalClusterRasterizerFn>)` installs or clears the process-wide cluster hook. The callback receives an extended grapheme cluster, physical pixel size, and `TextStyle`; return `None` to decline and continue through built-in providers.
+- `register_external_glyph_rasterizer(fn(GlyphKey) -> Option<RasterizedGlyph>)` installs the older single-glyph hook. It cannot be cleared with `None`; register a function that always returns `None` if a no-op replacement is required.
+- `scale_rgba_bitmap_bilinear(src, src_dims, dst_dims, dst)` resamples straight RGBA8 with premultiplied-alpha edge handling and overwrites `dst`.
+- `decode_and_scale_freetype_color_strike(src_slice, (width, height, pitch), size_px, dst)` converts a FreeType BGRA strike into padded straight RGBA8 and returns `(out_w, out_h, advance, advance_q4, bearing_x)`.
+
+Source-checked callback shape (not compiled as a standalone crate):
+
+```rust
+use euv::{ExternalClusterRasterizerFn, RasterizedGlyph, TextStyle};
+
+fn host_cluster(_cluster: &str, _physical_size: f32, _style: TextStyle) -> Option<RasterizedGlyph> {
+    None
+}
+
+fn install_host_cluster() {
+    let callback: ExternalClusterRasterizerFn = host_cluster;
+    euv::register_external_cluster_rasterizer(Some(callback));
+}
+
+fn clear_host_cluster() {
+    euv::register_external_cluster_rasterizer(None);
+}
+```
+
+Evidence: `core/src/font/system/{fn,type}.rs`; focused tests are `scale_rgba_bitmap_bilinear_resamples_emoji_strikes_and_handles_empty_bounds`, `external_cluster_rasterizer_hook_and_input_state_preserve_verbatim_emoji`, and the Linux-only `linux_freetype_color_emoji_and_cluster_rasterization_smoke` in `core/tests/font/fn.rs`.
+
 ## Layout and rendering integration
 
 - Native mode bypasses the ASCII SIMD measurement fast path so OS advances are
-  authoritative (`core/src/layout/parallel/fn.rs:155`).
+  authoritative (`core/src/layout/parallel/fn.rs`).
 - Parallel layout propagates native mode and scale into each worker
-  (`core/src/layout/parallel/impl.rs:1606-1617`).
+  (`core/src/layout/parallel/impl.rs`).
 - Text-size cache keys include native mode and quantized scale
-  (`core/src/layout/cache/impl.rs:670`).
+  (`core/src/layout/cache/impl.rs`).
 - `PaintPass` chooses native versus deterministic metrics from the active
-  platform (`core/src/render/pipeline/impl.rs:1218`).
+  platform (`core/src/render/pipeline/impl.rs`).
 - Hardware and software renderers share fractional advances and bearings
-  (`core/src/render/gpu/fn.rs:5954-5997`,
-  `core/src/render/software/impl.rs:3621-3624`).
+  (`core/src/render/gpu/fn.rs`, `core/src/render/software/impl.rs`).
 
 ## Verification
 
-Focused checks to run (not rerun during this documentation reconciliation):
+Focused checks:
 
 ```sh
 cargo test -p euv-core --lib native_text_metrics_single_source_matches_rasterized_advances_for_mixed_cjk_latin_symbols
@@ -134,17 +164,9 @@ cargo test -p euv-core --lib text_size_cache_wrap_epsilon_boundary_never_poisons
 cargo test -p euv-core --lib mixed_cjk_latin_symbols_hardware_and_software_renderers_zero_glyph_overlap_and_zero_fit_crush
 cargo test -p euv-core --lib paint_pass_and_renderers_clip_text_overflow_clip_without_sibling_bleed
 cargo test -p euv-core --lib software_and_hardware_renderers_tab_advance_parity_on_mixed_non_ascii_text
+cargo test -p euv-core --lib scale_rgba_bitmap_bilinear_resamples_emoji_strikes_and_handles_empty_bounds
+cargo test -p euv-core --lib external_cluster_rasterizer_hook_and_input_state_preserve_verbatim_emoji
+cargo test -p euv-core --lib tests::resource::
 ```
 
-Source evidence: `core/src/font/system/fn.rs:4612`, `:4621`, `:4633`, `:4651`,
-`:4675`, `:4900`, `:4973`, `:5060`; `core/src/font/glyph/impl.rs:241`, `:263`,
-`:293`; tests in `core/tests/font/fn.rs:1018`, `core/tests/layout/fn.rs:3366`,
-`:3433`, and `core/tests/render/fn.rs:9639`, `:9833`, `:9922`.
-
-API evidence: `core/src/font/glyph/impl.rs:43`, `:66`, `:93`, `:122`;
-`core/src/render/pipeline/impl.rs:15`, `:147`, `:179`;
-`core/src/render/software/impl.rs:1553`;
-`core/src/render/hardware/impl.rs:1206`;
-`core/src/font/system/const.rs:5-6`;
-`core/src/font/system/fn.rs:170`, `:304`, `:334`, `:550`, `:639`, `:702`,
-`:780`, `:2778-2795`.
+Source evidence: `core/src/font/system/fn.rs` (`with_native_text_metrics`, `measure_effective_*`, `register_external_*`, `rasterize_native_*`, `rasterize_emoji_deterministic`, `scale_rgba_bitmap_bilinear`, `decode_and_scale_freetype_color_strike`); `core/src/font/system/type.rs` (`ExternalClusterRasterizerFn`); `core/src/font/glyph/impl.rs` (`RasterizedGlyph` metrics); `core/src/render/pipeline/impl.rs` (`PaintPass` metric selection); `core/src/render/software/impl.rs` and `core/src/render/hardware/impl.rs` (fractional advances and bearings); tests in `core/tests/font/fn.rs`, `core/tests/layout/fn.rs`, and `core/tests/render/fn.rs`.

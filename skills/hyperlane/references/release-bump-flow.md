@@ -1,6 +1,6 @@
 # Release bump flow
 
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
 ## Invariant
 
@@ -11,7 +11,7 @@ cargo metadata --locked --no-deps --format-version 1 \
   | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d["packages"]), len(d["workspace_members"])); print(sorted({p["version"] for p in d["packages"]}))'
 ```
 
-Expected at this baseline: `49 49` and `['23.6.3']`.
+Expected at this baseline: `49 49` and `['23.9.0']`.
 
 The root `hyperlane` package is a workspace member too. `hyperlane-performance` is an ordinary publishable member; there is no second workspace. The single root `Cargo.lock` is tracked and is the authoritative dependency input for CI, release, and pre-commit checks.
 
@@ -21,8 +21,8 @@ Follow `AGENTS.md`: update `[workspace.package].version` and the internal `[work
 
 ```bash
 cd /path/to/hyperlane
-NEW_VER="23.7.0"
-OLD_VER="23.6.3"
+NEW_VER="23.10.0"
+OLD_VER="23.9.0"
 
 # Update [workspace.package].version and internal [workspace.dependencies] pins.
 crate sync

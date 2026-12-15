@@ -1,6 +1,6 @@
-# euv-ui 0.73.4 component and route templates
+# euv-ui 0.73.13 component and route templates
 
-> Baseline: euv-ui **0.73.4** / `10419b9bbdf5352576bf98c124420d4dcd590e87`.
+> Baseline: euv-ui **0.73.13** / `f8131536bac6eff5b69c0d9d7957711681d58506`.
 
 All examples use the current Rust component API. Flat modules keep props in `ui/src/component/<module>/struct.rs`; newer kits use nested paths such as `ui/src/component/layout_kit/scaffold/struct.rs` and `ui/src/component/forms_kit/selectors/struct.rs`. Behavior lives in sibling `impl.rs` or `fn.rs`. Component roots mount into the ambient `Context` and return `NodeId`. Import core types/macros from `euv` and components/tokens/hooks from `euv-ui`; see [public-api.md](public-api.md). Examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md). The showcase registration recipe is source-checked.
 
@@ -132,7 +132,7 @@ Evidence: `ui/src/component/card/struct.rs`, `ui/src/component/card/impl.rs`, `u
 - `EuvSceneStudio::new(title, viewport, tokens)` composes `EuvPageScaffold`, `EuvToolbar`, optional `EuvGameViewportFrame`, `EuvPropertyInspector`, and `EuvDescriptions`; it is a composition shell, not itself the PBR renderer.
 - `EuvStreamingMarkdown` takes `content: Signal<String>`, `is_streaming: Signal<bool>`, and `tokens`, with optional `citations`, `thinking_elapsed_ms`, `max_height`, `code_blocks_collapsed_by_default`, `style`, and link/citation/copy callbacks.
 - `EuvMarkdown` forwards optional `code_blocks_collapsed_by_default` to fenced blocks; `EuvCodeBlock` accepts typed `EuvCodeLanguage` (e.g. `EuvCodeLanguage::Rust`, `Markdown`, `Html`), exposes `collapsed_by_default`, and supports native `Preview` / `Code` toggling for explicit `Markdown`/`Html` and for `Auto` when the supplied filename resolves through `EuvCodeLanguage::from_filename` to Markdown (`.md`/`.mdx`/`.markdown`) or HTML (`.htm`/`.html`). Use `default_preview: true` to start in Preview, `.allow_preview(false)` or `preview_disabled: true` to suppress the toggle, and `code_preview_disabled` on nested Markdown containers. `show_collapse_button(true)` is required for a direct collapsed block; Markdown/Streaming Markdown set it automatically. Add toolbar actions with `.header_actions(vec![EuvCodeBlockAction::icon(...)])`, `.header_action(EuvCodeBlockAction::text(...))`, or `icon_text(...)`; `.show_fullscreen_button(false)` hides the built-in fullscreen action.
-- `EuvChatThread` takes `messages: Signal<Vec<ChatMessageData>>` and `tokens`, with optional `max_height`, `auto_height`, `code_blocks_collapsed_by_default`, empty-state text, `style`, and callbacks. `auto_height(true)` removes the internal vertical scroll container. `ChatMessageData` and `EuvChatMessage` expose `token_usage: String`; `EuvChatMessage` also exposes `code_blocks_collapsed_by_default` and `full_width_bubble(bool)`. `EuvChatComposer` exposes optional `status_text: Option<Signal<String>>` telemetry and keeps Send available during streaming when a draft exists.
+- `EuvChatThread` takes `messages: Signal<Vec<ChatMessageData>>` and `tokens`, with optional `max_height`, `auto_height`, `code_blocks_collapsed_by_default`, empty-state text, `style`, and callbacks. `auto_height(true)` removes the internal vertical scroll container. `ChatMessageData` and `EuvChatMessage` expose `token_usage: String`; `EuvChatMessage` also exposes `code_blocks_collapsed_by_default` and `full_width_bubble(bool)`. `EuvChatComposer` exposes optional `status_text: Option<Signal<String>>` telemetry and keeps Send available during streaming when a draft exists. `on_feedback` receives `(message_id, ChatFeedbackKind)`; token usage appears in the hover action bar for user and assistant messages.
 
 Evidence: `ui/src/component/layout_kit/scaffold/struct.rs`, `ui/src/component/data_kit/datagrid/struct.rs`, `ui/src/component/scene_studio/sandbox/struct.rs`, `ui/src/component/streaming_md/widget/struct.rs`, `ui/src/component/streaming_md/widget/impl.rs`, `ui/src/component/markdown/struct.rs`, `ui/src/component/markdown/impl.rs`, `ui/src/component/ai_dev/chat/struct.rs`, `ui/src/component/ai_dev/chat/impl.rs`.
 
@@ -146,9 +146,10 @@ Evidence: `ui/src/component/layout_kit/scaffold/struct.rs`, `ui/src/component/da
 - `placeholder: String`
 - `password`, `disabled`, `borderless`
 - `size: EuvInputSize`, optional `style: Option<Style>`
+- `trailing: Option<NodeId>` (`EuvInput::trailing(node)` builder)
 - `tokens: ThemeTokens`
 
-Its prop surface is limited to the fields listed above; keep validation metadata and callbacks in the owning form logic. Editing updates the bound signal through the framework change event. Single-line `TextOverflow::Clip` inputs preserve natural glyph advances without horizontal compression, maintain focused placeholder clearance, and pan horizontally to keep the caret visible; `EuvTextarea` and `EuvSearchBar` enforce matching horizontal padding and live theme token sync. Text inputs attach the native right-click Cut/Copy/Paste/Select All menu; Web paste uses asynchronous clipboard read with cache fallback and sanitizes newlines/control characters for the target input mode.
+Its prop surface is limited to the fields listed above; keep validation metadata and callbacks in the owning form logic. Editing updates the bound signal through the framework change event. Single-line `TextOverflow::Clip` inputs preserve natural glyph advances without horizontal compression, maintain focused placeholder clearance, and pan horizontally to keep the caret visible; `EuvTextarea` and `EuvSearchBar` enforce matching horizontal padding and live theme token sync. Text inputs attach the native right-click Cut/Copy/Paste/Select All menu; Web paste uses asynchronous clipboard read with cache fallback and sanitizes newlines/control characters for the target input mode. `password(true)` adds an inline Show/Hide control, keeps plaintext out of accessibility snapshots, and clears a placeholder-valued initial secret. The trailing slot is non-shrinking, centered vertically, and stops event propagation so action clicks do not edit the input.
 
 `EuvField` props: `label`, `error: String`, `error_signal: Option<Signal<Option<String>>>`, `control: NodeId`, `tokens`. Prefer `error_signal` for dynamic validation so error captions show, update, and clear reactively without remounting the field:
 
@@ -170,6 +171,18 @@ let field: NodeId = view! {
         tokens: theme_tokens
     }
 };
+```
+
+Source-checked builder shape for the trailing slot (not compiled as a standalone crate):
+
+```rust
+let go: NodeId = EuvButton::new("Go".to_string(), theme_tokens)
+    .size(EuvButtonSize::Small)
+    .on_click(on_go)
+    .mount();
+let endpoint: NodeId = EuvInput::new(endpoint_signal, "Endpoint URL".to_string(), theme_tokens)
+    .trailing(go)
+    .mount();
 ```
 
 ### Other verified form components
@@ -309,7 +322,7 @@ Overlay invariants:
 
 - Mount the overlay body once; `EuvModal`, `EuvDrawer`, `EuvSheet`, and `EuvWebViewSheet` keep subtrees mounted and toggle `Display` / `PointerEvents` internally with symmetric open/close transitions.
 - **`EuvWebViewSheet` compact single-row header**: Render the address pill and three action icon buttons vertically centered on one row with no repeated `HTTPS` / `HTTP` / `WEB` protocol badge. The core `App` frame loop forwards the active sheet bounds and opacity to `sync_webview_sheet_frame(bounds, opacity)`; native bridge opening is deferred until the slide-up settles so Frame-0 native dispatches remain `0`.
-- Register all popovers, hover cards, select/combobox/datepicker menus, dropdowns, sheets, modals, and fullscreen portals on `EuvOverlayStack`, using each component's actual layer: `Z_INDEX_FLOATING` for select/combobox/datepicker/hover-card, `Z_INDEX_DRAWER - 10` for popover/dropdown/context-menu, `Z_INDEX_DRAWER` for drawer/sheet/WebView sheet, `Z_INDEX_MODAL` for modal/alert/loading, and `Z_INDEX_FULLSCREEN` for fullscreen. Call `tree.clear_subtree_hover(...)` on close.
+- Register interactive overlays that own an open signal (popovers, hover cards, select/combobox/datepicker menus, dropdowns, context menus, navigation menus, sheets, modals, and fullscreen portals) on `EuvOverlayStack`, using each component's actual layer: `Z_INDEX_FLOATING` for select/combobox/datepicker/hover-card, `Z_INDEX_DRAWER - 10` for popover/dropdown/context-menu, `Z_INDEX_DRAWER` for drawer/sheet/WebView sheet, `Z_INDEX_MODAL` for modal/alert/loading, and `Z_INDEX_FULLSCREEN` for fullscreen. Floating popups clamp to viewport/safe-area bounds, remap live theme colors, and close on Escape/Back or outside click. `EuvTooltip` uses a non-blocking `Z_INDEX_TOOLTIP` floating portal without an `EuvOverlayStack` entry. Call `tree.clear_subtree_hover(...)` on close.
 - Use `EuvCommand::frameless(true)` inside `EuvModal`, and never set `Interact::StopScroll(Toggle::from(true))` on `EuvCommand` or inline scrollables.
 
 ```rust
@@ -407,4 +420,4 @@ Evidence: `example/src/state/const.rs`, `example/src/pages/overview/fn.rs`.
 
 ## 10. Validation status
 
-Component names, props, and invariants above were checked against the pinned `0.73.4` source (`10419b9bbdf5352576bf98c124420d4dcd590e87`). Source counts are 30 component modules (29 public plus private `html_preview`), 27 example page modules (including `shell`, excluding shared `common`; 28 module declarations total), and 26 `SHOWCASE_ROUTES` entries; the fullscreen parity suite covers 8 routes. The illustrative templates themselves remain uncompiled. Relevant suites include `ui/tests/{theme,components,chrome_policy,fullscreen_btn,forms_kit,layout_data_kit,html_preview,markdown_fixes,streaming_md,scene_studio,webview_sheet,viewport3d}` and `example/tests/showcase/{components,e2e,fullscreen_parity,redesign,platform}`. Platform-specific WebView/IME/GPU behavior still requires device or live-bridge verification; source inspection alone is not a runtime pass. Native Markdown, Mermaid, chat/log, and docs catalog copy feedback use the public 1800 ms reset helper; static HTML uses the same 1800 ms delay.
+Component names, props, and invariants above were checked against the pinned `0.73.13` source (`f8131536bac6eff5b69c0d9d7957711681d58506`). Source counts are 30 component modules (29 public plus private `html_preview`), 27 example page modules (including `shell`, excluding shared `common`; 28 module declarations total), and 26 `SHOWCASE_ROUTES` entries; the fullscreen parity suite covers 8 routes. The illustrative templates themselves remain uncompiled. Relevant suites include `ui/tests/{theme,components,chrome_policy,fullscreen_btn,forms_kit,round2_forms,layout_data_kit,html_preview,markdown_fixes,streaming_md,scene_studio,webview_sheet,viewport3d}` and `example/tests/showcase/{components,e2e,fullscreen_parity,redesign,platform}`. Focused new-API checks include `input_trailing_slot_renders_inline_without_text_overlap_or_wrap`, `password_input_clears_placeholder_initial_value_and_toggles_plaintext_without_overlap`, `round4_tooltip_portal_zero_reflow_hovercard_escape_and_live_theme_hover_styles`, and `all_echarts_families_have_zero_top_text_or_icon_clipping_on_mobile_and_desktop`. Platform-specific WebView/IME/GPU behavior still requires device or live-bridge verification; source inspection alone is not a runtime pass. Native Markdown, Mermaid, chat/log, and docs catalog copy feedback use the public 1800 ms reset helper; static HTML uses the same 1800 ms delay.

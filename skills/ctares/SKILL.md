@@ -22,8 +22,8 @@ license: MIT
 
 ## 2. Project Architecture & Standards
 
-- Baseline: version `11.5.0` at `5de9e243ea9f13c4e63b689f6c6580d50481b4db`; virtual Rust 2024 workspace, resolver `2`, no root package, and **36 members** at `11.5.0`.
-- Preserve the exact member order and path/package mapping in `references/workspace-and-release.md`. The path `compare-version` maps to package `compare_version`; the final member is the new zero-dependency `raw-ptr-cast` crate.
+- Baseline: version `11.7.0` at `126b0ad74910479d4e4ba2dd3a8f30784aed115f`; virtual Rust 2024 workspace, resolver `2`, no root package, and **36 members**.
+- Preserve the exact member order and path/package mapping in `references/workspace-and-release.md`. The path `compare-version` maps to package `compare_version`; the final member is the zero-dependency `raw-ptr-cast` crate.
 - `crate-cli` publishes binary `crate` with `fmt`, `bump`, `publish`, `sync`, and `coverage`/`cov`; exact flags, public exports, accessors, and error behavior are in `references/crate-cli-api.md`.
 - `fmt` write mode performs active text formatting, single-line derive sorting, `cargo fmt`, then Clippy fix. Check mode performs the text check first and runs `cargo fmt --check` only when that passes; it writes nothing and skips derive sorting and Clippy.
 - Preserve no-op behavior for plain-text and unsupported files, scan-root `.prettierignore` semantics, symlink safety, and formatter idempotency.
@@ -51,7 +51,7 @@ cargo run --release -p crate-cli -- coverage --line-threshold 100 --branch-thres
 - For formatter changes, add regressions under `crate-cli/tests/fmt/` for idempotency, ignore/negation pruning, symlinks, and representative Markdown, YAML, JSON, and TOML output.
 - For `raw-ptr-cast`, run `cargo test -p raw-ptr-cast --all-features` and preserve tests for null/alignment rejection, unaligned access, drop behavior, and writer bounds.
 - Release with `cargo run -p crate-cli -- bump --minor` (or the required flag), then `cargo run -p crate-cli -- sync`; pass all gates, merge via PR, and verify every `rust.yml` job plus crates.io publication before cascading.
-- Current direct consumers: `hyperlane` `23.6.3` pins `crate-cli`, `color-output`, `lombok-macros`, and `tokio-broadcast` at `11.4.2`; `euv` `0.73.4` pins `crate-cli`/`lombok-macros` at `11.4.1` and `hyperlane`/`hyperlane-plugin-sse` at `23.6.1`. Upgrade and publish `hyperlane` before `euv`.
+- Current Tier 1 sources already pin this baseline: `hyperlane` `23.9.0` uses `crate-cli`, `color-output`, `lombok-macros`, `tokio-broadcast`, and `raw-ptr-cast` at `11.7.0`; `euv` `0.73.13` uses `crate-cli`, `lombok-macros`, and `raw-ptr-cast` at `11.7.0` plus `hyperlane`/`hyperlane-plugin-sse` at `23.9.0`. For the next shared release, upgrade and publish `hyperlane` before `euv`.
 - Resolve later-tier consumers from current manifests; do not hardcode unverified names or order.
 - `references/crate-cli-api.md`: public API inventory, generated accessors, CLI flags, formatting matrix, coverage semantics, and source evidence.
 - `references/workspace-and-release.md`: exact member table, dependency edges, verification/CI differences, release behavior, downstream pins, and `raw-ptr-cast` API notes.

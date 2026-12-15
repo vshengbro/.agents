@@ -1,8 +1,8 @@
 # Hyperlane plugin crates
 
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
-The workspace has **40 plugin crates**. Together with the root facade, core, macros, CLI, four HTTP support crates, and performance harness, `cargo metadata --no-deps --format-version 1` reports **49 packages / 49 workspace members**, all at `23.6.3`.
+The workspace has **40 plugin crates**. Together with the root facade, core, macros, CLI, four HTTP support crates, and performance harness, `cargo metadata --no-deps --format-version 1` reports **49 packages / 49 workspace members**, all at `23.9.0`.
 
 ## Current plugin inventory
 
@@ -123,4 +123,8 @@ let plugin: &'static CompressionPlugin = CompressionPlugin::init(CompressionConf
 - `static-files`: `init` canonicalizes the configured root and can fail before serving files.
 - `rewrite`: `init` compiles rewrite rules and returns `RewriteError` on invalid configuration.
 - `websocket`: `WebSocketConfig::new(&mut stream, &mut ctx)` takes both arguments; hooks use the current `ServerHook` signature.
+- `cache`: `ShardedMemoryCache::get_or_load` wakes followers with `None` when the leader is cancelled or panics, then allows a fresh load.
+- `rate-limit`: capacity-triggered expired-key purging is single-flight across the 64 shards.
+- `session`: capacity-triggered expired-session purging is single-flight across the 64 shards.
+- `static-files`: total cache admission counts raw, Brotli, and Gzip payload bytes; the per-file cap applies to the raw file.
 - `openapi`: `#[openapi]` registers metadata only; pair it with `#[route]`, then call `OpenApiPlugin::init` before server startup. See [OpenAPI](openapi.md).

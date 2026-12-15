@@ -1,6 +1,6 @@
 # Media and system services
 
-Source baseline: `euv` `0.73.4` at `10419b9bbdf5352576bf98c124420d4dcd590e87`.
+Source baseline: `euv` `0.73.13` at `f8131536bac6eff5b69c0d9d7957711681d58506`.
 
 `core/src/media/` publicly re-exports `gif`, `image`, `types`, and `video`;
 `codec` is crate-private, while `player` contributes inherent methods to public

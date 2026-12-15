@@ -1,6 +1,6 @@
 # Hyperlane contracts that must not drift
 
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
 Source: `core/src/`, `macros/src/`, `type/src/`, and `plugin/*/src/` at the baseline above. Names and behavior were checked against source and tests; examples are not compiled unless a test command is explicitly cited.
 
@@ -35,6 +35,8 @@ See [websocket.md](websocket.md), [hyperlane-plugin-websocket.md](hyperlane-plug
 ## Plugin initialization
 
 - All 48 attribute-registered plugin hooks return `Status::Continue` when uninitialized. Explicit helpers and special plugins follow their own contracts (for example, negotiate can still perform default compression negotiation before initialization).
+- `ShardedMemoryCache::get_or_load` releases its in-flight slot and wakes followers with `None` if the leader is cancelled or panics.
+- `ShardedRateLimiter` and `InMemorySessionStore` allow at most one concurrent capacity-triggered expired-entry purge.
 - Read each `init` signature and plugin contract; fallible initializers may validate before returning an existing singleton.
 
 See [plugins.md](plugins.md) and [api-plugins.md](api-plugins.md).

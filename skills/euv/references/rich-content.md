@@ -1,7 +1,7 @@
-# euv-ui 0.73.4 rich content and public component index
+# euv-ui 0.73.13 rich content and public component index
 
-> Baseline: euv **0.73.4** / `10419b9bbdf5352576bf98c124420d4dcd590e87`.
-> Examples are illustrative and were not compiled as standalone crates. Focused HTML-preview, code-preview, font, layout, render, and anomaly tests are listed in [verification.md](verification.md); they were not rerun during this documentation reconciliation.
+> Baseline: euv **0.73.13** / `f8131536bac6eff5b69c0d9d7957711681d58506`.
+> Examples are illustrative and were not compiled as standalone crates. Focused HTML-preview, code-preview, font, layout, render, and anomaly tests are listed in [verification.md](verification.md); source inspection alone is not runtime evidence.
 > Component, type, and helper names below are publicly re-exported by `euv_ui`; module rows are source lookup paths. Verify signatures in the cited module before changing call sites.
 > See [public-api.md](public-api.md) for non-component exports and [verification.md](verification.md) for runtime gates.
 
@@ -23,7 +23,7 @@ Evidence: `ui/src/lib.rs`, `ui/src/theme/token/struct.rs`, `core/src/style/layou
 
 | Module | Public entry points / models |
 |---|---|
-| `ai_dev` | `EuvChatMessage`, `EuvChatThread`, `EuvChatComposer`, `ChatMessageData`, `ChatToolCall`, `ChatAttachment`, `EuvDiffViewer`, `DiffLine`, `DiffHunk`, `DiffSummary`, `EuvJsonTree`, `EuvLogViewer`, `EuvRichTextToolbar`, diff/log/JSON helpers |
+| `ai_dev` | `EuvChatMessage`, `EuvChatThread`, `EuvChatComposer`, `ChatMessageData`, `ChatToolCall`, `ChatAttachment`, `ChatRole`, `ChatToolStatus`, `ChatActionCallback`, `ChatFeedbackCallback`, `ChatFeedbackKind`, `ChatMessageIdCallback`, `ChatSendCallback`, `EuvDiffViewer`, `DiffLine`, `DiffHunk`, `DiffSummary`, `EuvJsonTree`, `EuvLogViewer`, `EuvRichTextToolbar`, `compute_composer_height`, diff/log/JSON helpers |
 | `ai_dynamic` | `EuvAiDynamicUi`, `AiDynamicSpec`, `AiDynamicNode`, `AiDynamicOp`, `AiDynamicSource`, `AiDynamicStateMap`, `AiDynamicEvalScope`, `AiDynamicHostEvent`, `AiDynamicParseError`, `AiDynamicHostCallback`, spec/streaming parsers, prompt/schema helpers, expression/template/ops helpers |
 | `button` | `EuvButton`, `EuvButtonVariant`, `EuvButtonSize` |
 | `card` | `EuvCard`, `EuvHeader`, `EuvStatCard` |
@@ -32,7 +32,7 @@ Evidence: `ui/src/lib.rs`, `ui/src/theme/token/struct.rs`, `core/src/style/layou
 | `data_kit` | `EuvDataGrid`, `EuvDataGridColumn`, `EuvDataGridSort`, `EuvDataGridSortDir`, `EuvKanbanBoard`, `EuvKanbanColumn`, `EuvKanbanCard`, `EuvDescriptions`, `EuvDescriptionItem`, `EuvResult`, `EuvEmptyState`, `EuvTour`, `EuvNotificationCenter`, `EuvPropertyInspector`, `EuvPropertyGroup`, `EuvPropertyField` |
 | `display` | `EuvBadge`, `EuvAlert`, `EuvProgress`, `EuvTone`, `EuvVirtualList`, `EuvVirtualListHandle`, `FenwickHeightTree`, `EuvTable` |
 | `doc_kit` | `EuvDocTocItem`, `EuvDocToc`, `EuvDocPagerLink`, `EuvDocPager`, `EuvDocSectionGroup`, `EuvDocSectionNav`, `EuvDocMetaBar` |
-| `form` | `EuvInput`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented` |
+| `form` | `EuvInput`, `EuvInputSize`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented` |
 | `form_extra` | `EuvLabel`, `EuvForm`, `EuvTextarea`, `EuvNumberInput`, `EuvRadioGroup`, `EuvSlider`, `EuvSelect`, `EuvRating`, `EuvColorPicker`, `EuvTimePicker`, `EuvTagInput` |
 | `forms_kit` | `EuvAutocomplete`, `EuvSearchBar`, `EuvMentionInput`, `EuvMentionCandidate`, `EuvDateRangePicker`, `EuvDateRange`, `EuvCalendarDate`, `EuvRangeSlider`, `EuvFileUpload`, `EuvUploadFileItem`, `EuvMultiSelect`, `EuvRichSelect`, `EuvRichSelectOption`, `EuvCascader`, `EuvCascaderOption`, `EuvTransfer`, `EuvTransferItem`, `EuvFormValidator`, `EuvFormField`, `EuvValidationRule`, `EuvValidationPredicate`, `EuvValidationState` |
 | `fullscreen_btn` | `EuvFullscreenButton`, `EuvFullscreenButtonMode`, icon/surface/style/corner helpers, toolbar parity helpers, portal animations, `schedule_copy_feedback_reset`, `COPY_FEEDBACK_RESET_MS` |
@@ -64,7 +64,7 @@ Evidence: `ui/src/component/mod.rs` and each module's `mod.rs` / `pub use`.
 visible when omitted), `header_actions(Vec<EuvCodeBlockAction>)`, and
 `header_action(...)`; action constructors are `EuvCodeBlockAction::{icon,text,icon_text}`. Direct callers that set `collapsed_by_default(true)` must also call `show_collapse_button(true)`; Markdown and Streaming Markdown forward both options automatically. Its `language` prop accepts `EuvCodeLanguage` (`Rust`, `Markdown`, `Html`, `Auto`, `Custom(...)`, etc.); for explicit `Markdown` and `Html` blocks, and for `Auto` when a supplied filename resolves to Markdown (`.md`/`.mdx`/`.markdown`) or HTML (`.htm`/`.html`), `EuvCodeBlock` exposes native `Preview`/`Code` toggling. `default_preview: true` starts in Preview; the builder `.allow_preview(false)` sets `preview_disabled: true`; other languages or unrecognized/missing filenames show no toggle. Parent Markdown uses `code_preview_disabled` and `.allow_code_preview(false)`; nested Markdown previews disable their own code preview to prevent recursion. `collapsed_by_default` mounts only the header until the user expands the block (default `false`). `CodeThemePalette::{from_name, resolve, token_style}` provides Eva Light/Dark Bold syntax colors; `parse_code_fence_info` returns `(language, filename, highlighted_lines)`. `EuvMarkdownQuote`, `EuvMarkdownList`, and `EuvMarkdownDetails` expose `code_blocks_collapsed_by_default` and `code_preview_disabled` for nested fenced blocks.
 
-Markdown images preserve intrinsic aspect ratio with `Height::Auto`, max-width/max-height bounds, and no visible alt caption; alt text is retained as accessibility metadata. Inline code wraps left-aligned instead of clipping or centering. Loading placeholders expose no button chrome.
+Markdown images preserve intrinsic aspect ratio with `Height::Auto`, max-width/max-height bounds, and no visible alt caption; alt text is retained as accessibility metadata. `EuvMarkdownImage::apply_loaded_image_result(tree, ctx, (root, lightbox_portal), alt, tokens, loaded)` commits an asynchronous `Option<ImageBuffer>` result, replacing the placeholder or collapsing the container and marking layout/paint dirty. Inline code wraps left-aligned instead of clipping or centering. Loading placeholders expose no button chrome.
 
 `EuvMermaid { source, tokens, style, on_copy }` parses and draws native vector diagrams. `MermaidDiagram` has exactly 11 variants: `Flowchart`, `Sequence`, `State`, `Class`, `Er`, `Pie`, `Gantt`, `Timeline`, `Mindmap`, `XyChart`, and `GitGraph`. Public helpers are `parse_mermaid_diagram`, `measure_mermaid_diagram`, and `draw_mermaid_diagram`.
 
@@ -97,7 +97,7 @@ Evidence: `ui/src/component/markdown/struct.rs`, `ui/src/component/markdown/enum
 
 - `EuvStreamingMarkdown` binds `content: Signal<String>`, `is_streaming: Signal<bool>`, and `tokens`; optional fields cover citations, max height, thinking elapsed time, `code_blocks_collapsed_by_default`, and link/citation/copy callbacks. It keeps committed blocks stable while healing and patching only the active tail.
 - `StreamingMarkdownParser::push_chunk(...)` returns `StreamingParseDelta`; `heal_streaming_markdown(tail)` returns `HealedMarkdownTail`. Public math helpers include `parse_latex_math`, `measure_math_node`, `layout_math_boxes`, and `paint_math_node`.
-- `EuvChatThread` binds `messages: Signal<Vec<ChatMessageData>>` and `tokens`; optional fields include `max_height`, `auto_height`, `code_blocks_collapsed_by_default`, empty-state text, `style`, and callbacks. `auto_height(true)` removes the internal vertical scroll container. `ChatMessageData` and `EuvChatMessage` expose `token_usage: String`; `EuvChatMessage` also exposes `code_blocks_collapsed_by_default` and `full_width_bubble(bool)`. `EuvChatComposer` binds draft/streaming signals, optional `status_text: Option<Signal<String>>` telemetry, and Send/Stop/Attach callbacks; Send remains available during streaming when a non-empty draft exists. `EuvChatMessage` embeds `EuvStreamingMarkdown` for assistant output.
+- `EuvChatThread` binds `messages: Signal<Vec<ChatMessageData>>` and `tokens`; optional fields include `max_height`, `auto_height`, `code_blocks_collapsed_by_default`, empty-state text, `style`, and callbacks. `auto_height(true)` removes the internal vertical scroll container. `ChatMessageData` and `EuvChatMessage` expose `token_usage: String`; `EuvChatMessage` also exposes `code_blocks_collapsed_by_default` and `full_width_bubble(bool)`. `EuvChatComposer` binds draft/streaming signals, optional `status_text: Option<Signal<String>>` telemetry, and Send/Stop/Attach callbacks; Send remains available during streaming when a non-empty draft exists. `EuvChatMessage` embeds `EuvStreamingMarkdown` for assistant output. `on_feedback` receives `(message_id, ChatFeedbackKind)`, and token usage appears in the hover action bar for both user and assistant messages.
 - `EuvDiffViewer`, `EuvJsonTree`, `EuvLogViewer`, and `EuvRichTextToolbar` cover word/line diffs, JSON inspection, virtualized logs, and Markdown formatting actions.
 
 Evidence: `ui/src/component/streaming_md/widget/struct.rs`, `ui/src/component/streaming_md/widget/impl.rs`, `ui/src/component/streaming_md/parser/struct.rs`, `ui/src/component/streaming_md/healer/fn.rs`, `ui/src/component/streaming_md/math_layout/fn.rs`, `ui/src/component/ai_dev/chat/struct.rs`, `ui/src/component/ai_dev/chat/impl.rs`.
@@ -154,6 +154,9 @@ Public low-level entry points:
 - `render_echart_to_display_list(option, state, bounds, tokens, display_list) -> EuvChartRenderResult`
 - `render_echart_in_viewport(option, state, bounds, visible_viewport, tokens, display_list) -> EuvChartRenderResult`
 - `format_chart_number(value, unit_suffix)` and `format_chart_time(value, span)`
+- `euv_chart_data_view_build_count`, `euv_chart_lazy_materialize_count`, and `euv_chart_paint_build_count` for lazy-materialization/paint telemetry
+
+`EuvEChart` cards use rounded clipping and contained fullscreen portals; axis labels, toolbox icons, and chart content must remain inside card bounds on mobile and desktop.
 
 ```rust
 let chart: NodeId = view! {
@@ -169,7 +172,7 @@ let chart: NodeId = view! {
 };
 ```
 
-The chart example above is illustrative and was not compiled during this sync. Interactive ECharts behavior is covered by `ui/tests/chart` and `ui/tests/chart_layout`; do not infer hit-testing or viewport behavior from source inspection alone.
+The chart example above is illustrative and was not compiled during this sync. Interactive ECharts behavior is covered by `ui/tests/chart` and `ui/tests/chart_layout`; focused regressions include `echart_hidpi_hover_updates_display_list_digest_and_preserves_rounded_card_corners`, `all_echarts_families_have_zero_top_text_or_icon_clipping_on_mobile_and_desktop`, and `echart_viewport_clip_and_narrow_card_containment_never_overflow`. Do not infer hit-testing or viewport behavior from source inspection alone.
 
 Evidence: `ui/src/component/chart/widget/struct.rs`, `ui/src/component/chart/model/struct.rs`, `ui/src/component/chart/model/enum.rs`, `ui/src/component/chart/engine/fn.rs`, `ui/src/component/chart/scale/fn.rs`, `ui/src/component/shadcn_complete/enum.rs`.
 
@@ -222,4 +225,4 @@ Evidence: `ui/src/component/viewport3d/struct.rs`, `ui/src/component/viewport3d/
 
 ## 7. Validation status
 
-Public exports, prop names, enum variants, and helper signatures were checked against the pinned `0.73.4` source. Relevant suites include `ui/tests/{chart,chart_layout,theme,components,fullscreen_btn,forms_kit,layout_data_kit,html_preview,markdown_fixes,mermaid_layout,scene_studio,streaming_md,viewport3d,webview_sheet}`. Exercise the eight HTML-preview tests, code-preview toggle test and mixed CJK/English Markdown test. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior is proven by source inspection; run the cited tests and protocol suites for runtime evidence. Native Markdown/Mermaid/catalog copy feedback auto-resets after 1800 ms, and `/directory` is a real native docs route.
+Public exports, prop names, enum variants, and helper signatures were checked against the pinned `0.73.13` source. Relevant suites include `ui/tests/{chart,chart_layout,theme,components,fullscreen_btn,forms_kit,round2_forms,layout_data_kit,html_preview,markdown_fixes,mermaid_layout,scene_studio,streaming_md,viewport3d,webview_sheet}`. Exercise the eight HTML-preview tests, code-preview toggle test, mixed CJK/English Markdown test, `input_trailing_slot_renders_inline_without_text_overlap_or_wrap`, `password_input_clears_placeholder_initial_value_and_toggles_plaintext_without_overlap`, and `round4_tooltip_portal_zero_reflow_hovercard_escape_and_live_theme_hover_styles`. No media playback, ECharts interaction, 3D/GPU rendering, or physical-device behavior is proven by source inspection; run the cited tests and protocol suites for runtime evidence. Native Markdown/Mermaid/catalog copy feedback auto-resets after 1800 ms, and `/directory` is a real native docs route.

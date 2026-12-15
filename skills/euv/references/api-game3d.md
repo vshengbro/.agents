@@ -1,6 +1,6 @@
 # Game, 3D, asset and audio API
 
-Source baseline: `euv` `0.73.4` at `10419b9bbdf5352576bf98c124420d4dcd590e87`.
+Source baseline: `euv` `0.73.13` at `f8131536bac6eff5b69c0d9d7957711681d58506`.
 
 `core/src/game/` is a private source group whose public items are glob-re-exported
 at the `euv-core` root and then by `euv`. Module names below are source paths,

@@ -1,6 +1,6 @@
 # Runtime services and parallel/SoA layout
 
-Source baseline: `euv` `0.73.4` at `10419b9bbdf5352576bf98c124420d4dcd590e87`.
+Source baseline: `euv` `0.73.13` at `f8131536bac6eff5b69c0d9d7957711681d58506`.
 
 `euv-core` declares the source groups as private modules and root-re-exports their
 public items; the `euv` facade then does `pub use { euv_core::*, euv_macros::* }`.
@@ -38,7 +38,49 @@ also falls back to the caller lane while the stack-pinned payload remains
 live. A dispatch that outlives its spin budget registers a waiter bit and
 checks completion in the same atomic operation, preventing a lost wakeup when
 a worker finishes before the caller parks. Evidence:
-`core/src/parallel/impl.rs:209-217,267-286`.
+`core/src/parallel/impl.rs`.
+
+## Resource isolation
+
+The public contracts in `core/src/resource/` keep heavy work off the UI render thread:
+
+- `ResourcePriority::{Background, Media, Interactive}` selects strict FIFO priority tiers; `Interactive` drains first, then `Media`, then `Background`.
+- `recommended_background_worker_count(total_cpus)` reserves UI capacity and returns `1..=RESOURCE_ISOLATION_MAX_WORKERS` (`4`). `ResourceIsolationPool::{default,with_workers,global}` construct or access a pool; `with_workers` clamps native workers to `1..=4`, and `global()` is native-only.
+- `submit(priority, job)` accepts `FnOnce() + Send + 'static` and isolates panics. It returns no submission result; inspect `submitted_count`, `completed_count`, and `in_flight_count` for telemetry rather than treating submission as completion.
+- `ResourceActivityFlag::new()` (also available through `Default`) exposes lock-free `state`, `is_active`, `has_flag`, `set_state`, `set_flag`, `generation`, `bump_generation`, and `poll_changed`. Public activity bits are `RESOURCE_ACTIVITY_{IDLE,LOADING,PLAYING,RECORDING,DECODING}`.
+- `FramePollPacer::{new,should_poll,mark_polled,try_acquire_poll}` polls immediately on first use or generation change, then at `interval_ms`; the default is `RESOURCE_DEFAULT_POLL_INTERVAL_MS = 120`.
+- `BudgetedEventChannel<T>::{new,push,drain_within_budget}` delivers completions to the UI thread. `drain_within_budget(max_items, budget_us, on_event)` clamps the item limit to at least one, treats `budget_us = 0` as no time cutoff, and returns `ResourceDrainReceipt { drained_count, deferred_by_budget }`. `sender()` is native-only.
+- `CachedResourceSnapshot<T>` requires `T: Clone + Send + Sync + 'static`; `new(ttl_ms)` clamps the TTL to at least 1 ms, `store(value, now_ms)` replaces the snapshot, clears its dirty flag, and increments `version()`, and `is_refreshing()` reports an in-flight refresh. `try_get` is nonblocking, `invalidate` marks stale data, and `trigger_refresh_if_stale(pool, now_ms, loader)` deduplicates refreshes and stores successful results. A panicking loader leaves the previous cached value intact and clears the refreshing flag.
+
+On native targets the pool owns persistent low-priority workers and applies Darwin QoS or Windows thread priority where supported. On `wasm32`, `worker_count()` is `0` and `submit` runs inline on the caller; it does not create background threads. The channel uses an `Rc<RefCell<VecDeque<T>>>` queue on WASM, and its time budget is ignored there.
+
+Native source-checked example (not compiled as a standalone crate):
+
+```rust
+use euv::{
+    BudgetedEventChannel, ResourceIsolationPool, ResourcePriority,
+    RESOURCE_DEFAULT_FRAME_COMMIT_BUDGET_US, RESOURCE_DEFAULT_MAX_EVENTS_PER_FRAME,
+};
+
+fn example() {
+    let pool: ResourceIsolationPool = ResourceIsolationPool::with_workers(2);
+    let events: BudgetedEventChannel<u32> = BudgetedEventChannel::new();
+    let sender: std::sync::mpsc::Sender<u32> = events.sender();
+    pool.submit(ResourcePriority::Background, move || {
+        let _: Result<(), std::sync::mpsc::SendError<u32>> = sender.send(42);
+    });
+    let receipt = events.drain_within_budget(
+        RESOURCE_DEFAULT_MAX_EVENTS_PER_FRAME,
+        RESOURCE_DEFAULT_FRAME_COMMIT_BUDGET_US,
+        |value: u32| {
+            let _ = value;
+        },
+    );
+    let _ = (receipt.get_drained_count(), receipt.get_deferred_by_budget());
+}
+```
+
+Evidence: `core/src/resource/{const,enum,fn,impl,struct,type}.rs`; tests in `core/tests/resource/fn.rs`.
 
 ## UI dispatcher (`core/src/runtime/dispatcher/`)
 

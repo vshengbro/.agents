@@ -1,6 +1,6 @@
 # hyperlane-core public API and internal index
 
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
 Source: `core/src/`. Public items are re-exported by `hyperlane-core::*` and then `hyperlane::*`. The `config`, `context`, `error`, `hook`, `openapi`, `route`, and `server` modules are private implementation modules whose public items are glob-re-exported at the crate root; they are not public module paths. `listener`, `protocol`, and `tls` are `pub(crate)`.
 
@@ -77,7 +77,7 @@ impl Context {
 
 Generated accessors include `get_request`, `get_mut_request`, `set_request`, `get_response`, `get_mut_response`, `set_response`, `get_route_params`, `get_mut_route_params`, `set_route_params`, `get_attributes`, `get_mut_attributes`, `set_attributes`, and `get_original_target` / `try_get_original_target`. `get_request_target()` returns the original wire target, including query, before routing/query conversion.
 
-`build_response` and `try_send_response` use the recorded original wire HEAD before falling back to the current request method. Explicit raw stream writes are not HEAD-aware.
+`build_response` and `try_send_response` use the recorded original wire HEAD before falling back to the current request method. `build_response_into(&mut out)` applies the same HEAD decision and appends to a caller-owned buffer. Explicit raw stream writes are not HEAD-aware.
 
 ### `error`
 
@@ -203,7 +203,7 @@ pub fn render_openapi_json(title: &str, version: &str) -> String
 ### `inline`
 
 ```text
-pub(crate) const INLINE_FUTURE_WORDS: usize = 96
+pub(crate) const INLINE_FUTURE_WORDS: usize = 48
 pub(crate) const SMALL_STATIC_ROUTE_LIMIT: usize = 8
 pub(crate) const MAX_STACK_ROUTE_SEGS: usize = 16
 pub(crate) const SMALL_TRIE_STATIC_LIMIT: usize = 4
@@ -224,6 +224,8 @@ impl CompiledPipeline {
 
 ### HTTP/2 and HTTP/3
 
+`H2ReusableSlot` (`protocol/http2/struct.rs`) and `H3ReusableSlot` (`protocol/http3/stream/struct.rs`) own the pooled context, target buffer, optional protocol stream, recycled headers, and read timer; the HTTP/3 slot also owns QPACK scratch buffers.
+
 ```text
 pub(crate) async fn serve_h2_connection<T>(
     env: ConnectionEnv,
@@ -237,14 +239,15 @@ pub(crate) async fn h2_request_task(
     peers: StreamPeers,
     request: http::Request<h2::RecvStream>,
     send_response: SendResponse<H2BodyBuf>,
-)
+    slot: Box<H2ReusableSlot>,
+) -> Box<H2ReusableSlot>
 
 pub(crate) async fn h2_fail_request(
     server: &Server,
     request_config: RequestConfig,
     peers: StreamPeers,
     send_response: SendResponse<H2BodyBuf>,
-    ctx: &mut Context,
+    slot: &mut H2ReusableSlot,
     version: HttpVersion,
     error: RequestError,
 )
@@ -255,6 +258,7 @@ pub(crate) async fn serve_h3_connection(
     connection: Connection,
 )
 
+#[cfg(test)]
 pub(crate) async fn h3_request_task(
     shared: &ConnectionShared,
     peers: StreamPeers,
@@ -263,18 +267,27 @@ pub(crate) async fn h3_request_task(
     recv_stream: RecvStream,
 )
 
+pub(crate) async fn h3_request_task_with_slot(
+    shared: &ConnectionShared,
+    peers: StreamPeers,
+    connection: &Connection,
+    send_stream: SendStream,
+    recv_stream: RecvStream,
+    slot: Box<H3ReusableSlot>,
+) -> Box<H3ReusableSlot>
+
 pub(crate) async fn h3_fail_request(
     server: &Server,
     request_config: RequestConfig,
     peers: StreamPeers,
     send_stream: SendStream,
-    ctx: &mut Context,
+    slot: &mut H3ReusableSlot,
     version: HttpVersion,
     error: RequestError,
 )
 ```
 
-`ConnectionH2<T>` is `h2::server::Connection<T, H2BodyBuf>`. HTTP/3 uses Quinn's `Connection`, `SendStream`, and `RecvStream` directly.
+`ConnectionH2<T>` is `h2::server::Connection<T, H2BodyBuf>`. HTTP/3 uses Quinn's `Connection`, `SendStream`, and `RecvStream` directly. HTTP/2 and HTTP/3 request tasks return a cleaned boxed slot for connection-local reuse; the no-slot `h3_request_task` is a `#[cfg(test)]` wrapper.
 
 ### Other internal entry points
 

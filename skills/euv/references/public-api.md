@@ -1,6 +1,6 @@
-# euv-ui 0.73.4 public API index
+# euv-ui 0.73.13 public API index
 
-> Baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
+> Baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
 > Examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md).
 > Root export evidence: `ui/src/lib.rs`, `ui/src/component/mod.rs`, and each module's `mod.rs` / `pub use`. Generated getter/setter/builder methods come from `Getter`, `Data`, `New`, and `Props` derives and are additional to the top-level names below.
 
@@ -14,7 +14,7 @@ use euv_ui::*;    // components, themes, hooks, router, chrome policy, overlays,
 - Root `euv` (`src/lib.rs`) exports `euv_core::*` and `euv_macros::*`; on wasm32 it also exports `console_error_panic_hook`, `js_sys`, `wasm_bindgen`, `wasm_bindgen_futures`, and `web_sys`. It never exports `euv-ui`.
 - Root `euv-ui` glob-re-exports items from its private source modules `brand`, `chrome_policy`, `component`, `hook`, `overlay_stack`, `router`, and `theme`, plus `euv::TextSelectMode`. Those source module names are not public namespace paths; consume the re-exported items from the `euv_ui` root.
 - Core types such as `ThemeMode`, `Signal`, `Style`, `NodeId`, `Context`, `SceneTree`, `SafeAreaInsets`, `Breakpoint`, and `PageRetention` are imported from `euv`, not `euv-ui`.
-- `euv-ui` has no Cargo features in 0.73.4. All 17 schemes are runtime `DesignScheme` variants.
+- `euv-ui` has no Cargo features in 0.73.13. All 17 schemes are runtime `DesignScheme` variants.
 
 Minimal theme/component shape:
 
@@ -37,16 +37,16 @@ let button: NodeId = view! {
 
 | Module | Public entry points / models |
 |---|---|
-| `ai_dev` | `EuvChatMessage`, `EuvChatThread`, `EuvChatComposer`, `ChatMessageData`, `ChatToolCall`, `ChatAttachment`, `ChatRole`, `ChatToolStatus`, `EuvDiffViewer`, `DiffLine`, `DiffHunk`, `DiffSummary`, `EuvJsonTree`, `EuvLogViewer`, `EuvRichTextToolbar`, `LogEntry`, `LogLevel`, `JsonFlatRow`, diff/log/JSON helpers |
+| `ai_dev` | `EuvChatMessage`, `EuvChatThread`, `EuvChatComposer`, `ChatMessageData`, `ChatToolCall`, `ChatAttachment`, `ChatRole`, `ChatToolStatus`, `ChatActionCallback`, `ChatFeedbackCallback`, `ChatFeedbackKind`, `ChatMessageIdCallback`, `ChatSendCallback`, `EuvDiffViewer`, `DiffLine`, `DiffHunk`, `DiffSummary`, `EuvJsonTree`, `EuvLogViewer`, `EuvRichTextToolbar`, `LogEntry`, `LogLevel`, `JsonFlatRow`, `compute_composer_height`, diff/log/JSON helpers |
 | `ai_dynamic` | `EuvAiDynamicUi`, `AiDynamicSpec`, `AiDynamicNode`, `AiDynamicOp`, `AiDynamicSource`, `AiDynamicStateMap`, `AiDynamicEvalScope`, `AiDynamicHostEvent`, `AiDynamicParseError`, `AiDynamicHostCallback`, `parse_ai_dynamic_spec`, `parse_streaming_ai_dynamic_spec`, `ai_dynamic_ui_prompt_contract`, `ai_dynamic_ui_json_schema`, `eval_ai_dynamic_expr`, `eval_ai_dynamic_bool`, `interpolate_ai_dynamic_template`, `execute_ai_dynamic_ops` |
 | `button` | `EuvButton`, `EuvButtonVariant`, `EuvButtonSize` |
 | `card` | `EuvCard`, `EuvHeader`, `EuvStatCard` |
-| `chart` | `EuvEChart`, `EuvChartOption`, `EuvChartSeries`, `EuvChartSeriesData`, `EuvChartState`, `EuvChartRenderResult`, Cartesian/polar/radar/single-axis/calendar/geo models, series payloads, hit/legend/slider results, rendering/formatting helpers |
+| `chart` | `EuvEChart`, `EuvChartOption`, `EuvChartSeries`, `EuvChartSeriesData`, `EuvChartState`, `EuvChartRenderResult`, Cartesian/polar/radar/single-axis/calendar/geo models, series payloads, hit/legend/slider results, rendering/formatting helpers, `euv_chart_data_view_build_count`, `euv_chart_lazy_materialize_count`, `euv_chart_paint_build_count` |
 | `data_display` | `EuvTag`, `EuvAvatar`, `EuvIcon`, `EuvIconName`, `EuvKbd`, `EuvTypography`, `EuvTypographyVariant`, `EuvEmpty`, `EuvSkeleton`, `EuvSpinner`, `EuvTimelineItem`, `EuvTimeline`, `EuvList`, `EuvTreeNode`, `EuvTree` |
 | `data_kit` | `EuvDataGrid`, `EuvDataGridColumn`, `EuvDataGridSort`, `EuvDataGridSortDir`, `EuvKanbanBoard`, `EuvKanbanColumn`, `EuvKanbanCard`, `EuvKanbanPriority`, `EuvDescriptions`, `EuvDescriptionItem`, `EuvResult`, `EuvResultStatus`, `EuvEmptyState`, `EuvTour`, `EuvTourStep`, `EuvNotificationCenter`, `EuvNotificationEntry`, `EuvPropertyInspector`, `EuvPropertyGroup`, `EuvPropertyField` |
 | `display` | `EuvBadge`, `EuvAlert`, `EuvProgress`, `EuvTone`, `EuvVirtualList`, `EuvVirtualListHandle`, `FenwickHeightTree`, `EuvTable` |
 | `doc_kit` | `EuvDocTocItem`, `EuvDocToc`, `EuvDocPagerLink`, `EuvDocPager`, `EuvDocSectionGroup`, `EuvDocSectionNav`, `EuvDocMetaBar` |
-| `form` | `EuvInput`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented`, public switch/checkbox size constants |
+| `form` | `EuvInput`, `EuvInputSize`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented`, public switch/checkbox size constants |
 | `form_extra` | `EuvLabel`, `EuvForm`, `EuvTextarea`, `EuvNumberInput`, `EuvRadioGroup`, `EuvSlider`, `EuvSelect`, `EuvRating`, `EuvColorPicker`, `EuvTimePicker`, `EuvTagInput` |
 | `forms_kit` | `EuvAutocomplete`, `EuvSearchBar`, `EuvMentionInput`, `EuvMentionCandidate`, `EuvDateRangePicker`, `EuvDateRange`, `EuvCalendarDate`, `EuvDateRangePreset`, `EuvRangeSlider`, `EuvFileUpload`, `EuvUploadFileItem`, `EuvUploadStatus`, `EuvMultiSelect`, `EuvRichSelect`, `EuvRichSelectOption`, `EuvCascader`, `EuvCascaderOption`, `EuvTransfer`, `EuvTransferItem`, `EuvFormValidator`, `EuvFormField`, `EuvValidationRule`, `EuvValidationPredicate`, `EuvValidationState` |
 | `fullscreen_btn` | `EuvFullscreenButton`, `EuvFullscreenButtonMode`, fullscreen icon/surface/style/corner helpers, toolbar surface/style/mount helpers, `schedule_copy_feedback_reset`, `COPY_FEEDBACK_RESET_MS` |
@@ -79,7 +79,7 @@ schema/budget/default/prompt constants. `AiDynamicHostCallback` consumes
 `AiDynamicHostEvent` by value; `eval_ai_dynamic_expr` and
 `eval_ai_dynamic_bool` take `&AiDynamicStateMap` and `&AiDynamicEvalScope`.
 
-`EuvCodeBlock` adds `show_collapse_button`, `show_fullscreen_button`, `header_actions`, and `header_action`; construct actions with `EuvCodeBlockAction::{icon,text,icon_text}`. The collapse toggle is hidden by default, while Markdown/Streaming Markdown enable it when their collapsed-by-default option is set. `EuvTreeNode::{with_id,node_id}` supplies stable selection keys and `EuvTree::default_expanded(false)` starts branches collapsed. `EuvChatMessage::full_width_bubble(true)` stretches message cards to container width. `EuvAppShell::{breadcrumb_trail,on_breadcrumb_click,show_mobile_menu_button}` supports clickable desktop breadcrumbs and custom mobile drawer controls.
+`EuvCodeBlock` adds `show_collapse_button`, `show_fullscreen_button`, `header_actions`, and `header_action`; construct actions with `EuvCodeBlockAction::{icon,text,icon_text}`. The collapse toggle is hidden by default, while Markdown/Streaming Markdown enable it when their collapsed-by-default option is set. `EuvTreeNode::{with_id,node_id}` supplies stable selection keys and `EuvTree::default_expanded(false)` starts branches collapsed. `EuvChatMessage::full_width_bubble(true)` stretches message cards to container width. `EuvAppShell::{breadcrumb_trail,on_breadcrumb_click,show_mobile_menu_button}` supports clickable desktop breadcrumbs and custom mobile drawer controls. `EuvInput::trailing(NodeId)` adds an inline action slot and `password(true)` enables the built-in Show/Hide control. `EuvMarkdownImage::apply_loaded_image_result` commits asynchronous image decode results. Chart telemetry helpers are `euv_chart_data_view_build_count`, `euv_chart_lazy_materialize_count`, and `euv_chart_paint_build_count`.
 
 `EuvVirtualList::with_item_heights(Vec<f32>) -> Self` installs variable-height indexing and sets `total_items` from the supplied heights. `FenwickHeightTree` provides `uniform`, `from_heights`, `set_height`, `offset_of`, `total_height`, `lower_bound`, and `visible_range`; mount the list with `mount_with` or `mount_with_handle`.
 

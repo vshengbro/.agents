@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
 # Static Files Plugin
 
@@ -38,7 +38,7 @@ with_cache_control(value)
 with_serve_precompressed(enabled)
 ```
 
-It also provides generated accessors for `root_dir`, `mount_prefix`, `index_file`, `spa_fallback`, `cache_control`, `serve_precompressed`, `allow_dotfiles`, `max_cache_bytes`, and `max_file_cache_bytes`.
+It also provides generated accessors for `root_dir`, `mount_prefix`, `index_file`, `spa_fallback`, `cache_control`, `serve_precompressed`, `allow_dotfiles`, `max_cache_bytes`, and `max_file_cache_bytes`. Cache admission applies `max_file_cache_bytes` to the raw file and `max_cache_bytes` to the combined raw, Brotli, and Gzip payload bytes.
 
 ## Public Helper Functions
 

@@ -2,7 +2,7 @@
 
 Authoritative mapping from visual UI structures, Figma Auto-Layout frames, design tokens, and bespoke graphics to idiomatic native Rust `euv` (`view!`, keyless `style!`, `euv-macros`, `euv-core`) and `euv-ui` components.
 
-> Baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
+> Baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
 
 > **Important Boundary**: `euv` defaults to a zero-WebView, zero-DOM, zero-VDOM native Rust UI engine. Follow this skill for native `euv-ui` token, component, overlay, safe-area, and routing contracts. Never introduce CSS class registries or DOM tag templates. Always add `euv-ui` explicitly (`use euv::*; use euv_ui::*;`) because root `euv` re-exports `euv-core` and `euv-macros` only (never `euv-ui`).
 
@@ -165,7 +165,7 @@ impl MetricTile {
 | :-- | :-- | :-- |
 | Centered dialog / destructive confirmation / command palette | `EuvModal`, `EuvAlertDialog`, `EuvCommand` | Register in `EuvOverlayStack` (LIFO Back/Escape); use `EuvCommand::frameless(true)` inside `EuvModal`; never set `Interact::StopScroll(Toggle::from(true))` on `EuvCommand` |
 | Side slide-over drawer / mobile bottom sheet / in-app WebView sheet | `EuvDrawer`, `EuvSheet`, `EuvWebViewSheet`, `EuvExternalLink` | Monotonic zero-overshoot `EaseOutQuint`/`EaseOutCubic`, reactive `SafeAreaInsets`, compact single-row `EuvWebViewSheet` header (no redundant protocol badge), interactive drag grabber |
-| Anchored popover, hover card, tooltip, right-click menu | `EuvPopover`, `EuvHoverCard`, `EuvTooltip`, `EuvContextMenu` | `Z_INDEX_TOOLTIP (140)` / `Z_INDEX_FLOATING (150)`; register on `EuvOverlayStack`; clear subtree hover on close |
+| Anchored popover, hover card, tooltip, right-click menu | `EuvPopover`, `EuvHoverCard`, `EuvTooltip`, `EuvContextMenu` | `Z_INDEX_TOOLTIP (140)` / `Z_INDEX_FLOATING (150)`; register interactive open-signal overlays on `EuvOverlayStack` (tooltip is a non-blocking portal without a stack entry); clear subtree hover on close |
 | Toasts, banners, alerts, progress, loading skeletons, empty states | `EuvToast`, `EuvSonner`, `EuvNotification`, `EuvAlert`, `EuvProgress`, `EuvSkeleton`, `EuvSpinner`, `EuvLoading`, `EuvEmpty` | Semantic `EuvTone` colors with guaranteed readable foreground |
 
 ### Data Display, Rich Content, Media, AI Chat & 3D
@@ -175,7 +175,7 @@ impl MetricTile {
 | Lists, trees, timelines, tables, data tables, virtualized lists, carousels | `EuvList`, `EuvItem`, `EuvTree`, `EuvTimeline`, `EuvTable`, `EuvDataTable`, `EuvVirtualList`, `EuvCarousel` | `EuvTimeline` aligns dots inline via `Flex::Direction(FlexDirection::Row)`; use `EuvVirtualList` for large datasets (>100 rows) |
 | Markdown, syntax-highlighted code blocks, Mermaid diagrams | `EuvMarkdown` (`EuvMarkdownTable`), `EuvCodeBlock` (`EuvCodeLanguage`), `EuvMermaid` | GFM/math/alerts; stretched `H1` accents and centered TOC rows; aspect-ratio-preserving images without visible captions; `EuvCodeBlockSizeMode::AutoExpand` + `TextOverflow::Clip` + `Markdown`/`Html` (or filename-inferred `Auto`) `Preview`/`Code` toggle (`default_preview`, `.allow_preview`); optional collapse/fullscreen controls and `EuvCodeBlockAction` header actions; 11 vector Mermaid families + 2D scroll + fullscreen |
 | JSON-driven AI interface | `EuvAiDynamicUi`, `AiDynamicSpec`, `AiDynamicNode`, `AiDynamicOp` | Static, signal-backed, or raw JSON; progressive partial JSON requires `EuvAiDynamicUi::streaming_mode(true)`; bounded parser/evaluator; native widgets and isolated reactive state |
-| Charts & dashboards (20+ ECharts series or lightweight chart) | `EuvEChart` (`EuvChartOption`), `EuvChart` | Full Apache ECharts parity (`Line`, `Bar`, `Pie`, `Scatter`, `Radar`, `Candlestick`, `Heatmap`, `Treemap`, `Sunburst`, `Sankey`, `Gauge`, `Graph`, `GeoMap`, etc.) with zero top clipping, DataZoom, and fullscreen |
+| Charts & dashboards (20+ ECharts series or lightweight chart) | `EuvEChart` (`EuvChartOption`), `EuvChart` | Broad ECharts-compatible option model (`Line`, `Bar`, `Pie`, `Scatter`, `Radar`, `Candlestick`, `Heatmap`, `Treemap`, `Sunburst`, `Sankey`, `Gauge`, `Graph`, `GeoMap`, etc.) with zero top clipping, DataZoom, and fullscreen |
 | Video, audio, PDF, AI chat bubbles/traces/attachments | `EuvVideoPlayer`, `EuvAudioPlayer`, `EuvPdfViewer`, `EuvBubble`, `EuvAttachment`, `EuvTrace`, `EuvMarker`, `EuvQuestionnaire` | Media playback freezes to 0% CPU/GPU on `SystemEvent::Background` |
 | Interactive 3D viewport / Blender / glTF / shader studio | `EuvViewport3D` (`EuvViewport3DMode::Game`/`Studio`, `World3D`, `Renderer3D`) | Camera sync, collapsible Studio inspector rail, global monotonic mesh revisions, full GPU shader parity across Metal/GLES3/D3D11/WebGL2, edge-to-edge fullscreen |
 
@@ -191,14 +191,14 @@ impl MetricTile {
   provide_theme(theme_state.clone());
   ```
 - Read reactively inside style closures with `let live: ThemeTokens = use_live_tokens(fallback_tokens);` (and `live_tokens_untracked(fallback_tokens)` inside `bind_children` and handlers).
-- Pair backgrounds and foregrounds via `live.surface(SurfaceRole::Card)` or `live.interaction_colors(InteractionRole::OutlineSurface, active, hovered, pressed)` so text contrast stays `>= 4.5:1` across all 34 themes and hover/press mutates background tint only (`hover.fg == idle.fg`, `pressed.fg == idle.fg`, `hover.border == idle.border`, `pressed.border == idle.border`).
+- Pair backgrounds and foregrounds via `live.get_palette().surface(SurfaceRole::Card)` or `live.get_palette().interaction_colors(InteractionRole::OutlineSurface, active, hovered, pressed)` so text contrast stays `>= 4.5:1` across all 34 themes and hover/press mutates background tint only (`hover.fg == idle.fg`, `pressed.fg == idle.fg`, `hover.border == idle.border`, `pressed.border == idle.border`).
 
 ### Exact 1:1 Brand Mockup Override Pattern
 When restoring an external design mockup or screenshot with specific brand colors, corner radii, or control heights that differ from the 17 built-in presets:
 1. Start from the closest `DesignScheme` baseline (`ThemeTokens::resolve(scheme, mode)`).
 2. Construct a dedicated helper `fn resolve_brand_tokens(mode: ThemeMode) -> ThemeTokens` that overrides the exact `ThemePalette` fields (`background`, `foreground`, `card`, `card_foreground`, `primary`, `primary_foreground`, `secondary`, `muted`, `muted_foreground`, `accent`, `border`, `ring`, `overlay`, semantic statuses) and `ThemeGeometry` fields (`radius_sm`..`radius_xl`, `control_sm`..`control_lg`, `font_body`/`heading`/`title`, `shadow_xs`..`shadow_lg`) for BOTH `ThemeMode::Light` and `ThemeMode::Dark`.
-3. Verify every paired text/surface contrast using `UiAnomalyAuditor::wcag_contrast_ratio(fg, bg)` or `ThemeTokens::readable_foreground_on(bg)`.
-4. Never scatter raw `Color::from_rgb(...)` literals across 20 widgets — centralize all brand literals inside the single brand token module so theme switching, hover states, and 1:1 calibration remain maintainable.
+3. Verify every paired text/surface contrast using `UiAnomalyAuditor::wcag_contrast_ratio(fg, bg)` or `ThemePalette::readable_foreground_on(bg)`.
+4. Never scatter raw `Color::rgb(...)` literals across 20 widgets — centralize all brand literals inside the single brand token module so theme switching, hover states, and 1:1 calibration remain maintainable.
 
 ---
 

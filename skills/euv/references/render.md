@@ -1,6 +1,6 @@
 # Rendering: modes, backends and parity
 
-Source baseline: `euv` `0.73.4` at `10419b9bbdf5352576bf98c124420d4dcd590e87`.
+Source baseline: `euv` `0.73.13` at `f8131536bac6eff5b69c0d9d7957711681d58506`.
 
 Public items from `core/src/render/` are root-re-exported by `euv-core` and then
 by the `euv` facade. Names/signatures were checked against source. Examples are
@@ -134,14 +134,13 @@ and shader-precompilation details.
 ## Native text metrics and glyph parity
 
 `PaintPass` selects native metrics for non-headless platforms and deterministic
-metrics for headless rendering (`core/src/render/pipeline/impl.rs:1218`). Use
+metrics for headless rendering (`core/src/render/pipeline/impl.rs`). Use
 `with_native_text_metrics(enabled, scale, body)` to scope an explicit override.
 `RasterizedGlyph::advance_px()` supplies fractional physical advances, while
 `get_bearing_x()` positions italic/overhanging glyphs. Hardware and software
 renderers share these values for mixed CJK/Latin/symbol runs, spaces, and tabs;
 `TextOverflow::Clip` emits a clip instead of shrinking glyph advances. The
-focused render tests are in `core/tests/render/fn.rs:9639`, `:9833`, and
-`:9922`; they were not rerun during this documentation reconciliation. See
+focused render tests are in `core/tests/render/fn.rs`. See
 [Fonts](api-fonts.md).
 
 ## GPU compute and render graph

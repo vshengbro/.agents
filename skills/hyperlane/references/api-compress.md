@@ -1,6 +1,6 @@
 # http-compress public API
 
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
 Crate name: `http-compress` (directory `compress/`). The crate root publicly exports only `Compress` and `XxHash3_64`; `brotli`, `gzip`, and `deflate` are private implementation modules.
 
@@ -34,7 +34,7 @@ let ok: bool = Compress::Gzip.encode_into(b"hello", &mut wire);
 assert!(ok);
 ```
 
-`from_accept_encoding` selects among `gzip`, `deflate`, and `br`; `from` reads a `Content-Encoding` response header map for decoding. They are separate directions.
+`from_accept_encoding` selects among `gzip`, `deflate`, and `br`; `from` reads a `Content-Encoding` response header map for decoding. They are separate directions. `from_accept_encoding` honors `q=0`, supports `*`, and uses the fixed preference order `br`, `gzip`, `deflate` when qualities tie. `encode` and `decode` return borrowed input for `Unknown`; `encode_into` appends a copy instead.
 
 ## `XxHash3_64`
 

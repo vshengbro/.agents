@@ -1,8 +1,8 @@
 # hyperlane-plugin-websocket
 
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
-Source: `plugin/websocket/`. The crate provides room-based WebSocket fan-out, slow-consumer lag recovery, and connection lifecycle hooks. It uses the workspace's `tokio-broadcast = 11.4.2`; the external `hyperlane-broadcast` repository is not a workspace member.
+Source: `plugin/websocket/`. The crate provides room-based WebSocket fan-out, slow-consumer lag recovery, and connection lifecycle hooks. It uses the workspace's `tokio-broadcast = 11.7.0`; the external `hyperlane-broadcast` repository is not a workspace member.
 
 ## Minimal route
 

@@ -12,7 +12,7 @@ license: MIT
 
 ## 1. Mandatory Rules
 
-Source baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
+Source baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
 Re-check the checkout before relying on versions, counts, cfg gates, dependency pins, or APIs.
 
 1. **Global Skill Interlocks**: Apply `~/.agents/skills/rust-standards` before editing Rust or Cargo files, `~/.agents/skills/unit-testing-standards` for test-first delivery, `~/.agents/skills/agents-standards` for `AGENTS.md` and `README.md` governance, and `~/.agents/skills/git-standards` for commits and PRs.
@@ -33,7 +33,7 @@ The root `euv` package plus eight `[workspace.members]` produce nine metadata pa
 | Crate | Path | Architectural Responsibility |
 | :--- | :--- | :--- |
 | `euv` | `src/` | Umbrella facade for `euv-core` and `euv-macros`; never re-exports `euv-ui` |
-| `euv-core` | `core/` | Reactivity, retained scene, layout, fonts, rendering, game/media, runtime services, panic forensics, OTA |
+| `euv-core` | `core/` | Reactivity, retained scene, layout, fonts, rendering, game/media, resource isolation, runtime services, panic forensics, OTA |
 | `euv-macros` | `macros/` | Declarative UI, style, reactive, lifecycle, event, and `Props` procedural macros |
 | `euv-ui` | `ui/` | Adaptive components, themes, hooks, chrome policy, router, overlays, and studio viewports |
 | `euv-cli` | `cli/` | Multi-target build/dev, verification, docs, Hyperlane OTA, Blender pipeline, and formatting |
@@ -46,10 +46,10 @@ The root `euv` package plus eight `[workspace.members]` produce nine metadata pa
 
 - **Macros, State & Naming**: Pre-bind keyless one-rule-per-line `style!` values outside `view!`; never emit `use` statements from proc-macro expansions. Put `#[component]` on structs, keep multi-statement closures outside macros, model overrides as `style: Option<Style>`, prefer in-place reactive updates and generated accessors, and preserve copy-on-write `World3D` access. Use semantic English names and current docstrings.
 - **View & Pure-Component Assembly**: Compose from canonical `euv-ui` primitives. Use Rust control flow for structure, `bind_children` for reactive subtrees, `bind_style` or closure text for reactive values, and retained canvas caching for static drawing.
-- **UI Consistency & Interaction**: Resolve states from live theme tokens, enforce WCAG text contrast and bit-exact hover-invariant foreground/borders, use unified toolbar/fullscreen surfaces and monotonic motion, keep inputs uncompressed with caret panning, balance responsive rows, isolate backdrop blur behind chrome, reveal hidden chrome on route transitions, and require every anomaly rule.
+- **UI Consistency & Interaction**: Resolve states from live theme tokens, enforce WCAG text contrast and bit-exact hover-invariant foreground/borders, use unified toolbar/fullscreen surfaces and monotonic motion, keep inputs uncompressed with caret panning, use built-in password/trailing-input affordances, balance responsive rows, isolate backdrop blur behind chrome, reveal hidden chrome on route transitions, and require every anomaly rule.
 - **Docs Navigation**: Derive the home route dynamically, use the recursive project-scoped catalog and real `/directory` page, and keep mobile directory navigation in the header drawer rather than restoring a redundant bottom navigation bar.
-- **Rendering & Lifecycle**: Thread physical scale through text, vector, and canvas rendering; share native/deterministic metrics; keep hot loops allocation-free and flicker-free; defer heavy embedded game scenes; freeze background work losslessly; settle idle scenes without continuous frames.
-- **Runtime Safety**: Standardize shared locks on Tokio `RwLock`, handle acquisition failure and every async/concurrency branch, drop borrows before callbacks, guard numeric and UTF-8 bounds, validate arena/atlas slots across eviction, and preserve panic diagnostics across FFI and worker boundaries.
+- **Rendering & Lifecycle**: Thread physical scale through text, vector, and canvas rendering; share native/deterministic metrics and color-emoji cluster fallback; keep hot loops allocation-free and flicker-free; defer heavy embedded game scenes; freeze background work losslessly; settle idle scenes without continuous frames.
+- **Runtime Safety & Isolation**: Standardize shared locks on Tokio `RwLock`, handle acquisition failure and every async/concurrency branch, drop borrows before callbacks, guard numeric and UTF-8 bounds, validate arena/atlas slots across eviction, and preserve panic diagnostics across FFI and worker boundaries. Move heavy media/audio/model/file work to `ResourceIsolationPool`; use activity flags, paced polling, budgeted event drains, and nonblocking cached snapshots at the UI boundary.
 - **Protocol & Transport Gates**: Pure-Rust schema, dispatcher, capture, and verify APIs remain available without `devtools`; native HTTP/C-ABI and WASM JS transports remain debug/`devtools`-gated. A release stub is not evidence of zero overhead.
 - **Release & Tooling**: Package default release artifacts without explicitly enabling `devtools`; inspect every platform workflow and artifact. Keep dual-track OTA parity and layered `euv fmt` idempotency. Marker scans prove only the scanned artifacts, not universal zero overhead.
 - **Test-First Delivery**: Write behavior, boundary, and fallback tests in the target crate's `tests/` tree before implementing a feature. Never weaken expectations to obtain green.
@@ -90,6 +90,8 @@ cargo clippy -p euv-ui --no-default-features --all-targets -- -D warnings
 cargo clippy --all-features --workspace --all-targets -- -D warnings
 cargo clippy --manifest-path performance/Cargo.toml --all-targets --no-default-features -- -D warnings
 cargo test -p euv-ui --no-default-features
+python3 -B scripts/test/workspace_tests.py cli-fast
+python3 -B scripts/test/ui_verify.py example --suite quick --json-out target/ui/quick.json --timeout 900
 cargo test --all-features --workspace
 cargo test --workspace --exclude euv-cli --no-default-features
 cargo run --release -p euv-cli --bin euv -- verify --suite all --viewports --baseline performance/observability/baselines/v1.json --json-out /tmp/euv-verify.json
@@ -97,17 +99,9 @@ python3 performance/observability/scripts/validate_verify_protocol.py --baseline
 python3 performance/observability/scripts/validate_report.py --self-test
 python3 -B scripts/test/coverage_runner.py crate coverage --profile coverage --line-threshold 78 --branch-threshold 58 --inc-line-threshold 90 --inc-branch-threshold 70 --base-ref origin/master --json-out dist/coverage/coverage-report.json --show-missed
 ./scripts/test/e2e-all.sh
-cargo test -p euv-ui --lib html_preview::
-cargo test -p euv-ui --lib code_block_preview_toggle_supports_markdown_html_recursion_guard_and_hides_for_other_langs
-cargo test -p euv-ui --lib euv_input_right_click_context_menu_supports_select_all_copy_cut_and_paste
-cargo test -p euv-ui --lib markdown_image_preserves_aspect_ratio_on_narrow_viewport_and_omits_caption_text
-cargo test -p euv-core --lib secondary_right_click_dispatches_context_menu_without_triggering_click
-cargo test -p euv-core --lib native_text_metrics_single_source_matches_rasterized_advances_for_mixed_cjk_latin_symbols
-cargo test -p euv-core --lib mixed_cjk_latin_symbols_hardware_and_software_renderers_zero_glyph_overlap_and_zero_fit_crush
-cargo test -p euv-automation --lib painted_text_overlap_detector_catches_mixed_cjk_overflow_and_respects_shields_and_layers
 ```
 
-- CI and hooks export `CARGO_INCREMENTAL=0`; `dev` and `release` also disable incremental compilation. Pass Rust, dependency-order, pure-English, protocol, and native/WASM marker gates from the interlocked skills.
+- CI and hooks export `CARGO_INCREMENTAL=0`; `dev` and `release` also disable incremental compilation. CI sets `RUST_TEST_THREADS=1` and uses `scripts/test/workspace_tests.py` to keep timing-sensitive phases serial. Pass Rust, dependency-order, pure-English, protocol, and native/WASM marker gates from the interlocked skills. Focused regression filters are in [verification.md](references/verification.md).
 - Coverage minima are full line `78%`, full branch `58%`, incremental line `90%`, and incremental branch `70%`. Stage 4 scans only `euv-example` native/WASM debug and default-release artifacts; inspect distribution workflows separately.
 - Bump `[workspace.package].version`, run `crate sync`, and verify internal `[workspace.dependencies]` pins plus client build scripts in `scripts/build/`.
 - Deliver through the authorized route with hooks-verified English commits, verified CI, and a clean merge. Never bypass hooks, fabricate passing data, stage unrelated changes, or claim unexercised runtime behavior.

@@ -1,6 +1,6 @@
 # Hyperlane plugin public API
 
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
 This inventory was checked against the crate-root `pub use` trees and public initialization signatures at this SHA. It lists public root exports and primary constructors/accessors; the additional public method index at the end covers hand-written methods not already documented elsewhere in this skill. Attachment rules and ordering live in [plugins](plugins.md).
 
@@ -59,6 +59,8 @@ Public initialization:
 Public root exports:
 
 `HEADER_X_CACHE`, `X_CACHE_HIT`, `X_CACHE_MISS`, `X_CACHE_BYPASS`, `DEFAULT_CACHE_TTL_MS`, `DEFAULT_CACHE_MAX_ENTRIES`, `DEFAULT_CACHE_MAX_BYTES`, `DEFAULT_CACHE_MAX_ENTRY_BYTES`, `CachedValue`, `CacheConfig`, `ShardedMemoryCache`, `CachePlugin`, `CacheRequestHook`, `CacheResponseHook`, `CacheStore`, `CacheFuture`
+
+`ShardedMemoryCache::get_or_load` is single-flight. If the leader future is cancelled or panics, its drop guard publishes `None`, removes the in-flight key, and wakes followers; a later call can start a fresh load.
 
 ### hyperlane-plugin-canary
 
@@ -353,6 +355,8 @@ Public root exports:
 
 `HEADER_RATE_LIMIT_LIMIT`, `HEADER_RATE_LIMIT_REMAINING`, `HEADER_RATE_LIMIT_RESET`, `DEFAULT_RATE_LIMIT_REQUESTS`, `DEFAULT_RATE_LIMIT_WINDOW_MS`, `DEFAULT_RATE_LIMIT_BURST`, `DEFAULT_RATE_LIMIT_MAX_KEYS`, `RateLimitAlgorithm`, `RateLimitDecision`, `RateLimitPolicy`, `ShardedRateLimiter`, `ClientIpKeyExtractor`, `HeaderKeyExtractor`, `PathAndIpKeyExtractor`, `RateLimitPlugin`, `RateLimitHook`, `KeyExtractor`, `RateLimitStore`
 
+When `max_keys` is reached, `ShardedRateLimiter::check` permits at most one concurrent expired-key purge across the shards. The single-flight flag prevents capacity pressure from starting a purge storm on every request.
+
 ### hyperlane-plugin-rewrite
 
 Source: `plugin/rewrite/src/`.
@@ -413,6 +417,8 @@ Public root exports:
 
 `ATTR_SESSION_HANDLE`, `DEFAULT_SESSION_COOKIE_NAME`, `DEFAULT_SESSION_COOKIE_PATH`, `DEFAULT_SESSION_SAME_SITE`, `DEFAULT_SESSION_TTL_SECS`, `DEFAULT_MAX_SESSIONS`, `generate_session_id`, `sign_session_cookie`, `verify_session_cookie`, `SessionConfig`, `SessionHandle`, `InMemorySessionStore`, `SessionPlugin`, `SessionRequestHook`, `SessionResponseHook`, `SessionStore`, `SessionFuture`
 
+At capacity, `InMemorySessionStore` save paths trigger at most one concurrent expired-session sweep. The single-flight flag prevents concurrent writers from all purging the 64 shards.
+
 ### hyperlane-plugin-shutdown
 
 Source: `plugin/shutdown/src/`.
@@ -448,6 +454,8 @@ Public initialization:
 Public root exports:
 
 `DEFAULT_STATIC_MOUNT_PREFIX`, `DEFAULT_STATIC_INDEX_FILE`, `DEFAULT_STATIC_CACHE_CONTROL`, `DEFAULT_STATIC_MAX_CACHE_BYTES`, `DEFAULT_STATIC_MAX_FILE_CACHE_BYTES`, `resolve_safe_path`, `mime_for_path`, `if_none_match_matches`, `parse_byte_range`, `StaticFilesConfig`, `StaticFilesRuntime`, `StaticFilesPlugin`, `StaticFilesHook`
+
+Static-file cache admission applies `max_file_cache_bytes` to the raw file and `max_cache_bytes` to the sum of raw, Brotli, and Gzip payload bytes.
 
 ### hyperlane-plugin-tenant
 

@@ -1,7 +1,7 @@
 # `euv-automation` public API
 
-Source: `automation/src/` at `10419b9bbdf5352576bf98c124420d4dcd590e87` /
-`0.73.4`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
+Source: `automation/src/` at `f8131536bac6eff5b69c0d9d7957711681d58506` /
+`0.73.13`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source. Live device and cross-platform behavior require
 the intended target/device.
 
@@ -193,9 +193,9 @@ The CLI wrapper is `euv verify`; see [CLI](api-cli.md),
 [Protocol Schema](protocol-schema.md) for gates and report interpretation,
 and [Performance](api-performance.md) for baseline and validator commands.
 
-Source evidence: `automation/src/anomaly/enum.rs:6-29`,
-`automation/src/anomaly/struct.rs:146-190`, and
-`automation/src/anomaly/impl.rs:312`, `:966`, `:989`, `:1199`.
+Source evidence: `automation/src/anomaly/enum.rs` (`UiAnomalyRule`),
+`automation/src/anomaly/struct.rs` (`UiAnomalyAuditConfig`, `UiAnomalyFinding`), and
+`automation/src/anomaly/impl.rs` (`audit_painted_text_overlaps*`, `audit_text_native_box_fit`).
 Exercise the anomaly tests with `cargo test -p euv-automation --lib --features devtools tests::anomaly::`.
 
 ## Live and visual checks

@@ -6,7 +6,7 @@ license: MIT
 
 # Hyperlane Architecture and Engineering Standards
 
-Source baseline: Hyperlane `23.6.3` at `0451299b089f06ab01de1593f41a133c1f890a5c`.
+Source baseline: Hyperlane `23.9.0` at `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 Use the checked-out source, not crates.io or an older local checkout, as truth.
 
 ## Index
@@ -24,6 +24,7 @@ Use the checked-out source, not crates.io or an older local checkout, as truth.
 ### Fast Path
 
 ```sh
+git rev-parse HEAD
 cargo metadata --locked --no-deps --format-version 1
 cargo run --locked -p hyperlane-cli -- --help
 cargo run --locked -p hyperlane-cli -- --version

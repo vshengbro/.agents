@@ -1,5 +1,7 @@
 # EUV UI Design, Interaction, and Production Quality Standards
 
+Source baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
+
 This standard defines the mandatory UI, interaction, overlay, cross-platform consistency, and performance rules for building high-craft applications with `euv` and `euv-ui` (including `euv-example`, `euv-docs`, and downstream apps). Following this document lets engineers assemble polished, flicker-free, cross-platform interfaces rapidly without layout regressions.
 
 ## 1. Floating Overlay & Dropdown Discipline (Zero Reflow, Zero Collapse Blank)
@@ -25,13 +27,14 @@ Every expandable popup attached to a trigger — including `EuvSelect`, `EuvMult
 
 1. **Theme Tokens First**:
    - Resolve every color, radius, control height, border, and shadow from `ThemeTokens` (`live_tokens_untracked` / `use_live_tokens`) across all 34 `(DesignScheme, ThemeMode)` pairs. Never hardcode palette hex colors in business pages.
+   - Keep `ThemeModePreference::System` live after startup; macOS, Linux, Android, and Web backends propagate real OS/browser appearance changes rather than freezing the initial mode.
    - Guarantee WCAG 2.1 AA contrast (`>= 4.5:1` for text/controls; `>= 3.0:1` for muted indicators) via `ThemePalette::surface(role)` and `readable_foreground_on(bg)`.
 2. **Strict Hover & Press Invariance**:
    - Resolve interactive surfaces with `palette.interaction_colors(role, active, hovered, pressed)`.
    - Hover and press states MUST mutate background fill ONLY — foreground ink, border width/color, font weight, and text geometry MUST remain bit-exact invariant.
    - Translucent portal overlays MUST exhibit zero pointer-move color-shift or flicker.
 3. **Spacing, Concentric Geometry, & Control Rhythm**:
-   - Follow the 4 px spacing scale (`SPACE_XS = 4`, `SPACE_SM = 8`, `SPACE_MD = 12`, `SPACE_LG = 16`, `SPACE_XL = 24`) and equal-inset container padding (`CONTROL_INSET`).
+   - Follow the 4 px spacing scale (`SPACE_XS = 4`, `SPACE_SM = 8`, `SPACE_MD = 12`, `SPACE_LG = 16`, `SPACE_XL = 20`, `SPACE_2XL = 24`) and equal-inset container padding (`CONTROL_INSET`).
    - Compute nested corner radii concentrically (`concentric_radius(outer_radius, inset)`) so inner active pills/items align cleanly inside outer frames.
    - Standardize interactive heights to `control_sm` (30 px), `control_md` (36 px), and `control_lg` (44 px); align sibling toolbar actions to unified `OutlineSurface` styling and consistent spacing from top navigation bars.
 4. **Balanced Grids & Action Rows**:
@@ -43,6 +46,7 @@ Every expandable popup attached to a trigger — including `EuvSelect`, `EuvMult
 
 1. **Native-Grade Input Ergonomics**:
    - Keep single-line inputs uncompressed with horizontal caret panning and clear range selection highlights.
+   - Use `EuvInput::password(true)` for masked secrets and `.trailing(node)` for inline actions; the trailing slot must not overlap text or wrap, and password plaintext must stay out of accessibility snapshots.
    - Support full native keyboard shortcuts (Select All, Copy, Cut, Paste, Undo/Redo, word navigation) and right-click context menus (Copy / Cut / Paste / Select All) consistently across Desktop and Web.
    - Keep chat/composer inputs responsive even while background streams or tool runs are active, and maintain exact spacing above soft keyboards with zero post-focus vertical bounce.
 2. **Code Blocks & Technical Surfaces**:
@@ -74,6 +78,7 @@ Every expandable popup attached to a trigger — including `EuvSelect`, `EuvMult
 
 1. **Zero-Regression Performance Discipline**:
    - Steady-state layout, paint, scroll, and animation loops MUST maintain zero unnecessary heap allocations and avoid re-measuring unchanged subtrees.
+   - Move heavy media/audio/model/file work to `ResourceIsolationPool`; deliver completions through `BudgetedEventChannel` within frame budgets and read `CachedResourceSnapshot` without blocking the UI thread.
    - Wrap heavy embedded 2D/3D/canvas views in `DeferredGameScene` with `freeze()` / `resume_clean()` so route transitions never drop frames and idle scenes settle to `0.0` FPS / `~0%` CPU.
    - Back every optimization with real reproducible benchmark & stress-test measurements (`euv-performance` and client stress suites) covering all modules and interaction paths — never rely on visual guesswork or fabricated metrics.
 2. **Automated UI Anomaly & E2E Gates**:

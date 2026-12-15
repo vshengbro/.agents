@@ -2,7 +2,7 @@
 
 Authoritative contract for `euv-verify-protocol/v1`, `euv-verify-baseline/v1`, the five normalized runtime observability channels, their debug/`devtools` transport gates, always-active cold-path panic forensics, and release marker checks.
 
-Source baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
+Source baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
 
 ## 1. Measurement Truthfulness (`MeasuredValue<T>`)
 

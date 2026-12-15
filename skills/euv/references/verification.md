@@ -1,6 +1,6 @@
-# euv-ui 0.73.4 verification and protocol gates
+# euv-ui 0.73.13 verification and protocol gates
 
-> Baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
+> Baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
 > Source of truth: `cli/src/args/enum.rs`, `cli/src/verify/`, `automation/src/verify_protocol/`, `performance/observability/scripts/validate_verify_protocol.py`, and `performance/observability/baselines/v1.json`.
 
 ## 1. CLI surface
@@ -21,7 +21,7 @@ Usage: euv verify [OPTIONS]
   -h, --help                 print help
 ```
 
-The `euv` binary package version is `0.73.4`. The binary is named `euv` in package `euv-cli`; use `cargo run -p euv-cli --bin euv -- ...` when invoking through Cargo. At this baseline `euv inspect --help` describes layout anomalies without a fixed count; `UiAnomalyRule::ALL.len()` is the source-derived rule count (`UI_ANOMALY_RULE_COUNT`), currently 11 including `PaintedTextOverlap`.
+The `euv` binary package version is `0.73.13`. The binary is named `euv` in package `euv-cli`; use `cargo run -p euv-cli --bin euv -- ...` when invoking through Cargo. At this baseline `euv inspect --help` describes layout anomalies without a fixed count; `UiAnomalyRule::ALL.len()` is the source-derived rule count (`UI_ANOMALY_RULE_COUNT`), currently 11 including `PaintedTextOverlap`.
 
 Suite selection:
 
@@ -36,7 +36,7 @@ Suite selection:
 
 ## 2. Minimum commands
 
-Run from the workspace root. For the mandatory pre-merge formatting gate, run both `euv fmt` and `crate fmt` twice before the check commands. CI and the pre-commit hook export `CARGO_INCREMENTAL=0`; `dev` and `release` profiles disable incremental compilation as well.
+Run from the workspace root. For the mandatory pre-merge formatting gate, run both `euv fmt` and `crate fmt` twice before the check commands. CI and the pre-commit hook export `CARGO_INCREMENTAL=0`; `dev` and `release` profiles disable incremental compilation as well. CI sets `RUST_TEST_THREADS=1`, and `scripts/test/workspace_tests.py` keeps timing-sensitive phases serial before the remaining workspace tests.
 
 ```sh
 python3 -B scripts/package_version.py
@@ -45,6 +45,8 @@ cargo check -p euv-ui -p euv-docs -p euv-example
 cargo test -p euv-ui --lib
 cargo test -p euv-docs
 cargo test -p euv-example
+python3 -B scripts/test/workspace_tests.py cli-fast
+python3 -B scripts/test/ui_verify.py example --suite quick --json-out target/ui/quick.json --timeout 900
 
 cargo run -p euv-cli --bin euv -- verify --suite all \
   --baseline performance/observability/baselines/v1.json \
@@ -102,9 +104,17 @@ cargo test -p euv-core --lib aspect_ratio_and_auto_height_centered_column_keep_c
 cargo test -p euv-core --lib incremental_gpu_image_atlas_widens_to_4096_before_resetting_shelves
 cargo test -p euv-docs --lib docs_relative_markdown_links_resolve_readme_sibling_parent_underscore_and_anchors
 cargo test -p euv-docs --lib docs_toc_vertical_centering_and_clickable_topbar_and_article_breadcrumbs
+cargo test -p euv-core --lib tests::resource::
+cargo test -p euv-core --lib scale_rgba_bitmap_bilinear_resamples_emoji_strikes_and_handles_empty_bounds
+cargo test -p euv-core --lib external_cluster_rasterizer_hook_and_input_state_preserve_verbatim_emoji
+cargo test -p euv-ui --lib password_input_clears_placeholder_initial_value_and_toggles_plaintext_without_overlap
+cargo test -p euv-ui --lib input_trailing_slot_renders_inline_without_text_overlap_or_wrap
+cargo test -p euv-ui --lib round4_tooltip_portal_zero_reflow_hovercard_escape_and_live_theme_hover_styles
+cargo test -p euv-ui --lib all_echarts_families_have_zero_top_text_or_icon_clipping_on_mobile_and_desktop
+cargo test -p euv-docs --lib docs_search_ranks_exact_and_prefix_titles_above_route_summary_and_body
 ```
 
-Use `python3 scripts/test/workspace_tests.py --dry-run` to inspect the split workspace commands. Run `python3 scripts/test/ui_verify.py example --suite quick` for the showcase, or use `agent` / `both` with `--agent-root` pointing to the matching checkout. `--suite matrix` and `--suite full` expand coverage. Its `--json-out` uses `euv-ui-check/v1`, not the CLI verification schema. A passing headless UI sweep is not a live device, GPU or release-performance verdict.
+Use `python3 scripts/test/workspace_tests.py --dry-run` to inspect the split workspace commands. The `cli-fast` flavor runs the video-worker wake filter and performance benchmarks serially, then the remaining workspace tests while skipping that filter. Run `python3 scripts/test/ui_verify.py example --suite quick` for the showcase, or use `agent` / `both` with `--agent-root` pointing to the matching checkout. `--suite matrix` and `--suite full` expand coverage. Its `--json-out` uses `euv-ui-check/v1`, not the CLI verification schema. A passing headless UI sweep is not a live device, GPU or release-performance verdict.
 
 ## 3. Report schema and truthfulness
 

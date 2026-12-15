@@ -1,6 +1,6 @@
-# euv-ui 0.73.4 cross-platform runtime patterns
+# euv-ui 0.73.13 cross-platform runtime patterns
 
-> Baseline: euv-ui **0.73.4** / `10419b9bbdf5352576bf98c124420d4dcd590e87`.
+> Baseline: euv-ui **0.73.13** / `f8131536bac6eff5b69c0d9d7957711681d58506`.
 
 Examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md).
 
@@ -71,9 +71,10 @@ let tokens: ThemeTokens = theme.current_tokens();
 - `EuvRouterOutlet::with_theme(...)` remaps retained page subtrees in place, preserving scroll and component state.
 - **Bi-directional live & `PageRetention::Freeze` sync**: Topbar theme, mode, and settings controls MUST stay bi-directionally synchronized with `/settings` and `/themes` both while active and when resuming frozen routes. Avoid one-way local copies of shared `ShowcaseState` signals.
 - **Native docs navigation**: `DocsViewerState::home_route()` selects the canonical home route. `/directory` is a real sidebar-free full-directory page; the sidebar is hidden on home and `/directory` and project-scoped inside project routes. The current viewer omits the redundant mobile bottom nav: the header directory button opens the scoped drawer directly, and desktop/article breadcrumbs use `breadcrumb_trail_for_route` plus `EuvAppShell::breadcrumb_trail` / `on_breadcrumb_click`. `DOCS_BNAV_CATALOG_ROUTE` and `bottom_nav_items` remain public for legacy consumers but are not mounted by the current viewer. Static HTML and native catalog copy feedback reset after 1800 ms.
+- **Live OS appearance**: Keep `ThemeModePreference::System` responsive after startup. macOS observes `AppleInterfaceThemeChangedNotification` and wakes idle AppKit loops; Linux polls desktop appearance on a 500 ms throttle; Android queues changes until the native handle is ready; Web tracks `prefers-color-scheme`. Backends emit `ThemeChanged` only on actual mode changes.
 - Custom themed components should mark theme-owned nodes and attach their reactive scope, following built-in component implementations.
 
-Evidence: `ui/src/hook/runtime/fn.rs`, `ui/src/hook/context/struct.rs`, `ui/src/hook/context/impl.rs`, `ui/src/hook/context/fn.rs`, `ui/src/router/impl.rs`, `example/src/pages/settings/fn.rs`, `docs/src/viewer/const.rs`, `docs/src/viewer/fn.rs`, `docs/src/viewer/impl.rs`.
+Evidence: `ui/src/hook/runtime/fn.rs`, `ui/src/hook/context/{struct,impl,fn}.rs`, `ui/src/router/impl.rs`, `example/src/pages/settings/fn.rs`, `docs/src/viewer/{const,fn,impl}.rs`, `core/src/platform/macos/{fn,impl}.rs`, `core/src/platform/linux/impl.rs`, `cli/src/builder/android/euv_activity.java.tmpl`, and `core/src/platform/web/{fn,impl}.rs`.
 
 ## 4. Responsive layout
 
@@ -179,7 +180,7 @@ Evidence: `ui/src/hook/runtime/fn.rs`, `ui/src/hook/gesture/`, `core/src/window/
 ## 7. Overlays, transitions, and `BackdropBlur` isolation
 
 - Mount the overlay subtree once; toggle its open signal. `EuvModal`, `EuvDrawer`, `EuvSheet`, and `EuvWebViewSheet` keep children mounted while switching `Display` and `PointerEvents`.
-- Use `EuvOverlayStack::bind_signal(open, label, z_index)` for all overlays (`EuvModal`, `EuvDrawer`, `EuvSheet`, `EuvWebViewSheet`, `EuvPopover`, `EuvHoverCard`, `EuvSelect`, `EuvCombobox`, `EuvDatePicker`, `EuvDropdown`, fullscreen portals) so Back/Escape and shell gestures see them in priority order: highest `z_index`, then newest registration.
+- Use `EuvOverlayStack::bind_signal(open, label, z_index)` for interactive overlays that own an open signal (`EuvModal`, `EuvDrawer`, `EuvSheet`, `EuvWebViewSheet`, `EuvPopover`, `EuvHoverCard`, `EuvSelect`, `EuvCombobox`, `EuvDatePicker`, `EuvDropdown`, context/navigation menus, fullscreen portals) so Back/Escape and shell gestures see them in priority order: highest `z_index`, then newest registration. `EuvTooltip` uses a non-blocking `Z_INDEX_TOOLTIP` portal without an overlay-stack entry.
 - Call `tree.clear_subtree_hover(root)` when dismissing overlays so stale hover paint never lingers on re-open.
 - **Node-scoped transition cancellation**: Use `SceneTree::cancel_node_transitions(node)` on chrome/ancestor nodes whose descendant transitions must survive. Do not blanket-cancel a shared ancestor during route switches or `AppState != Active` pauses; router code intentionally uses subtree cancellation when tearing down or hiding specific route wrappers.
 - **Clipped and z-ordered `BackdropBlur`**: Isolate and clip `DrawCommand::BackdropBlur` regions strictly within their owning layer behind `Z_INDEX_CHROME` (`100`) and `Z_INDEX_DRAWER` (`201`) so page blur surfaces never bleed over the top navbar or sidebar.
@@ -193,7 +194,7 @@ Evidence: `core/src/scene/tree/impl.rs`, `core/src/render/gpu/fn.rs`, `ui/src/co
 
 Built-in controls own their interaction paint:
 
-- Buttons set hover paint and register `Context::on_hover`, `on_pointer_down`, `on_pointer_up`, and `on_pointer_cancel`. Secondary pointer-down dispatches `EventKind::ContextMenu(Point)` through `Context::on_context_menu` without triggering `Click`; built-in text inputs attach the native Cut/Copy/Paste/Select All menu.
+- Buttons set hover paint and register `Context::on_hover`, `on_pointer_down`, `on_pointer_up`, and `on_pointer_cancel`. Secondary pointer-down dispatches `EventKind::ContextMenu(Point)` through `Context::on_context_menu` without triggering `Click`; built-in text inputs attach the native Cut/Copy/Paste/Select All menu. `EuvInput::password(true)` adds the built-in Show/Hide control, and `.trailing(node)` mounts a non-shrinking inline action slot that stops event propagation.
 - Interactive colors come from `ThemePalette::interaction_colors(...)`: hover and press change ONLY background tint (never text content, foreground color, font weight, or border width/color). Clipboard reads use `request_system_clipboard`; native callbacks are immediate, while Web reads `navigator.clipboard.readText()` and falls back to the process-local cache.
 - Every interactive control (`EuvSwitch`, `EuvCheckbox`, `EuvRadioGroup`, dropdown/select/combobox/datepicker triggers, `EuvCommand` items, `EuvCollapsible`, `EuvTagInput`, clickable `EuvItem`) MUST expose bg-only hover feedback plus `A11yProps` roles, labels, values, checked/disabled state, and focusability. Audit existing controls: the current `EuvSelect` and `EuvCombobox` trigger rows do not yet set explicit a11y props.
 - Interactive keypads and custom pressable tiles MUST set `focusable: true` and clear pressed state on both `on_pointer_leave` and `on_pointer_cancel`.
@@ -235,6 +236,10 @@ cargo check -p euv-ui -p euv-docs -p euv-example
 cargo test -p euv-ui --lib
 cargo test -p euv-docs
 cargo test -p euv-example
+cargo test -p euv-ui --lib round4_tooltip_portal_zero_reflow_hovercard_escape_and_live_theme_hover_styles
+cargo test -p euv-ui --lib input_trailing_slot_renders_inline_without_text_overlap_or_wrap
+cargo test -p euv-ui --lib password_input_clears_placeholder_initial_value_and_toggles_plaintext_without_overlap
+cargo test -p euv-core --lib tests::resource::
 cargo run -p euv-cli --bin euv -- verify --suite all \
   --baseline performance/observability/baselines/v1.json \
   --json-out /tmp/euv-verify-ui.json

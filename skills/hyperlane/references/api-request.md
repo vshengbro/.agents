@@ -1,6 +1,6 @@
 # http-request public API (client)
 
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
 Crate name: `http-request` (directory `request/`). Use `http_request::*` directly; the `hyperlane` facade does not expose a public `http_request` module.
 
@@ -65,7 +65,7 @@ Relative targets are resolved against `base_url`; absolute URLs are left unchang
 
 ## `RequestBuilder`
 
-Except `new`, `build`, `send`, and `send_async`, the configuration methods below take `&mut self` and return `&mut Self`; `root_cert_pem` wraps that return in `Result`.
+Except `new`, `build`, `send`, and `send_async`, the configuration methods below take `&mut self` and return `&mut Self`; `root_cert_pem` wraps that return in `Result`. Generated accessors `get_request`, `get_mut_request`, and `set_request` expose the inner `HttpRequest`; prefer the fluent methods for normal construction.
 
 ```text
 pub fn new() -> Self
@@ -133,11 +133,11 @@ pub fn send(&mut self) -> Result<HttpResponse, RequestError>
 pub async fn send_async(&mut self) -> Result<HttpResponse, RequestError>
 ```
 
-Generated getters include `get_method`, `get_url`, `get_headers`, `get_body`, and `get_config`. `get_config` and `set_config` use the crate-internal `RequestConfig` described below, which downstream code cannot name.
+Generated getters include `get_method`, `get_url`, `get_headers`, `get_body`, and `get_config`. Mutable generated accessors are `get_mut_headers` and `get_mut_config`; method, URL, and body mutation goes through the hand-written setters above. `get_tmp` / `get_mut_tmp` expose crate-internal client scratch (`Tmp` is not publicly re-exported) and are not consumer API. `get_config` and `set_config` use the crate-internal `RequestConfig` described below, which downstream code cannot name.
 
 ## `HttpResponse`
 
-Generated getters cover `version`, `status_code`, `reason_phrase`, `headers`, and `body`; setters are `set_version`, `set_status_code`, `set_reason_phrase`, `set_headers`, and `set_body`. Convenience API:
+Generated getters are `get_version`, `get_status_code`, `get_reason_phrase`, `get_headers`, and `get_body`; setters are `set_version`, `set_status_code`, `set_reason_phrase`, `set_headers`, and `set_body`. Convenience API:
 
 ```text
 pub fn from_bytes(response: &[u8]) -> Self
@@ -188,7 +188,7 @@ can still be cloned and passed back to `set_config` by type inference.
 ## Other public items
 
 - `Body`: `empty`, `from_bytes`, `as_slice`, `as_str`, plus generated `get_bytes`.
-- `Proxy`: `http`, `https`, `socks5`, `auth`, plus generated accessors for type/host/port/username/password.
+- `Proxy`: `http`, `https`, `socks5`, `auth`, plus generated accessors for `proxy_type`, `host`, `port`, `username`, and `password`. Optional credentials use `try_get_username` / `try_get_password`; mutable accessors and `set_host` / `set_port` / `set_username` / `set_password` are also generated.
 - `ProxyType`: public proxy-family enum used by `Proxy::get_proxy_type` / `set_proxy_type`.
 - `ProxyTunnelStream` and `SyncProxyTunnelStream`: public transport wrappers; their constructors are crate-internal.
 - `AsyncRequestTrait` and `RequestTrait`: public send traits with an associated `RequestResult`; concrete send methods return `Result<HttpResponse, RequestError>`.

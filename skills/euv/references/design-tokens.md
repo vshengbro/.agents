@@ -1,6 +1,6 @@
-# `euv-ui` 0.73.4 theme and design tokens
+# `euv-ui` 0.73.13 theme and design tokens
 
-> Baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
+> Baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
 > This reference describes the typed token model in `ui/src/theme/` and offline brand image pipeline in `ui/src/brand/`. It does not describe a CSS variable layer. Examples are illustrative and were not compiled for this reference.
 
 ## 1. Token architecture
@@ -33,7 +33,7 @@ Evidence: `ui/src/theme/token/struct.rs`, `ui/src/theme/token/static.rs`, `ui/sr
 
 Each variant has a lowercase `as_str()` identifier in `ui/src/theme/scheme/const.rs`. There are 17 schemes × 2 modes = 34 token combinations. All schemes share canonical geometry; schemes differ in palette colors.
 
-`euv-ui` has **no Cargo features** in 0.73.4. Do not document or invoke `theme-*` feature flags for this crate. Scheme selection is runtime through `DesignScheme`; `ThemeMode::{Light, Dark}` is defined in `euv-core` and imported from `euv`.
+`euv-ui` has **no Cargo features** in 0.73.13. Do not document or invoke `theme-*` feature flags for this crate. Scheme selection is runtime through `DesignScheme`; `ThemeMode::{Light, Dark}` is defined in `euv-core` and imported from `euv`.
 
 Evidence: `ui/src/theme/scheme/enum.rs`, `ui/src/theme/scheme/impl.rs`, `ui/src/theme/scheme/const.rs`, `ui/Cargo.toml`, `core/src/style/sheet/enum.rs`.
 

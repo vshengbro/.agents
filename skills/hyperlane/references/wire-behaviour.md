@@ -1,6 +1,6 @@
 # HTTP/1.x wire behaviour (RFC 9110 / 9112)
 
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
 Source: `type/src/response/impl.rs`, `type/src/chunked/`, `type/src/stream/`, `core/src/protocol/`, and `request/src/request/parser/` at the baseline above.
 
@@ -37,7 +37,9 @@ Locked by `type/tests/response/fn.rs`:
 ## HEAD
 
 `Response::build_head()` (`type/src/response/impl.rs`) is the header-only
-serializer. It never writes the body.
+serializer. It never writes the body. `build_head_into(&mut out)` appends the
+same header-only bytes to a caller-owned buffer; both `_into` serializers avoid
+writing generated default framing headers back into the response.
 
 It first **removes** the framing headers (`Content-Length` and
 `Transfer-Encoding`), then re-declares a `Content-Length` only when the body

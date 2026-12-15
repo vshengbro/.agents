@@ -1,6 +1,6 @@
 # Rendering, adaptive GPU, compute and render graph
 
-Source baseline: `euv` `0.73.4` at `10419b9bbdf5352576bf98c124420d4dcd590e87`.
+Source baseline: `euv` `0.73.13` at `f8131536bac6eff5b69c0d9d7957711681d58506`.
 
 Public items from `core/src/render/` are root-re-exported by `euv-core` and the
 `euv` facade. Names/signatures were checked against source; examples are
@@ -52,9 +52,9 @@ Adaptive offscreen 3D/water resolution is floored at
 `FRAME_BUDGET_MIN_SCALE_GPU = 0.75` for GPU direct and
 `FRAME_BUDGET_MIN_SCALE_SOFTWARE = 0.60` for CPU software fallback. Metal scene
 passes prefer 4x MSAA when the device supports it; WebGL2 selects 4x, 2x, or no
-MSAA from `MAX_SAMPLES` and framebuffer completeness. Evidence: `core/src/render/adaptive/const.rs:45-48`,
-`core/src/render/gpu/fn.rs:2070-2075`, and
-`core/src/platform/web/fn.rs:2787-2850`.
+MSAA from `MAX_SAMPLES` and framebuffer completeness. Evidence:
+`core/src/render/adaptive/const.rs`, `core/src/render/gpu/fn.rs`, and
+`core/src/platform/web/fn.rs`.
 
 ## GPU compute layout (`core/src/render/compute/`)
 
@@ -194,7 +194,7 @@ Direct GPU text compilation uses the active font provider's native/deterministic
 mode, applies `bearing_x`, and steps spaces/tabs through
 `measure_effective_glyph_advance_phys`; line advances are not shrunk to fit,
 so wrapping, ellipsis, and clipping remain the only overflow controls
-(`core/src/render/gpu/fn.rs:5905-5997`).
+(`core/src/render/gpu/fn.rs`).
 Software rendering uses the same advances and bearings
-(`core/src/render/software/impl.rs:3485`, `:3571`, `:3607`). See
+(`core/src/render/software/impl.rs`). See
 [Fonts](api-fonts.md) for feature/target gates and tests.

@@ -1,6 +1,6 @@
 # Request processing pipeline
 
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
 The current pipeline is `CompiledPipeline::run_request` in `core/src/protocol/inline/impl.rs`.
 

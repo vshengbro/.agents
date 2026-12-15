@@ -1,6 +1,6 @@
 # Pixel, Layout, and Motion 1:1 QA Verification Protocol
 
-Source baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
+Source baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
 
 Deterministic verification loop ensuring every restored `euv` + `euv-ui` screen matches its source image, design mockup, video recording, or natural-language specification at 1:1 detail quality across desktop, mobile, Light/Dark modes, and high-refresh targets.
 
@@ -109,7 +109,7 @@ Verify every single item before signing off:
 - [ ] **SafeArea, Soft-Keyboard Clearance & Fullscreen**: Top bars, bottom docks, drawers, sheets, and fullscreen HUD controls clear hardware notches, Dynamic Island, status bars, home indicators, and rounded screen corners cleanly. `SafeAreaInsets.bottom` stays strictly free of `ime.bottom`; opening the soft keyboard hides the floating mobile bottom dock, lifts focused inputs `>= 16dp` above the keyboard top (`12dp` below top chrome), and re-clamps with zero trailing void on hide.
 - [ ] **Clipped `BackdropBlur`, Frame-1 Completeness & HD Media / 3D**: `BackdropBlur` stays strictly clipped and layer-ordered behind `Z_INDEX_CHROME` / `Z_INDEX_DRAWER` (zero bleed onto navbar/sidebar); Frame 1 renders all glyphs completely with incremental atlas UV rescaling; offline HD brand icons (`1024px` master / `256px` UI Lanczos-3 cache) and vector `EuvIcon` glyphs stay razor-sharp at `2x`/`3x` DPR; hardware GPU `EuvViewport3D` (`Game` / `Studio`) updates cleanly across preset/tab switches via monotonic mesh revisions.
 - [ ] **Zero-Stuck Overlays & Compact Single-Row `EuvWebViewSheet`**: Modals, drawers, sheets, `EuvWebViewSheet` (compact single-row header with address pill + vertically centered icon buttons, NO redundant `HTTPS`/`HTTP`/`WEB` protocol badge, passing 5/5 rapid open/close stability), popovers, hover cards, select/combobox/datepicker menus, dropdowns, and fullscreen portals register on `EuvOverlayStack` (LIFO Back/Escape), immediately apply `PointerEvents::None` on close, and call `tree.clear_subtree_hover(...)`.
-- [ ] **Static `Idle` Pill & Background 0% Freeze**: Static pages settle the topbar FPS pill to `Idle` (`0.35s`) and park at `0.00 FPS / ~0% CPU` (`0` idle ticks); `SystemEvent::Background` suspends all continuous motion/media/3D loops (`App::is_background_frozen() == true`, `layout_nodes == 0`, `draw_commands == 0`, `pixels_shaded == 0`).
+- [ ] **Static `Idle` Pill & Background Freeze**: Static pages settle the topbar FPS pill to `Idle` (`0.35s`) and park at `0.00 FPS / ~0% CPU` (`0` idle ticks); `SystemEvent::Background` suspends all continuous motion/media/3D loops (`App::is_background_frozen() == true`, `layout_nodes == 0`, `draw_commands == 0`, `pixels_shaded == 0`).
 
 ---
 

@@ -1,6 +1,6 @@
 # Multimodal Input-to-Euv Conversion Pipelines
 
-Source baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
+Source baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
 
 Detailed step-by-step workflows for restoring **Images / Screenshots**, **Design Mockups**, **Videos / Recordings**, **Natural-Language Descriptions**, and **Multimodal Combinations** into 1:1 native Rust `euv` + `euv-ui` code.
 
@@ -33,7 +33,7 @@ Extract every visual property systematically:
    - Photographic assets, avatars, product thumbnails -> `image` (`ImageBuffer`) with explicit aspect ratio (`EuvAspectRatio` or `Aspect::Ratio(Ratio::Number(...))`) and rounded clipping (`Layout::Overflow(Overflow::Hidden)` + `Paint::Radius(Length::Number(...))`).
 
 ### Step 1.4: Theme Strategy (Standard vs. Bespoke Brand 1:1)
-- **In-System Page / Component**: Map extracted roles to `ThemeTokens` (`ThemePalette` + `ThemeGeometry`) via `use_live_tokens(tokens)`, `ThemeTokens::surface(SurfaceRole)`, and `ThemeTokens::interaction_colors(InteractionRole, ...)`. Zero hardcoded color literals inside business views.
+- **In-System Page / Component**: Map extracted roles to `ThemeTokens` (`ThemePalette` + `ThemeGeometry`) via `use_live_tokens(tokens)`, `ThemePalette::surface(SurfaceRole)`, and `ThemePalette::interaction_colors(InteractionRole, ...)`. Zero hardcoded color literals inside business views.
 - **External Brand Screenshot Requiring Exact Palette Match**: Derive a bespoke `ThemeTokens` struct from the nearest `DesignScheme` and override `ThemePalette` / `ThemeGeometry` fields at the theme boundary (providing BOTH the exact reference polarity AND a contrast-verified opposite Light/Dark polarity), then pass that `ThemeTokens` down via `provide_theme` / `use_live_tokens` so the rendered pixels match the screenshot 1:1 while preserving clean theme architecture.
 
 ### Step 1.5: Synthesizing Missing Interactive & Responsive States
@@ -146,7 +146,7 @@ Before emitting Rust code, turn prose requirements into an explicit concrete des
 ### Step 4.2: Complete Interactive State Matrix
 Every described screen MUST implement and verify all relevant states:
 - **Primary Flow**: Navigation, search/filter/sort, tab/segmented switching, create/edit/delete mutations via reactive `Signal` / `state!` / `#[store]` / `computed!`.
-- **Feedback & Overlays**: Confirmation `EuvAlertDialog` / `EuvModal`, slide-over `EuvDrawer` / `EuvSheet`, contextual `EuvPopover` / `EuvDropdown` / `EuvTooltip`, status `EuvToast` / `EuvNotification` registered with `EuvOverlayStack`.
+- **Feedback & Overlays**: Confirmation `EuvAlertDialog` / `EuvModal`, slide-over `EuvDrawer` / `EuvSheet`, contextual `EuvPopover` / `EuvDropdown` / `EuvTooltip`, and status `EuvToast` / `EuvNotification`. Register interactive open-signal overlays with `EuvOverlayStack`; `EuvTooltip` instead uses a non-blocking `Z_INDEX_TOOLTIP` portal driven by pointer enter/leave and does not register an overlay-stack entry.
 - **Edge States**: Empty state (`EuvEmpty` with recovery CTA), loading skeleton (`EuvSkeleton` / `EuvSpinner`), inline form validation error (`EuvField::error`), long-text truncation (`TextOverflow::Ellipsis` or bounded wrapping with `Layout::Overflow(Overflow::Hidden)`, and live Light/Dark theme switching without layout jump.
 
 ---

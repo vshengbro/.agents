@@ -1,6 +1,6 @@
 # Public-field narrowing and the `protocol/` layout
 
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
 ## Why many public structs keep fields crate-internal
 
@@ -42,7 +42,7 @@ Exceptions are deliberate. `hyperlane-cli`'s binary-facing `Args` keeps public f
 
 The `protocol/` modules are exactly the eight modules plus Linux-only `uring` listed above.
 
-`INLINE_FUTURE_WORDS` is **96** machine words. `SMALL_STATIC_ROUTE_LIMIT` is 8, `MAX_STACK_ROUTE_SEGS` is 16, and `SMALL_TRIE_STATIC_LIMIT` is 4. `inline` owns `InlineHookGuard`, `RouteTrie`, `InlineRequestFuture`, `CompiledPipeline`, and the compiled route tables.
+`INLINE_FUTURE_WORDS` is **48** machine words. `SMALL_STATIC_ROUTE_LIMIT` is 8, `MAX_STACK_ROUTE_SEGS` is 16, and `SMALL_TRIE_STATIC_LIMIT` is 4. `inline` owns `InlineHookGuard`, `RouteTrie`, `InlineRequestFuture`, `CompiledPipeline`, and the compiled route tables.
 
 ## Verification rule
 

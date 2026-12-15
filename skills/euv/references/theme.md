@@ -1,6 +1,6 @@
 # `euv-ui` design system, themes, hooks and routing
 
-Source: `ui/src/` at `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
+Source: `ui/src/` at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
 Names/signatures checked in source; examples were not compiled as standalone
 crates.
 
@@ -57,6 +57,8 @@ it to descendants; `active_theme_state()` reads the current optional state.
 Providing a theme also binds the touch-selection toolbar to the provider memo,
 including a provider installed before mounting. Clearing the provider detaches
 that effect; `live_tokens_untracked` re-establishes the binding when needed.
+`ThemeModePreference::System` follows live host/browser appearance changes, and
+the theme effect calls `notify_frame_needed()` when the resolved mode changes.
 
 Components should receive fallback tokens and resolve the live values with
 `use_live_tokens(fallback)` inside reactive work or
@@ -108,8 +110,9 @@ Notable components include `EuvEChart`, `EuvMarkdown`, `EuvMermaid`,
 
 Component descriptors implement `Component`; most derive `Props` for
 named-prop setters. Inside `view!`, struct components use named attributes,
-never positional arguments. Overlays use the app-owned `EuvOverlayStack` /
-`portal` layer rather than a DOM portal.
+never positional arguments. Interactive overlays use the app-owned `EuvOverlayStack` /
+`portal` layer rather than a DOM portal; `EuvTooltip` uses a non-blocking
+`Z_INDEX_TOOLTIP` portal without an overlay-stack entry.
 
 Runtime hooks:
 

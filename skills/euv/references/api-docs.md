@@ -1,6 +1,6 @@
 # `euv-docs` public API
 
-Source: `docs/src/` at `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
+Source: `docs/src/` at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
 Curated public-API inventory, not an exhaustive rustdoc dump. Names and
 signatures were checked in source; examples are not compiled as standalone
 crates. Check the actual site builder version before interpreting a generated
@@ -54,8 +54,7 @@ fn main() -> std::io::Result<()> {
 
 `bundle` is available on non-`wasm32` targets and in test builds
 (`#[cfg(any(test, not(target_arch = "wasm32")))]`);
-`codec`, `generator`, `model`, `parser`, and `viewer` are re-exported on every
-target. The wasm32 binary entry point is an empty stub.
+`codec`, `command`, `generator`, `model`, `parser`, and `viewer` are re-exported on every target. The wasm32 binary entry point is an empty stub.
 
 ## `codec`
 
@@ -70,6 +69,14 @@ target. The wasm32 binary entry point is an empty stub.
 - `DocsCodecError` covers bad magic/version, truncation, invalid Huffman data,
   invalid symbols/distances, length mismatch, page-count mismatch, and invalid
   JSON payloads.
+
+## `command`
+
+- `build_docs_command_entries(pages: &[DocPage]) -> (Vec<String>, Vec<String>, usize, usize)` returns `(items, routes, toggle_idx, scheme_idx)`. It skips pages without readable content, then appends the built-in theme-mode and next-scheme actions.
+- `docs_command_next_selection(indices: &[usize], selected: Option<usize>, key: KeyCode) -> Option<usize>` handles `ArrowDown`, `Tab`, `ArrowUp`, `Home`, and `End`; vertical/Tab navigation wraps, Home/End jump to the bounds, and empty input or unsupported keys return `None`.
+- `docs_command_resolve_enter(indices: &[usize], selected: Option<usize>) -> Option<usize>` keeps a visible selection or falls back to the first visible item.
+
+These helpers are pure model/navigation logic exported from `docs/src/command/fn.rs`; they do not mount UI or perform I/O.
 
 ## `bundle` (native and test builds)
 
@@ -106,11 +113,15 @@ Core types are `DocSite`, `DocPage`, `DocBlock`, `DocTocItem`,
 `DocFooterItem`, `DocHomeAction`, `DocHomeStat`, `DocHomeFeature`,
 `DocDirFrontmatter`, and `DocsCatalogArtifact`.
 
-Useful `DocSite` methods include `search`, `find_by_route`, `search_entries`,
+Useful `DocSite` methods include `search`, `search_hits`, `find_by_route`, `search_entries`,
 `find_by_route_or_key`, `catalog_tree`, `resolve_readable_route`,
 `catalog_ordered_routes`, `section_ordered_routes_from_tree`,
 `section_ordered_routes`, `resolved_lang`, `decode_percent_utf8`, and
-`resolve_doc_link`. `resolve_doc_link(current_route, href)` resolves relative,
+`resolve_doc_link`. `search_hits(query, max_snippet_chars)` returns ranked
+`(&DocPage, u8, Option<String>)` tuples; `DocPage::{search_rank,matches_query,search_snippet}`
+ranks title exact/prefix/substring, route, summary, then body/block matches.
+Matching trims and ASCII-lowercases the query; snippets are Unicode-safe and
+`max_chars` is clamped to at least 16. `resolve_doc_link(current_route, href)` resolves relative,
 root-absolute, README/index, `.md`/`.html`, percent-encoded, parent-segment,
 query, and fragment links against the loaded site. `DocTocTreeNode::from_flat`
 builds the nested TOC. Public constants include `DEFAULT_DOC_TITLE`,
@@ -125,9 +136,9 @@ readable routes strictly scoped to the top-level directory owning `route`. Home,
 Directory-index pages retain their final route segment when resolving relative
 links and assets; ordinary pages resolve from their parent directory. This
 prevents links such as `./getting-started.md` from popping the last segment of a
-directory route. Evidence: `docs/src/generator/fn.rs:1905-1929`.
+directory route.
 
-Evidence: `docs/src/model/impl.rs`.
+Evidence: `docs/src/model/impl.rs` (`DocSite::search_hits`, `DocPage::{search_rank,matches_query,search_snippet}`, `DocSite::resolve_doc_link`) and `docs/src/command/fn.rs`.
 
 ## `parser`
 
@@ -188,3 +199,10 @@ matching `euv_docs_pointer_event_button` and `euv_docs_cut_selected` functions.
 Public constants include `DOCS_WINDOW_TITLE`, `DOCS_WINDOW_WIDTH = 1200`, `DOCS_WINDOW_HEIGHT = 800`, `DOCS_FLAG_HEADLESS`,
 `DOCS_FLAG_GENERATE`, `DOCS_FLAG_INTERACTIVE`, `DOCS_DIRECTORY_ROUTE`, and
 `DOCS_BNAV_CATALOG_ROUTE`.
+
+Focused checks:
+
+```sh
+cargo test -p euv-docs --lib docs_search_ranks_exact_and_prefix_titles_above_route_summary_and_body
+cargo test -p euv-docs --lib docs_viewer_persists_theme_scheme_and_follows_system_color_scheme_across_restart
+```

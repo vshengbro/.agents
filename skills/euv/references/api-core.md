@@ -1,6 +1,6 @@
 # euv-core public API
 
-Source baseline: `euv` `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`, Rust edition 2024.
+Source baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`, Rust edition 2024.
 
 Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, module visibility, features, and target gates were checked against `Cargo.toml`, `core/src/lib.rs`, and the referenced source files. Examples are illustrative and are not compiled as standalone crates unless stated otherwise. Target/device behavior still requires verification on the intended target.
 
@@ -11,12 +11,12 @@ Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, mo
 - `euv-ui` is a separate crate and is not re-exported by the `euv` facade.
 - Both `euv` and `euv-core` have `default = []` and `devtools = []`; `euv/devtools` enables `euv-core/devtools`.
 - `euv-core` depends on `serde`, `serde_json`, `tokio`, and `lombok-macros`; `js-sys`, `web-sys`, and `wasm-bindgen` are `cfg(target_arch = "wasm32")` dependencies.
-- `core/src/lib.rs` privately declares and globally re-exports these source groups: `app`, `dynamic`, `font`, `game`, `layout`, `media`, `panic_forensics`, `parallel`, `platform`, `reactive`, `render`, `runtime`, `scene`, `style`, `sync_lock`, `system`, and `window`.
+- `core/src/lib.rs` privately declares and globally re-exports these source groups: `app`, `dynamic`, `font`, `game`, `layout`, `media`, `panic_forensics`, `parallel`, `platform`, `reactive`, `render`, `resource`, `runtime`, `scene`, `style`, `sync_lock`, `system`, and `window`.
 - Those group modules are not public namespace paths. Use root paths such as `euv::App`, `euv::SceneTree`, or `euv::Signal`, not `euv::core::...` or `euv::game::...`.
 
 ### Workspace dependency pins
 
-The root `[workspace.dependencies]` pins internal `euv*` path crates to `0.73.4`. External pins at this baseline are `crate-cli = 11.4.1`, `lombok-macros = 11.4.1`, `hyperlane = 23.6.1`, `hyperlane-plugin-sse = 23.6.1`, `clap = 4.6.10`, `syn = 3.0.10`, `quote = 1.0.47`, `proc-macro2 = 1.0.107`, `tokio = 1.54.1`, `serde = 1.0.230`, `serde_json = 1.0.157`, `serde_yaml = 0.9.34`, `chrono = 0.4.45`, `pulldown-cmark = 0.13.6`, `flate2 = 1.1.11`, `resvg = 0.51.0`, `wasm-bindgen = 0.2.130`, `wasm-bindgen-futures = 0.4.80`, `js-sys = 0.3.107`, `web-sys = 0.3.107`, and `console_error_panic_hook = 0.1.7`. Use these source pins; do not copy versions from a sibling checkout.
+The root `[workspace.dependencies]` pins internal `euv*` path crates to `0.73.13`. External pins at this baseline are `crate-cli = 11.7.0`, `lombok-macros = 11.7.0`, `raw-ptr-cast = 11.7.0`, `hyperlane = 23.9.0`, `hyperlane-plugin-sse = 23.9.0`, `clap = 4.6.10`, `syn = 3.0.10`, `quote = 1.0.47`, `proc-macro2 = 1.0.107`, `tokio = 1.54.2`, `serde = 1.0.230`, `serde_json = 1.0.157`, `serde_yaml = 0.9.34`, `chrono = 0.4.46`, `pulldown-cmark = 0.13.6`, `flate2 = 1.1.11`, `resvg = 0.51.0`, `wasm-bindgen = 0.2.130`, `wasm-bindgen-futures = 0.4.80`, `js-sys = 0.3.107`, `web-sys = 0.3.107`, and `console_error_panic_hook = 0.1.7`. Use these source pins; do not copy versions from a sibling checkout.
 
 ## Application and window
 
@@ -76,6 +76,7 @@ See [Reactivity](reactive.md).
 - `AssetManager`, `AssetHandle`, `AssetBudgetConfig`, `AssetManagerStats`, `AssetStorageKind`, `AssetLoadState`, and `AssetError`.
 - Asset streaming: `AssetStreamCoordinator`, `AssetStreamBudget`, `PriorityStreamQueue`, `StreamPriority`, `StreamWorkItem`, `CancelToken`, `StreamRequestHandle`, `ProgressiveResidencyPool`, `TextureMipSpec`, `TextureResidencyTier`, `SpatialPrefetchGrid`, and `StreamingTelemetrySnapshot`.
 - VFS: `EuvPakWriter`, `EuvPakArchive`, `EuvPakMapping`, `EuvPakEntryMeta`, `EuvPakEntryKind`, `Lz4StreamDecoder`, `lz4_compress_block`, `lz4_decompress_block`, `euvpak_crc32`, and `hash_euvpak_path`. `EUVPAK_MAGIC`, `EUVPAK_FORMAT_VERSION`, and `EUVPAK_ALIGNMENT_BYTES = 64` describe the format.
+- Resource isolation: `ResourcePriority`, `ResourceIsolationPool`, `recommended_background_worker_count`, `apply_background_thread_qos`, `ResourceActivityFlag`, `FramePollPacer`, `BudgetedEventChannel<T>`, `ResourceDrainReceipt`, `CachedResourceSnapshot<T>`, and `ResourceJob`. These APIs are root-exported from `core/src/resource/`; see [Runtime and Layout](api-runtime-layout.md#resource-isolation) for budgets, target behavior, and a source-checked usage example.
 
 See [Runtime and Layout](api-runtime-layout.md).
 
@@ -101,10 +102,12 @@ See [Rendering](render.md) and [GPU](api-render-gpu.md).
 ## Font, media, and system
 
 - Font: `GlyphAtlas`, `GlyphKey::new(codepoint, size_tenths, bold)`, `RasterizedGlyph`, `SdfGlyphField`, `PackedGlyphAtlas`, `NativeSystemFont`, `SystemFontProvider`, `TextMeasurer`, `TextLayoutResult`, `measure_char_advance`, and `rasterize_glyph`.
+- Color emoji and host bridges: `ExternalClusterRasterizerFn`, `register_external_cluster_rasterizer`, `register_external_glyph_rasterizer`, `scale_rgba_bitmap_bilinear`, and `decode_and_scale_freetype_color_strike`. The cluster hook accepts `Option<ExternalClusterRasterizerFn>` so `None` clears it; the glyph hook accepts a plain function pointer. See [Fonts](api-fonts.md#color-emoji-and-external-rasterizers).
 - Native/deterministic metric control: `set_native_text_metrics_enabled`, `set_native_text_metrics_scale`, `native_text_metrics_enabled`, `native_text_metrics_scale`, `with_native_text_metrics`, `measure_effective_char_advance`, `measure_effective_grapheme_advance`, and `measure_effective_glyph_advance_phys`.
 - Glyph metrics: `RasterizedGlyph::advance_px`, `with_subpixel_metrics`, `with_advance_q4_and_bearing`, and generated `get_bearing_x` / `get_advance_q4`. These APIs are available on all targets; OS font engines are target-gated internally and deterministic fallback remains available.
 - Media: `DecodedRgbaImage`, `DecodedHdrImage`, PNG/JPEG/HDR/OpenEXR helpers, `GifDecoder`, `GifStreamPlayer`, `GifEncoder`, `VideoPlaybackPipeline`, `Mp4Demuxer`, `SoftwareVideoDecoder`, `HardwareZeroCopyDecoder`, `MediaSource`, `MediaMetadata`, `ImageAsset`, `GifAnimation`, `LivePhotoAsset`, `VideoTrack`, `AudioTrack`, `PdfDocument`, `HtmlDocument`, `SvgDocument`, and `MediaCodecRegistry`.
 - System: `A11yTree`, `A11yProps`, `PlatformServiceHub`, `SystemPermission`, `PermissionManager`, `ProtocolRegistry`, `DeepLinkEvent`, `SystemEvent`, `SystemEventSubscription`, `TextEditHistory`, `TextSelection`, and `ImePreeditState`.
+- Portable text-input helper: `decode_utf16_wm_char(&mut Option<u16>, u16) -> Option<char>` in `core/src/platform/backend/fn.rs` combines Win32 `WM_CHAR` surrogate pairs and filters control codes; Windows uses it for supplementary-plane emoji.
 - Clipboard services: `write_system_clipboard`, `read_system_clipboard`, `cache_clipboard_text`, `request_system_clipboard`, and `ClipboardReadCallback = Rc<dyn Fn(Option<String>)>`. Native reads invoke the callback immediately; Web uses `navigator.clipboard.readText()` with the process-local cache as fallback.
 
 See [Media and System](api-media-system.md), [Fonts](api-fonts.md), and [Platforms](platform.md).

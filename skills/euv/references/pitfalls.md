@@ -1,6 +1,6 @@
 # `euv` pitfalls (symptom → cause)
 
-Source baseline: `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
+Source baseline: `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
 Names/paths checked against this source tree; runtime behavior requires
 target/device verification unless an executed result is explicitly noted.
 
@@ -18,7 +18,7 @@ target/device verification unless an executed result is explicitly noted.
 | chart/3D crate import not found | There are no standalone chart/engine workspace crates; use `euv_ui::EuvEChart` and root `game` items. |
 | component does not mount | Implement `Component` (or use `#[component]`) and construct styles with `Style::default()` / `style!`. |
 | `use euv::*` does not bring in `EuvButton` | `euv-ui` is separate and not re-exported by the root; add it and `use euv_ui::*`. |
-| unknown `theme-*` feature | `euv-ui` 0.73.4 declares no features. Resolve schemes at runtime with `ThemeTokens::resolve`; do not look for `active_feature_scheme()`. |
+| unknown `theme-*` feature | `euv-ui` 0.73.13 declares no features. Resolve schemes at runtime with `ThemeTokens::resolve`; do not look for `active_feature_scheme()`. |
 | `EuvCodeBlock` not found | Import it from the `euv_ui` root; its source module is `ui/src/component/markdown/`. |
 | collapsed code block has no expand control | Direct `EuvCodeBlock` use requires `show_collapse_button(true)`; Markdown and Streaming Markdown forward it automatically when collapsed-by-default is set. |
 | custom code toolbar action does not appear | Build `EuvCodeBlockAction::{icon,text,icon_text}` and install it with `header_actions`/`header_action`; check `show_fullscreen_button(false)` only when hiding the built-in action. |
@@ -57,7 +57,7 @@ target/device verification unless an executed result is explicitly noted.
 | Symptom | Cause / fix |
 |---|---|
 | `euv build` target selection rejected | Use repeatable/comma-separated `--target`; `--all` / `--target all` plans 36 production targets, excluding `ios-sim` and `ipad-sim`; `--plan` prints only. |
-| planned wearable/miniapp command fails on `--vendor` | At 0.73.4, `build --plan` can emit internal steps containing `--vendor`, but the top-level Clap `Build` command does not accept that flag. This is a source/help inconsistency; do not assume every printed step is directly replayable. |
+| planned wearable/miniapp command fails on `--vendor` | At 0.73.13, `build --plan` can emit internal steps containing `--vendor`, but the top-level Clap `Build` command does not accept that flag. This is a source/help inconsistency; do not assume every printed step is directly replayable. |
 | `euv blender` unknown | The CLI has 15 top-level commands; `blender` is separate from `inspect`. |
 | Blender `cook`/`pack` examples use `--out` | The canonical flag is `--output`; `--out` is accepted as a hidden alias. `--plan` exists for `import`/`bake`/`cook`, not `pack`. |
 | `euv docs --release` seems ignored | The wrapper defaults `release = false`; the standalone `euv-docs` binary defaults multi-locale WASM release mode to `true`. |
@@ -77,10 +77,10 @@ target/device verification unless an executed result is explicitly noted.
 | default `euv-example` release contains native/WASM bridge markers | Stage 4 expects zero matches for its marker pattern in those specific artifacts. Inspect the actual cfg/features and linked code; do not generalize the scan to all packages or infer zero binary size/overhead. |
 | the anomaly count differs between tools | Derive the count from `UiAnomalyRule::ALL` through `UI_ANOMALY_RULE_COUNT` (11), not a hardcoded help-text claim. |
 | headless `verify` reports GPU/console metrics as zero | It must not; `headless_cpu` marks GPU validation, console errors, and OS idle CPU `unobservable` with reasons. A pass is not live GPU/device acceptance. |
-| baseline comparison looks inconsistent | `baselines/v1.json` was recorded at `23ee6046...`, not at source baseline `10419b9...`; treat it as a versioned reference, not a measurement of this checkout. |
+| baseline comparison looks inconsistent | `baselines/v1.json` was recorded at `23ee6046...`, not at source baseline `f813153...`; treat it as a versioned reference, not a measurement of this checkout. |
 | performance count says 28 | The `run_filtered_benchmark_suite` doc comment is stale; the authoritative `[BenchCase; 29]` array executes 29 cases. |
 | `euv-performance --help` starts benchmarking | The binary has no help/version handler and ignores unknown arguments; use the documented flags directly. |
-| stress count inferred from `Vec::with_capacity(13)` | Capacity is only a hint; `run_filtered_stress_matrix` pushes 14 scenarios. |
+| stress count inferred from `Vec::with_capacity(13)` | Capacity is only a hint; `run_filtered_stress_matrix` pushes 15 scenarios, including `stress_floating_portal_overlay_240hz`. |
 | coverage gate described as 100% | The enforced minima are full 78% line / 58% branch and incremental 90% line / 70% branch through the CI `coverage_runner.py crate coverage` wrapper. |
 | performance binary cannot be found | It is a workspace member with its own manifest/binary; use `cargo run -p euv-performance` or `--manifest-path performance/Cargo.toml`. The root package archive excludes `performance/`. |
 | member version out of sync after a bump | Only the root `[workspace.package]` version is hand-edited; CI publishes each member with `crate publish` in dependency order. |

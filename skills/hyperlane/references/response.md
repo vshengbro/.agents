@@ -1,4 +1,4 @@
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
 
 > [!warning]
@@ -14,7 +14,7 @@
 
 > [!tip]
 >
-> `Response` defaults to `Http1_1` and status code `200`. `ctx.get_response()` returns the current response state; `ctx.get_mut_response()` is used to modify it. `build()` / `build_into()` or the send methods serialize it into wire bytes.
+> `Response` defaults to `Http1_1` and status code `200`. `ctx.get_response()` returns the current response state; `ctx.get_mut_response()` is used to modify it. `build()` / `build_into()` or the send methods serialize it into wire bytes. Reuse a destination with `build_into` / `build_head_into`; these append without copying generated default framing headers back into the response, unlike `build` / `build_head`.
 
 > [!tip]
 >

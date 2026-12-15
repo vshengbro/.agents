@@ -1,6 +1,6 @@
 # http-type public API and internal index
 
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
 Source: `type/src/`. Crate name: `http-type` (directory `type/`). Use `http_type::*` directly or the `hyperlane::*` facade; `hyperlane::http_type` is not a public module path.
 
@@ -354,7 +354,7 @@ get_read_timeout_ms / set_read_timeout_ms
 - `fn` **`build_head`** — `pub fn build_head(&mut self) -> ResponseData {...}`
 - `fn` **`build_head_into`** — `pub fn build_head_into(&mut self, out: &mut Vec<u8>)`
 
-`build_into` and `build_head_into` append to a caller-owned buffer and avoid per-response allocation. `build` / `build_into` never serialize bodies for `1xx`, `204`, `205`, or `304`; `205` emits `Content-Length: 0`.
+`build_into` and `build_head_into` append to a caller-owned buffer instead of allocating a separate response vector; `out` can still grow when its capacity is insufficient. Unlike `build` / `build_head`, the `_into` forms do not write generated default framing headers back into `Response::headers`. `build` / `build_into` never serialize bodies for `1xx`, `204`, `205`, or `304`; `205` emits `Content-Length: 0`.
 
 ### `response::struct`
 
@@ -555,10 +555,12 @@ let result: Result<(), ResponseError> = ctx.try_send_response(stream).await;
 
 - `enum` **`CookieError`** — `pub enum CookieError {`
 
-### `cookie::fn`
+### `cookie::fn` (crate-internal)
 
-- `fn` **`is_cookie_name_valid`** — `pub fn is_cookie_name_valid(name: &str) -> bool {...}`
-- `fn` **`is_cookie_value_valid`** — `pub fn is_cookie_value_valid(value: &str) -> bool {...}`
-- `fn` **`is_cookie_attribute_valid`** — `pub fn is_cookie_attribute_valid(attribute: &str) -> bool {...}`
-- `fn` **`is_control_byte`** — `pub fn is_control_byte(byte: u8) -> bool {...}`
-- `fn` **`is_token_byte`** — `pub fn is_token_byte(byte: u8) -> bool {...}`
+`cookie::fn` is private and its validators are re-exported only with `pub(crate)`. They are not consumer API; use `CookieBuilder::build` / `try_build` and the public cookie parsers instead.
+
+- `fn` **`is_cookie_name_valid`** — `pub fn is_cookie_name_valid(name: &str) -> bool {...}` (crate-internal)
+- `fn` **`is_cookie_value_valid`** — `pub fn is_cookie_value_valid(value: &str) -> bool {...}` (crate-internal)
+- `fn` **`is_cookie_attribute_valid`** — `pub fn is_cookie_attribute_valid(attribute: &str) -> bool {...}` (crate-internal)
+- `fn` **`is_control_byte`** — `pub fn is_control_byte(byte: u8) -> bool {...}` (crate-internal)
+- `fn` **`is_token_byte`** — `pub fn is_token_byte(byte: u8) -> bool {...}` (crate-internal)

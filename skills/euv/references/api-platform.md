@@ -1,6 +1,6 @@
 # Platform backends, viewport tiling and host adapters
 
-Source baseline: `euv` `0.73.4` at `10419b9bbdf5352576bf98c124420d4dcd590e87`.
+Source baseline: `euv` `0.73.13` at `f8131536bac6eff5b69c0d9d7957711681d58506`.
 
 Public items from `core/src/platform/` are root-re-exported by `euv-core` and
 `euv`. The `viewport` source module is declared `pub mod` inside the private
@@ -65,6 +65,7 @@ Public helpers:
 - `dispatch_native_modal_tokens(Vec<NativeModalToken>)`.
 - `coalesce_window_events(&mut Vec<WindowEvent>)`.
 - `drain_events_preserving_capacity(&mut Vec<WindowEvent>) -> Vec<WindowEvent>`.
+- `decode_utf16_wm_char(&mut Option<u16>, u16) -> Option<char>` combines UTF-16 surrogate pairs and filters control characters; the Windows `WM_CHAR` path uses it for supplementary-plane emoji.
 
 Dequeue first, dispatch modal tokens after releasing the mutable backend borrow,
 then call `finish_native_events` when post-sync is requested. Modal token
@@ -183,6 +184,9 @@ behavior and vendor packaging require device verification.
   link/Metal presentation helpers, and `ios_detect_platform_kind`.
 - macOS: `MacOsPlatform`, `MacOsWindowRecord`, `MacOsPresentTelemetry`,
   `MacOsPresentationPath`, and AppKit/Metal presentation helpers.
+  `macos_notify_system_theme_changed()` marks appearance state dirty and wakes
+  an idle AppKit loop; `macos_cf_string_preference(key)` reads a live
+  `CFString` preference from the global `CFPreferences` domain.
 - Windows: `WindowsPlatform`, `WindowsWindowRecord`,
   `WindowsPresentTelemetry`, `WindowsPresentationPath`, and Win32/DXGI/D3D
   presentation helpers.
@@ -200,6 +204,19 @@ behavior and vendor packaging require device verification.
   gesture. The active cursor is preserved across canvas resize and context
   handoff. Evidence: `core/src/platform/web/fn.rs` and
   `core/src/platform/web/impl.rs`.
+
+## Live system appearance
+
+Native backends propagate OS Light/Dark changes through `WindowEvent::ThemeChanged`
+or `SystemEvent::ThemeChanged`; applications should update `ThemeModePreference::System`
+rather than freezing a startup snapshot.
+
+- macOS installs a one-time `AppleInterfaceThemeChangedNotification` observer, reads `CFPreferences` before AppKit fallback, updates cached window state, and wakes idle loops immediately.
+- Linux polls detected desktop appearance at a throttled 500 ms interval during event polling/waiting and emits only actual mode changes.
+- Android queues theme changes until the native handle exists, then dispatches `nativeThemeChanged`; Web caches `prefers-color-scheme` and invalidates safe-area/runtime state on relevant viewport changes.
+- Windows exposes registry/theme parsing helpers; verify live behavior on the intended Windows session.
+
+Evidence: `core/src/platform/macos/{fn,impl,static}.rs`, `core/src/platform/linux/{const,impl}.rs`, `cli/src/builder/android/euv_activity.java.tmpl`, and `core/src/platform/web/{fn,impl}.rs`.
 
 Relevant source tests: `core/tests/platform/`, `platform_bridge/`,
 `window_platform/`, `hidpi_lossless/`, `terminal/`, and `perf_platforms/`.

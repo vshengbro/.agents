@@ -1,6 +1,6 @@
 # Reactivity: Signal, Memo, Effect, Scope, Selector, batch
 
-Source baseline: `core/src/reactive/` at `10419b9bbdf5352576bf98c124420d4dcd590e87` / `0.73.4`.
+Source baseline: `core/src/reactive/` at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
 
 Verification: names/signatures checked against this source tree. The source tree contains 21 `tests::reactive::*` tests and 7 `tests::reactive_coherency::*` tests (28 total). Code examples are illustrative and were not compiled as standalone crates. Runtime behavior requires target/device verification.
 

@@ -1,6 +1,6 @@
 # hyperlane-macros complete proc_macro signatures (80)
 
-> Source baseline: Hyperlane `23.6.3` / `0451299b089f06ab01de1593f41a133c1f890a5c`.
+> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
 
 Source: `macros/src/lib.rs`; 80 public proc macros at this baseline: 79 attribute/function-like macros and the `OpenApiSchema` derive.
 
@@ -109,7 +109,7 @@ Macros require stream/context parameters named or positionally compatible with `
 | `import` | `#[proc_macro_attribute]` | `pub fn import(attr: TokenStream, item: TokenStream)` |
 | `context` | `#[proc_macro]` | `pub fn context(input: TokenStream)` |
 | `openapi` | `#[proc_macro_attribute]` | `pub fn openapi(attr: TokenStream, item: TokenStream)` |
-| `openapi_schema` | `#[proc_macro_derive(OpenApiSchema, attributes(openapi_schema))]` | `pub fn openapi_schema(input: TokenStream) -> TokenStream` |
+| `OpenApiSchema` | `#[proc_macro_derive(OpenApiSchema, attributes(openapi_schema))]` | `pub fn openapi_schema(input: TokenStream) -> TokenStream` |
 
 ## `openapi`
 

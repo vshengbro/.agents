@@ -1,6 +1,6 @@
 # Native public export index
 
-Source: `euv` `0.73.4` at `10419b9bbdf5352576bf98c124420d4dcd590e87`. This is a lookup index for the macOS ARM64 debug configuration, not a guarantee that a symbol is available on every target. It lists locally defined types, traits, aliases, functions, macros, statics and constants reachable from each library root. It omits associated items and foreign re-exports. Read the linked guides for signatures, examples and gates. Check [platforms](api-platform.md) separately for target-only APIs.
+Source: `euv` `0.73.13` at `f8131536bac6eff5b69c0d9d7957711681d58506`. This is a lookup index for the macOS ARM64 debug configuration, not a guarantee that a symbol is available on every target. It lists locally defined types, traits, aliases, functions, macros, statics and constants reachable from each library root. It omits associated items and foreign re-exports. Read the linked guides for signatures, examples and gates. Check [platforms](api-platform.md) separately for target-only APIs.
 
 To trace a name, search this file for its exact spelling, open the indicated source directory, and follow the exports in the crate root. Source directories are not import paths. Import UI components from `euv_ui`; use `euv` for core and macros. On `wasm32` the facade additionally exports `console_error_panic_hook`, `js_sys`, `wasm_bindgen`, `wasm_bindgen_futures` and `web_sys`.
 
@@ -131,11 +131,12 @@ To recheck an export or a generated accessor, substitute the owning package in `
 - const: `FONT_FAMILY_ANDROID_SYSTEM`, `FONT_FAMILY_APPLE_SYSTEM`, `FONT_FAMILY_DETERMINISTIC`, `FONT_FAMILY_HARMONY_SYSTEM`, `FONT_FAMILY_LINUX_SYSTEM`, `FONT_FAMILY_WEB_MONO`, `FONT_FAMILY_WEB_SYSTEM`, `FONT_FAMILY_WINDOWS_SYSTEM`, `FT_PIXEL_MODE_BGRA`
 - const: `FT_PIXEL_MODE_GRAY`, `FT_PIXEL_MODE_GRAY2`, `FT_PIXEL_MODE_GRAY4`, `FT_PIXEL_MODE_MONO`, `WEB_GLYPH_STRIP_MAX_WIDTH`
 - enum: `FontRenderBackend`
-- fn: `decode_freetype_bitmap_into`, `format_web_css_font`, `is_emoji_unicode`, `is_wide_unicode`, `measure_effective_char_advance`, `measure_effective_glyph_advance_phys`, `measure_effective_grapheme_advance`, `native_text_metrics_enabled`, `native_text_metrics_scale`
+- fn: `decode_and_scale_freetype_color_strike`, `decode_freetype_bitmap_into`, `format_web_css_font`, `is_emoji_unicode`, `is_wide_unicode`, `measure_effective_char_advance`, `measure_effective_glyph_advance_phys`, `measure_effective_grapheme_advance`, `native_text_metrics_enabled`, `native_text_metrics_scale`
 - fn: `pack_glyph_strip_placements`, `probe_system_font`, `rasterize_cluster_deterministic`, `rasterize_emoji_deterministic`, `rasterize_native_cluster`, `rasterize_native_glyph`, `rasterize_native_glyph_batch`, `rasterize_native_glyph_into`, `rasterize_unicode_deterministic`
-- fn: `register_external_glyph_rasterizer`, `set_native_text_metrics_enabled`, `set_native_text_metrics_scale`, `should_accept_native_glyph_bitmap`, `with_native_text_metrics`
+- fn: `register_external_cluster_rasterizer`, `register_external_glyph_rasterizer`, `scale_rgba_bitmap_bilinear`, `set_native_text_metrics_enabled`, `set_native_text_metrics_scale`, `should_accept_native_glyph_bitmap`, `with_native_text_metrics`
 - struct: `GlyphStripPlacement`, `NativeSystemFont`, `PackedGlyphAtlas`, `SystemFontInfo`, `WebCssFontCache`, `WebGlyphStripBatch`
 - trait: `SystemFontProvider`
+- type: `ExternalClusterRasterizerFn`
 
 ### `core/src/game/algorithms/ai/`
 
@@ -656,7 +657,7 @@ To recheck an export or a generated accessor, substitute the owning package in `
 
 - const: `ENV_EUV_PREFS_PATH`, `ENV_EUV_SYSTEM_THEME`, `GLSL_ES3_SCENE_3D_MESH_FRAG`, `GLSL_ES3_SCENE_3D_MESH_VERT`, `GLSL_ES3_SCENE_3D_SKY_FRAG`, `GLSL_ES3_SCENE_BOAT_FRAG`, `GLSL_ES3_SCENE_BOAT_VERT`, `GLSL_ES3_SCENE_FULLSCREEN_VERT`, `GLSL_ES3_SCENE_OCEAN_FRAG`
 - enum: `DirectGpuScenePass`, `NativeEventWait`, `NativeLiveResizeAction`, `NativeModalToken`, `PlatformError`
-- fn: `coalesce_window_events`, `compute_clamped_scissor_rect`, `create_native_platform`, `create_platform_for_kind`, `detect_current_platform`, `detect_linux_system_theme`, `detect_terminal_system_theme`, `dispatch_native_modal_tokens`, `drain_events_preserving_capacity`
+- fn: `coalesce_window_events`, `compute_clamped_scissor_rect`, `create_native_platform`, `create_platform_for_kind`, `decode_utf16_wm_char`, `detect_current_platform`, `detect_linux_system_theme`, `detect_terminal_system_theme`, `dispatch_native_modal_tokens`, `drain_events_preserving_capacity`
 - fn: `flatten_gpu_batches_into`, `install_live_resize_trampoline`, `load_prefs_json_map`, `normalize_damage_rects_into`, `notify_native_live_resize`, `pack_pbr_bone_matrices_into`, `pack_pbr_morph_deltas_into`, `pack_rgba_subrect_to_bgra_into`, `parse_colorfgbg_theme`
 - fn: `parse_gtk_settings_ini_theme`, `parse_linux_theme_hints`, `parse_macos_appearance_name`, `parse_theme_mode_token`, `parse_windows_light_theme_registry`, `resolve_default_prefs_path`, `resolve_default_prefs_path_for`, `save_prefs_json_map_atomic`, `should_upload_atlas`
 - struct: `GpuFrameSubmission`, `GpuOceanBoatVertex`, `GpuOceanScenePass`, `GpuPackedLocalLight`, `GpuPbrCullStats`, `GpuPbrDrawBatch`, `GpuPbrInstance3D`, `GpuPbrMeshBuffer`, `GpuPbrScenePass`
@@ -696,7 +697,7 @@ To recheck an export or a generated accessor, substitute the owning package in `
 ### `core/src/platform/macos/`
 
 - enum: `MacOsPresentTimingSource`, `MacOsPresentationPath`
-- fn: `macos_backing_scale_factor`, `macos_display_link_tick_count`, `macos_display_refresh_rate_hz`, `macos_point_inside_content_bounds`, `macos_pointer_event_targets_unoccluded_window`, `macos_system_theme`, `macos_window_number_is_unoccluded`
+- fn: `macos_backing_scale_factor`, `macos_cf_string_preference`, `macos_display_link_tick_count`, `macos_display_refresh_rate_hz`, `macos_notify_system_theme_changed`, `macos_point_inside_content_bounds`, `macos_pointer_event_targets_unoccluded_window`, `macos_system_theme`, `macos_window_number_is_unoccluded`
 - struct: `MacOsPlatform`, `MacOsPresentTelemetry`, `MacOsWindowRecord`
 
 ### `core/src/platform/miniapp/`
@@ -892,6 +893,14 @@ To recheck an export or a generated accessor, substitute the owning package in `
 - fn: `detect_stdout_is_tty`, `grapheme_display_width`, `is_tag_extend`, `is_wide_char`, `is_zero_width_combining`, `next_grapheme_cluster`, `render_static_plain_text`, `resolve_cli_render_mode`, `terminal_char_width`
 - fn: `terminal_str_width`, `write_cli_batched_output`, `write_cli_streams`
 - struct: `TerminalCell`, `TerminalCellGrid`, `TerminalDiffStats`, `TerminalFrameFingerprint`, `TerminalNonGpuTelemetry`, `TerminalRenderer`, `TerminalSessionGuard`, `TerminalWriteResult`
+
+### `core/src/resource/`
+
+- const: `RESOURCE_ACTIVITY_DECODING`, `RESOURCE_ACTIVITY_IDLE`, `RESOURCE_ACTIVITY_LOADING`, `RESOURCE_ACTIVITY_PLAYING`, `RESOURCE_ACTIVITY_RECORDING`, `RESOURCE_DEFAULT_FRAME_COMMIT_BUDGET_US`, `RESOURCE_DEFAULT_MAX_EVENTS_PER_FRAME`, `RESOURCE_DEFAULT_POLL_INTERVAL_MS`, `RESOURCE_ISOLATION_MAX_WORKERS`
+- enum: `ResourcePriority`
+- fn: `apply_background_thread_qos`, `recommended_background_worker_count`
+- struct: `BudgetedEventChannel`, `CachedResourceSnapshot`, `FramePollPacer`, `ResourceActivityFlag`, `ResourceDrainReceipt`, `ResourceIsolationPool`
+- type: `ResourceJob`
 
 ### `core/src/runtime/assets/`
 
@@ -1840,6 +1849,10 @@ To recheck an export or a generated accessor, substitute the owning package in `
 - fn: `compress_docs_bytes`, `decompress_docs_bytes`, `pack_site_bundle`, `unpack_site_bundle`
 - struct: `PackedPageBody`, `PackedSiteBundle`
 
+### `docs/src/command/`
+
+- fn: `build_docs_command_entries`, `docs_command_next_selection`, `docs_command_resolve_enter`
+
 ### `docs/src/generator/`
 
 - fn: `build_docs_bundle`, `generate_static_docs`, `generate_static_docs_with_options`, `render_page_html`
@@ -1901,7 +1914,7 @@ To recheck an export or a generated accessor, substitute the owning package in `
 ### `performance/src/stress/`
 
 - const: `BENCH_FLAG_STRESS_MATRIX`, `BUDGET_144HZ_MS`, `BUDGET_240HZ_US`, `BUDGET_360HZ_US`, `BUDGET_480HZ_US`
-- fn: `format_stress_matrix_report`, `run_filtered_stress_matrix`, `run_stress_matrix`, `stress_cold_start_ttff`, `stress_game2d_240hz_stability`, `stress_game2d_480hz_pacing`, `stress_game3d_240hz_stability`, `stress_game3d_240hz_stability_gpu`, `stress_game3d_480hz_city_hud_pacing`
+- fn: `format_stress_matrix_report`, `run_filtered_stress_matrix`, `run_stress_matrix`, `stress_cold_start_ttff`, `stress_floating_portal_overlay_240hz`, `stress_game2d_240hz_stability`, `stress_game2d_480hz_pacing`, `stress_game3d_240hz_stability`, `stress_game3d_240hz_stability_gpu`, `stress_game3d_480hz_city_hud_pacing`
 - fn: `stress_game3d_ue5_dense_city_240hz`, `stress_idle_anim_480hz_stability`, `stress_matrix_to_json`, `stress_partial_single_row_update_ab`, `stress_pointer_move_480hz_stability`, `stress_scroll_240hz_stability`, `stress_terminal_tui_diff`, `stress_virtual_list_scroll_tail`, `stress_window_resize_reflow`
 - struct: `LatencyDistribution`, `PartialDamageAbSummary`, `StressMatrixEntry`, `StressMatrixReport`
 
