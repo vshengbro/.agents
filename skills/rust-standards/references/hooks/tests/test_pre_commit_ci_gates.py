@@ -21,6 +21,7 @@ APP_TOML = (
     'name = "app"\n'
     'version = "0.1.0"\n'
     'edition = "2024"\n'
+    'exclude = ["AGENTS.md", "CLAUDE.md", ".agents", ".claude", ".codex", ".cursor", ".githooks", ".github", "target"]\n'
 )
 CLEAN_RS = (
     '/// Computes the fixture sum.\n'

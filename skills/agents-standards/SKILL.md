@@ -64,9 +64,10 @@ Keep human-facing `README.md` and user docs strictly free of AI/agent governance
 
 ### Mandatory Pre-Merge Gate Sequence
 
-1. **Formatting**: Workspace formatter check commands.
-2. **Static Analysis & Tests**: Workspace lint/test commands plus required `~/.agents/skills/<name>` gates.
-3. **Version Bump & PR Delivery**: Version bump scope and delivery skill directories.
+1. **README & Benchmark Freshness**: Before every commit, update all root and sub-package `README.md` code examples to the latest syntax, keep content current, and re-run release benchmarks to refresh any published performance figures.
+2. **Formatting**: Workspace formatter check commands.
+3. **Static Analysis & Tests**: Workspace lint/test commands plus required `~/.agents/skills/<name>` gates.
+4. **Version Bump & PR Delivery**: Version bump scope and delivery skill directories.
 ```
 
 ## 3. Fixed `SKILL.md` Format
@@ -130,5 +131,5 @@ All repository root and sub-package `README.md` files MUST follow this large-pro
 ## 5. Verification & Delivery
 
 - **In `~/.agents`**: Run the structural audit, reconcile `.skill-lock.json` (`--check` passes with zero drift), verify pure-English text, and commit + direct-push ONLY reviewed paths to `master` per `~/.agents/skills/git-standards` (never open a PR for `~/.agents`).
-- **In Project Repositories**: Verify zero sub-package `AGENTS.md` files, zero repo-local `.agents/` skill directories, standardized `~/.agents/skills/<name>` directory references in `AGENTS.md`, strict root/sub-package `README.md` compliance (no `## Features`, PR-URL-only `## Contributing`, zero AI governance mentions), pure-English text, and zero diffs under the repository formatter.
-- **Source-Fact & Public API Documentation Synchronization**: Verify version baselines, workspace crate/module paths, CLI flags, and public API names directly against the checked-out repository source before updating any skill or `AGENTS.md`. Whenever macro/DSL syntax or public APIs change in a project repository, synchronously update root and sub-package `README.md` files, user documentation, rustdoc examples, and the corresponding `~/.agents/skills/<name>` references so zero stale pre-refactor syntax remains.
+- **In Project Repositories**: Verify zero sub-package `AGENTS.md` files, zero repo-local `.agents/` skill directories, standardized `~/.agents/skills/<name>` directory references in `AGENTS.md`, crates.io `Cargo.toml` `exclude` coverage for `AGENTS.md` and non-code tooling/governance files, strict root/sub-package `README.md` compliance (no `## Features`, PR-URL-only `## Contributing`, zero AI governance mentions), pure-English text, and zero diffs under the repository formatter.
+- **Source-Fact, README Syntax & Performance Data Synchronization**: Before every commit, verify version baselines, workspace crate/module paths, CLI flags, and public API names directly against the checked-out repository source; update root and sub-package `README.md` code examples, user docs, rustdoc examples, and `~/.agents/skills/<name>` references so zero stale syntax remains; and whenever a `README.md` or benchmark report publishes performance data, re-run the release benchmark suite and refresh all reported performance figures from the latest verified run.

@@ -98,7 +98,11 @@ def run(label, blocked):
     (ROOT / 'results.json').write_text(json.dumps(RESULTS, indent=2))
 
 
-GOOD = '[package]\nname = "fixture"\nversion = "0.1.0"\n'
+GOOD = (
+    '[package]\nname = "fixture"\nversion = "0.1.0"\n'
+    'exclude = ["AGENTS.md", "CLAUDE.md", ".agents", ".claude", ".codex", '
+    '".cursor", ".githooks", ".github", "target"]\n'
+)
 BAD = GOOD + '# prohibited comment\n'
 (RootMsg := ROOT / 'COMMIT_EDITMSG').write_text('test(hooks): verify staged snapshots\n')
 for extension, good, bad in [('toml', GOOD, BAD), ('rs', '', '#[allow(dead_code)]\nfn sample() {}\n')]:
@@ -145,13 +149,13 @@ run('dependency-order-good', False)
 for bad in [False, True]:
     reset()
     write('frontend/Cargo.toml', '[workspace]\nmembers = ["app", "shared"]\n\n[workspace.dependencies]\nshared = { path = "shared" }\n\nserde = "1"\n', True)
-    write('frontend/shared/Cargo.toml', '[package]\nname = "shared"\nversion = "0.1.0"\n', True)
+    write('frontend/shared/Cargo.toml', '[package]\nname = "shared"\nversion = "0.1.0"\npublish = false\n', True)
     dependencies = 'shared = { workspace = true }\n\nserde = { workspace = true }\n'
     if bad:
         dependencies = 'serde = { workspace = true }\n\nshared = { workspace = true }\n'
-    write('frontend/app/Cargo.toml', '[package]\nname = "frontend-app"\nversion = "0.1.0"\n\n[dependencies]\n' + dependencies, True)
+    write('frontend/app/Cargo.toml', '[package]\nname = "frontend-app"\nversion = "0.1.0"\npublish = false\n\n[dependencies]\n' + dependencies, True)
     write('frontend/Cargo.toml', '[workspace]\nmembers = ["app"]\n')
-    write('frontend/shared/Cargo.toml', '[package]\nname = "renamed"\nversion = "0.1.0"\n')
+    write('frontend/shared/Cargo.toml', '[package]\nname = "renamed"\nversion = "0.1.0"\npublish = false\n')
     run('inherited-context-' + ('bad' if bad else 'good'), bad)
 reset()
 p = REPO / 'engine/src/lib.rs'

@@ -159,15 +159,19 @@ VERIFIERS = {
     # `#[cfg(test)] mod { }` block, because that shape is owned by
     # `verify_no_inline_cfg_test` above — one mistake, one finding.
     "verify_no_test_in_production": "bare #[test] in a production file §14.4",
+    "verify_package_exclude": "publishable Cargo.toml excludes non-code AI/CI/build files §13.2",
 }
 
 # Verifiers that only make sense for a specific file name.
-FILE_SCOPED = {"verify_lib_rs_doc_comment": "lib.rs"}
+FILE_SCOPED = {
+    "verify_lib_rs_doc_comment": "lib.rs",
+    "verify_package_exclude": "Cargo.toml",
+}
 
 # Verifiers that accept staged `.toml` files in addition to `.rs`. Every
 # other verifier assumes Rust content, so a staged Cargo.toml must never
 # reach their audit_one.
-TOML_AWARE = {"verify_no_toml_mod_comments"}
+TOML_AWARE = {"verify_no_toml_mod_comments", "verify_package_exclude"}
 
 
 

@@ -7,7 +7,19 @@
 name = "my-crate"
 version = "0.1.0"
 edition = "2024"
-exclude = ["target", "sh", ".github", "Cargo.lock"]
+exclude = [
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".agents",
+    ".claude",
+    ".codex",
+    ".cursor",
+    ".githooks",
+    ".github",
+    "target",
+    "sh",
+    "Cargo.lock",
+]
 
 [lib]
 
@@ -44,7 +56,18 @@ strip = "debuginfo"
 name = "my-macros"
 version = "0.1.0"
 edition = "2024"
-exclude = ["target", "sh", ".github"]
+exclude = [
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".agents",
+    ".claude",
+    ".codex",
+    ".cursor",
+    ".githooks",
+    ".github",
+    "target",
+    "sh",
+]
 
 [lib]
 proc-macro = true
@@ -80,7 +103,18 @@ strip = "debuginfo"
 name = "my-bin"
 version = "0.1.0"
 edition = "2024"
-exclude = ["target", "sh", ".github"]
+exclude = [
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".agents",
+    ".claude",
+    ".codex",
+    ".cursor",
+    ".githooks",
+    ".github",
+    "target",
+    "sh",
+]
 
 [[bin]]
 name = "my-bin"

@@ -100,6 +100,8 @@ if [[ -n "$STAGED_FILES" ]]; then
     fi
 
     # --- .rs/.toml files: new-violation gate (staged vs HEAD) -----------------
+    # Includes Rust standards, zero-comment *.toml/mod.rs, and §13.2 crates.io
+    # Cargo.toml `exclude` checks for non-code files (AGENTS.md, .agents, etc.).
     GATE_FILES=$(echo "$STAGED_FILES" | grep -E '\.(rs|toml)$' || true)
     if [[ -n "$GATE_FILES" ]]; then
         if ! python3 "$SCRIPTS_DIR/staged_file_gate.py" "$REPO_ROOT" --staged; then

@@ -1369,6 +1369,17 @@ if [ "$exit_code" -ne 0 ]; then
 fi
 exit "$exit_code"
 '''),
+
+    ('Cargo.toml publishable package exclude non-code files (§13.2)', '''
+cd {{target}}
+python3 "{{audit_script_dir}}/verify_package_exclude.py" "{{target}}" 2>/dev/null \\
+    | grep -v -E '^=== package-exclude \(§13\.2\): [0-9]+ violation\(s\) in [0-9]+ file\(s\) \([0-9]+ checked\) ===$'
+exit_code=${PIPESTATUS[0]}
+if [ "$exit_code" -ne 0 ]; then
+    echo "FAIL: verify_package_exclude.py exited $exit_code" >&2
+fi
+exit "$exit_code"
+'''),
 ]
 
 
