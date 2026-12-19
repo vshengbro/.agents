@@ -55,3 +55,7 @@ skills/.hub/
 # Bytecode caches (temp files never belong in this repo)
 *.pyc
 
+# Local task artifacts
+.gemini-task/
+.hermes-audit-result.md
+

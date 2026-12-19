@@ -1,6 +1,6 @@
 # `euv-ui` public API
 
-Source: `ui/src/` at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
+Source: `ui/src/` at `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`.
 Curated public API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source; examples are **not compiled** as standalone crates.
 
@@ -16,15 +16,15 @@ the root also re-exports `euv::TextSelectMode`.
 
 ## Component module map
 
-`component` has **30 child source modules**: 29 are publicly re-exported and
+`component` has **31 child source modules**: 30 are publicly re-exported and
 `html_preview` is crate-private:
 
 - `ai_dev`, `ai_dynamic`, `button`, `card`, `chart`, `data_display`, `data_kit`,
-  `display`, `doc_kit`, `form`, `form_extra`, `forms_kit`, `fullscreen_btn`,
-  `html_preview` (private), `layout`, `layout_kit`, `markdown`, `media`,
-  `mermaid`, `nav_extra`, `navigation`, `overlay`, `overlay_extra`,
-  `scene_studio`, `shadcn_complete`, `shadcn_extra`, `streaming_md`, `surface`,
-  `viewport3d`, and `vscode_explorer`.
+  `display`, `doc_kit`, `error_boundary`, `form`, `form_extra`, `forms_kit`,
+  `fullscreen_btn`, `html_preview` (private), `layout`, `layout_kit`,
+  `markdown`, `media`, `mermaid`, `nav_extra`, `navigation`, `overlay`,
+  `overlay_extra`, `scene_studio`, `shadcn_complete`, `shadcn_extra`,
+  `streaming_md`, `surface`, `viewport3d`, and `vscode_explorer`.
 
 Component descriptors implement `Component` and mount through
 `Component::mount(self)`. Most derive `Props` for named attributes such as
@@ -74,13 +74,17 @@ view! {
 - Forms: `EuvInput`, `EuvInputSize`, `EuvField`, `EuvSwitch`, `EuvCheckbox`, `EuvSegmented`,
   `EuvLabel`, `EuvForm`, `EuvTextarea`, `EuvNumberInput`, `EuvRadioGroup`,
   `EuvSlider`, `EuvSelect`, `EuvRating`, `EuvColorPicker`, `EuvTimePicker`,
-  `EuvTagInput`. `EuvInput::trailing(NodeId)` mounts a non-shrinking inline
-  action slot inside the input row; `password(true)` adds the built-in
-  Show/Hide password control without exposing the value in accessibility
-  snapshots. `EuvInput`, `EuvTextarea`, `EuvAutocomplete`,
-  `EuvSearchBar`, `EuvMentionInput`, and `EuvChatComposer` attach the native
-  right-click Cut/Copy/Paste/Select All menu; paste is sanitized for the input
-  mode and Web clipboard reads fall back to the process-local cache.
+  `EuvTagInput`. `EuvInput`, `EuvTextarea`, `EuvSearchBar`, `EuvAutocomplete`,
+  `EuvMentionInput`, and `EuvInputGroup` share the canonical inline right-side
+  trailing slot builders `.trailing(NodeId)`, `.trailing_action(NodeId)`, and
+  `.trailing_actions(Vec<NodeId>)` (with matching `#[new(skip)]` +
+  `#[prop(custom)]` `view!` props); see [UI Standards](ui-standards.md).
+  `EuvInput::password(true)` adds the built-in Show/Hide password control
+  without exposing the value in accessibility snapshots. `EuvInput`,
+  `EuvTextarea`, `EuvAutocomplete`, `EuvSearchBar`, `EuvMentionInput`, and
+  `EuvChatComposer` attach the native right-click Cut/Copy/Paste/Select All
+  menu; paste is sanitized for the input mode and Web clipboard reads fall back
+  to the process-local cache.
 - Layout: `EuvAppShell`, `EuvDivider`, `EuvPage`, `EuvActionRow`,
   `EuvStatGrid`, `EuvPageContainer`, `EuvPanel`, `EuvSpace`, `EuvGrid`,
   `EuvScrollArea`, `EuvSplitter`, `EuvNavbar`, `EuvFooter`,
@@ -90,10 +94,11 @@ view! {
   hamburger when `mobile_header_actions` supplies the drawer toggle.
 - Media: `EuvImage`, `EuvSvgView`, `EuvGifPlayer`, `EuvLivePhoto`,
   `EuvVideoPlayer`, `EuvAudioPlayer`, `EuvPdfViewer`, `EuvHtmlView`.
-- Navigation/overlays: `EuvSidebarNav`, `EuvTabs`, `EuvNavItem`,
+- Navigation/overlays/isolation: `EuvSidebarNav`, `EuvTabs`, `EuvNavItem`,
   `EuvBreadcrumb`, `EuvPagination`, `EuvSteps`, `EuvAccordion`, `EuvToc`,
   `EuvModal`, `EuvToast`, `EuvDrawer`, `EuvSheet`, `EuvPopover`,
-  `EuvTooltip`, `EuvDropdown`, `EuvNotification`, `EuvLoading`.
+  `EuvTooltip`, `EuvDropdown`, `EuvNotification`, `EuvLoading`, and
+  `EuvErrorBoundary::{new,content,fallback,max_retries,history_limit,reset_key,on_error,render,mount}`.
 - `shadcn_complete` and `shadcn_extra` include chart, combobox, data table,
   date picker, command, calendar, carousel, menubar, trace, attachment,
   bubble, marker, questionnaire, and context-menu descriptors. Prefer the
@@ -345,3 +350,4 @@ for known source/help inconsistencies.
 - Tree selection uses `EuvTreeNode::with_id(...)` / `node_id()` and falls back to the label when no id is set; `EuvTree::default_expanded(false)` starts branches collapsed. `EuvIconName` includes `ChevronDown`, `ChevronUp`, and `ChevronRight`.
 - Configure code selection with `EuvDiffViewer::{text_select,selectable}` or `EuvMarkdown::{code_text_select,code_selectable}`. Diff lines default to `TextSelectMode::None`; Markdown code defaults to `SelectAndCopy`. `StreamingMdInline` supports `Underline`, `Highlight`, `Kbd`, `Sup` and `Sub` with string payloads. Handle `StreamingMdBlockKind::Html { source }` and `Details { summary, body, is_open }` in block renderers.
 - `ThemeTokens::touch_selection_toolbar_theme()` yields a `TouchSelectionToolbarTheme`; `sync_touch_selection_theme(&scene)` installs it for a `SceneHandle`.
+- `EuvScrollArea`, `EuvFooter`, `EuvToggle`, `EuvAppShell` scroll observers, input context menus, and retained widget event handlers store `WeakSceneHandle` (`SceneHandle::downgrade()`) rather than strong `SceneHandle` or `Context` clones so dropping a `SceneHandle` or `App` breaks `Rc` cycles cleanly.

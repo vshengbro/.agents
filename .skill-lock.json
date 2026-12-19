@@ -1,5 +1,5 @@
 {
-  "version": 32,
+  "version": 33,
   "skills": {
     "agents-standards": {
       "source": "local",
@@ -41,6 +41,14 @@
       "updatedAt": "2026-12-15T20:21:34.978Z",
       "skillFolderHash": "16ab720f22aff8919fa96fcb5b4659b6b5301de7"
     },
+    "gemini-app": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": "skills/gemini-app/SKILL.md",
+      "installedAt": "2026-12-19T18:29:06.831Z",
+      "updatedAt": "2026-12-19T18:29:06.831Z",
+      "skillFolderHash": "7982cd05ba79ea5f016deb0b17c0de755405d9e0"
+    },
     "git-standards": {
       "source": "local",
       "sourceType": "local",
@@ -78,8 +86,8 @@
       "sourceType": "local",
       "skillPath": "skills/rust-standards/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-16T05:05:55.013Z",
-      "skillFolderHash": "01a2b076b1535fd3eb3dcb873a59efde14a7fa42"
+      "updatedAt": "2026-12-16T05:48:13.736Z",
+      "skillFolderHash": "bfb67538ac82c72e210715605b100ff927ea3c4d"
     },
     "rust-standards-directory-move-contradiction": {
       "source": "local",

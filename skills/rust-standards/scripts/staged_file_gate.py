@@ -8,9 +8,11 @@ Missing verifiers and import, execution, or snapshot errors fail closed.
 """
 from __future__ import annotations
 
+from collections import Counter
 import importlib.util
 import multiprocessing
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -160,6 +162,7 @@ VERIFIERS = {
     # `verify_no_inline_cfg_test` above — one mistake, one finding.
     "verify_no_test_in_production": "bare #[test] in a production file §14.4",
     "verify_package_exclude": "publishable Cargo.toml excludes non-code AI/CI/build files §13.2",
+    "verify_no_pub_free_fn": "directly exported top-level free `pub fn` must be a Struct/Enum static associated fn §5.7",
 }
 
 # Verifiers that only make sense for a specific file name.
@@ -360,6 +363,60 @@ def _init_worker(ctx: dict) -> None:
     _CTX = {**ctx, "modules": {}}
 
 
+_LINE_PREFIX_RE = re.compile(r"^(?:line\s+\d+|[^:\n]+:\d+(?::\d+)?):\s*(.*)$", re.DOTALL)
+
+
+def _finding_identity(finding: object, path: Path, root: Path) -> str:
+    """Normalize a verifier finding into a path- and line-independent identity."""
+    text = str(finding).strip()
+    try:
+        rel_path = str(path.relative_to(root))
+    except ValueError:
+        rel_path = ""
+    prefixes = (
+        str(path.resolve()),
+        str(path),
+        str(path.parent.resolve()),
+        str(path.parent),
+        str(root.resolve()),
+        str(root),
+        rel_path,
+        path.name,
+    )
+    for prefix in prefixes:
+        if prefix and text.startswith(prefix):
+            rest = text[len(prefix):]
+            if rest.startswith(":"):
+                text = rest[1:].lstrip()
+                line_match = re.match(r"^\d+(?::\d+)?:\s*(.*)$", text, re.DOTALL)
+                if line_match:
+                    text = line_match.group(1)
+                break
+            if rest.startswith("/"):
+                text = rest[1:]
+                break
+    else:
+        line_match = _LINE_PREFIX_RE.match(text)
+        if line_match:
+            text = line_match.group(1)
+    for root_prefix in (str(root.resolve()), str(root)):
+        if root_prefix and root_prefix in text:
+            text = text.replace(root_prefix, "<root>")
+    return text.strip()
+
+
+def _format_finding(finding: object, target: Path, root: Path, rel: str) -> str:
+    """Format a new finding for user output without leaking temp snapshot roots."""
+    text = str(finding).strip()
+    for prefix in (str(target.resolve()), str(target)):
+        if prefix and text.startswith(prefix):
+            return rel + text[len(prefix):]
+    for root_prefix in (str(root.resolve()) + "/", str(root) + "/"):
+        if root_prefix and root_prefix in text:
+            text = text.replace(root_prefix, "")
+    return text
+
+
 def _check_file(rel: str) -> tuple[int, list[str]]:
     ctx = _CTX
     if not ctx["modules"]:
@@ -375,13 +432,24 @@ def _check_file(rel: str) -> tuple[int, list[str]]:
         required = FILE_SCOPED.get(name)
         if required and target.name != required:
             continue
-        before = sum(len(audit(module, p)) for p in baselines
-                     if not required or p.name == required)
-        after = len(audit(module, target))
-        delta = max(0, after - before)
+        before_counts: Counter[str] = Counter()
+        for p in baselines:
+            if not required or p.name == required:
+                for finding in audit(module, p):
+                    before_counts[_finding_identity(finding, p, ctx["head"])] += 1
+        new_findings: list[str] = []
+        for finding in audit(module, target):
+            key = _finding_identity(finding, target, ctx["index"])
+            if before_counts[key] > 0:
+                before_counts[key] -= 1
+            else:
+                new_findings.append(_format_finding(finding, target, ctx["index"], rel))
+        delta = len(new_findings)
         count += delta
         if delta:
             report.append(f"  {rel}: +{delta} new ({name} — {VERIFIERS[name]})")
+            for detail in new_findings:
+                report.append(f"    {detail}")
     return count, report
 
 

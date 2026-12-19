@@ -1380,6 +1380,17 @@ if [ "$exit_code" -ne 0 ]; then
 fi
 exit "$exit_code"
 '''),
+
+    ('no directly exported top-level free `pub fn` (§5.7)', '''
+cd {{target}}
+python3 "{{audit_script_dir}}/verify_no_pub_free_fn.py" "{{target}}" 2>/dev/null \\
+    | grep -v -E '^=== pub-free-fn \(§5\.7\): [0-9]+ violation\(s\) in [0-9]+ file\(s\) \([0-9]+ checked\) ===$'
+exit_code=${PIPESTATUS[0]}
+if [ "$exit_code" -ne 0 ]; then
+    echo "FAIL: verify_no_pub_free_fn.py exited $exit_code" >&2
+fi
+exit "$exit_code"
+'''),
 ]
 
 

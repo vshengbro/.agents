@@ -26,11 +26,48 @@ import sys
 from pathlib import Path
 
 from verify_pub_group_order import (
+    Item,
     TARGET_NAMES,
     check_file,
+    is_compact_pair,
     iter_targets,
     parse_items,
 )
+
+
+def _detect_newline(text: str) -> str:
+    return "\r\n" if "\r\n" in text else "\n"
+
+
+def _has_spacing_violation(lines: list[str], items: list[Item]) -> bool:
+    for prev, item in zip(items, items[1:]):
+        gap = lines[prev.end + 1 : item.start]
+        if (
+            is_compact_pair(prev, item)
+            and gap
+            and all(not line.strip() for line in gap)
+        ):
+            return True
+    return False
+
+
+def _compact_only(lines: list[str], items: list[Item], newline: str, trailing: str) -> str:
+    skip_ranges: list[tuple[int, int]] = []
+    for prev, item in zip(items, items[1:]):
+        gap = lines[prev.end + 1 : item.start]
+        if (
+            is_compact_pair(prev, item)
+            and gap
+            and all(not line.strip() for line in gap)
+        ):
+            skip_ranges.append((prev.end + 1, item.start))
+    out: list[str] = []
+    cursor = 0
+    for start, end in skip_ranges:
+        out.extend(lines[cursor:start])
+        cursor = end
+    out.extend(lines[cursor:])
+    return newline.join(out) + trailing
 
 
 def split_blocks(lines: list[str]) -> tuple[list[str], list[list[str]], list[str]] | None:
@@ -79,28 +116,49 @@ def split_blocks(lines: list[str]) -> tuple[list[str], list[list[str]], list[str
     return (header, blocks, footer)
 
 
-def render(header: list[str], blocks: list[list[str]]) -> str:
-    parts: list[str] = []
-    head = [l for l in header if l.strip()]
-    # A header of pure comment/use lines loses its trailing blanks; the
-    # regenerated separator below re-supplies exactly one.
+def render(
+    header: list[str],
+    blocks: list[list[str]],
+    items: list[Item],
+    *,
+    newline: str = "\n",
+) -> str:
     raw_header = header[:]
     while raw_header and not raw_header[-1].strip():
         raw_header.pop()
+
+    out: list[str] = []
     if raw_header:
-        parts.append("\n".join(raw_header))
-    if head == [] and raw_header:
-        parts = ["\n".join(raw_header)]
-    parts.extend("\n".join(block) for block in blocks)
-    return "\n\n".join(parts) + "\n"
+        out.append(newline.join(raw_header))
+
+    for idx, (block, item) in enumerate(zip(blocks, items)):
+        block_text = newline.join(block)
+        if idx == 0:
+            if out:
+                out.append(newline * 2 + block_text)
+            else:
+                out.append(block_text)
+            continue
+        prev_item = items[idx - 1]
+        nxt_has_banner = len(block) > (item.end - item.start + 1)
+        sep = (
+            newline
+            if is_compact_pair(prev_item, item, nxt_has_banner=nxt_has_banner)
+            else newline * 2
+        )
+        out.append(sep + block_text)
+
+    return "".join(out) + newline
 
 
 def fix_file(path: Path, *, write: bool) -> bool:
     """Return True when the file needed (or, with write=True, got) a fix."""
     try:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_bytes().decode("utf-8")
     except (OSError, UnicodeDecodeError):
         return False
+    newline = _detect_newline(text)
+    trailing = newline if text.endswith(("\n", "\r\n")) else ""
     lines = text.splitlines()
     split = split_blocks(lines)
     if split is None:
@@ -111,13 +169,20 @@ def fix_file(path: Path, *, write: bool) -> bool:
     items = parse_items(lines)
     assert items is not None and len(items) == len(blocks)
     order = sorted(range(len(blocks)), key=lambda i: (-items[i].rank, i))
-    if order == list(range(len(blocks))):
+    needs_reorder = order != list(range(len(blocks)))
+    needs_compact = _has_spacing_violation(lines, items)
+    if not needs_reorder and not needs_compact:
         return False
-    new_text = render(header, [blocks[i] for i in order])
+    if needs_reorder:
+        ordered_blocks = [blocks[i] for i in order]
+        ordered_items = [items[i] for i in order]
+        new_text = render(header, ordered_blocks, ordered_items, newline=newline)
+    else:
+        new_text = _compact_only(lines, items, newline, trailing)
     if new_text == text:
         return False
     if write:
-        path.write_text(new_text, encoding="utf-8")
+        path.write_bytes(new_text.encode("utf-8"))
     return True
 
 

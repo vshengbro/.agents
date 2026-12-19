@@ -106,6 +106,133 @@ pub(crate) const TAIL: u8 = 2;
 '''
 
 
+COMPACT_GROUPS = '''use super::*;
+
+/// Public alpha.
+pub const ALPHA: &str = "a";
+
+pub const BETA: &str = "b";
+
+/// Crate-local gamma.
+pub(crate) const GAMMA: u8 = 3;
+pub(crate) const DELTA: u8 = 4;
+
+const EPSILON: u8 = 5;
+
+const ZETA: u8 = 6;
+'''
+
+# Only a gap directly above a bare pub(crate) const after another pub(crate)
+# const is compacted. Gaps before doc/comment/attribute prefixes stay intact.
+SPACED_GROUPS = '''use super::*;
+
+/// Public alpha.
+pub const ALPHA: &str = "a";
+
+pub const BETA: &str = "b";
+
+/// Crate-local gamma.
+pub(crate) const GAMMA: u8 = 3;
+
+pub(crate) const DELTA: u8 = 4;
+
+const EPSILON: u8 = 5;
+
+const ZETA: u8 = 6;
+'''
+
+SAME_ORDER_SPACED = '''pub(crate) const FIRST: u8 = 1;
+
+pub(crate) const SECOND: u8 = 2;
+'''
+
+SAME_ORDER_COMPACT = '''pub(crate) const FIRST: u8 = 1;
+pub(crate) const SECOND: u8 = 2;
+'''
+
+# Only the ordering hit applies: the gap is above pub, not a bare pub(crate)
+# const. Fixing must compact the crate-local pair without sorting it.
+MIXED_SPACED_ORDER = '''pub(crate) const FIRST: u8 = 1;
+pub(crate) const SECOND: u8 = 2;
+
+pub const THIRD: u8 = 3;
+'''
+
+MIXED_SPACED_ORDER_FIXED = '''pub const THIRD: u8 = 3;
+
+pub(crate) const FIRST: u8 = 1;
+pub(crate) const SECOND: u8 = 2;
+'''
+
+LITERAL_SPACED = '''pub(crate) const RAW: &str = r#"first
+pub const FAKE: u8 = 99;
+; { } [ ]
+"#;
+
+/// A semicolon inside a character literal is not a terminator.
+pub(crate) const SEMICOLON: char = ';';
+
+pub(crate) const TABLE: &[u8] = &[
+    1,
+    2,
+];
+
+pub(crate) const LAST: u8 = 3;
+'''
+
+LITERAL_COMPACT = '''pub(crate) const RAW: &str = r#"first
+pub const FAKE: u8 = 99;
+; { } [ ]
+"#;
+
+/// A semicolon inside a character literal is not a terminator.
+pub(crate) const SEMICOLON: char = ';';
+pub(crate) const TABLE: &[u8] = &[
+    1,
+    2,
+];
+pub(crate) const LAST: u8 = 3;
+'''
+
+HEADER_SPACED = '''use super::*;
+
+// ---------------------------------------------------------------------------
+// Crate-local constants
+// ---------------------------------------------------------------------------
+
+pub(crate) const FIRST: u8 = 1;
+
+pub(crate) const SECOND: u8 = 2;
+'''
+
+HEADER_COMPACT = '''use super::*;
+
+// ---------------------------------------------------------------------------
+// Crate-local constants
+// ---------------------------------------------------------------------------
+
+pub(crate) const FIRST: u8 = 1;
+pub(crate) const SECOND: u8 = 2;
+'''
+
+PREFIX_SPACED = '''pub(crate) const FIRST: u8 = 1;
+
+// Ordinary comments remain attached to their item.
+pub(crate) const SECOND: u8 = 2;
+
+#[deprecated(note = "fixture")]
+pub(crate) const THIRD: u8 = 3;
+
+/// Documentation also remains attached.
+pub(crate) const FOURTH: u8 = 4;
+'''
+
+PREFIX_COMPACT = PREFIX_SPACED
+
+CRLF_SPACED = SAME_ORDER_SPACED.replace("\n", "\r\n")
+CRLF_COMPACT = SAME_ORDER_COMPACT.replace("\n", "\r\n")
+
+
 def write_tree(root: Path, files: dict[str, str]) -> None:
     for rel, content in files.items():
         path = root / rel
@@ -118,6 +245,55 @@ def run_verifier(root: Path) -> tuple[int, list[str]]:
     for path in verifier.iter_targets(root):
         hits += verifier.check_file(path, str(path.relative_to(root)))
     return (1 if hits else 0), hits
+
+
+def check_spacing_fixture(
+    tmp: Path,
+    label: str,
+    source: str,
+    expected_hits: int,
+    expected_fixed: str | None,
+) -> list[str]:
+    """Assert exact spacing counts and the full dry-run/write/idempotence cycle."""
+    failures: list[str] = []
+    root = tmp / label
+    target = root / "src/const.rs"
+    write_tree(root, {"src/const.rs": source})
+    original = target.read_bytes()
+
+    rc, hits = run_verifier(root)
+    if rc != (1 if expected_hits else 0):
+        failures.append(f"{label}: exit {rc}, want {1 if expected_hits else 0}")
+    if len(hits) != expected_hits:
+        failures.append(
+            f"{label}: {len(hits)} hit(s), want {expected_hits}: {hits}"
+        )
+
+    changed = fixer.fix_file(target, write=False)
+    if changed != bool(expected_fixed):
+        failures.append(
+            f"{label}: dry-run change={changed}, want {bool(expected_fixed)}"
+        )
+    if target.read_bytes() != original:
+        failures.append(f"{label}: dry-run modified the file bytes")
+
+    changed = fixer.fix_file(target, write=True)
+    if changed != bool(expected_fixed):
+        failures.append(
+            f"{label}: --write change={changed}, want {bool(expected_fixed)}"
+        )
+    expected_bytes = (expected_fixed if expected_fixed is not None else source).encode("utf-8")
+    if target.read_bytes() != expected_bytes:
+        failures.append(
+            f"{label}: fixed bytes differ (including newline style): "
+            f"{target.read_bytes()!r} != {expected_bytes!r}"
+        )
+    if fixer.fix_file(target, write=True):
+        failures.append(f"{label}: second --write was not idempotent")
+    rc, hits = run_verifier(root)
+    if rc != 0 or hits:
+        failures.append(f"{label}: verifier still reports after --write: {hits}")
+    return failures
 
 
 def main() -> int:
@@ -264,6 +440,44 @@ def main() -> int:
                 failures.append(f"raw template body mangled, lost {needle!r}")
         if fixed_raw.index("pub const INDEX_HTML_DEV") > fixed_raw.index("pub(crate) const LOCAL"):
             failures.append("raw-string item did not move above pub(crate) item")
+
+        # --- §18 constant spacing: RED fixtures, exact counts -----------------
+        spacing_cases = (
+            ("spacing_compact", COMPACT_GROUPS, 0, None),
+            ("spacing_pairs", SPACED_GROUPS, 1, COMPACT_GROUPS),
+            ("spacing_same_order", SAME_ORDER_SPACED, 1, SAME_ORDER_COMPACT),
+            ("spacing_mixed_order", MIXED_SPACED_ORDER, 1, MIXED_SPACED_ORDER_FIXED),
+            ("spacing_literals", LITERAL_SPACED, 2, LITERAL_COMPACT),
+            ("spacing_header", HEADER_SPACED, 1, HEADER_COMPACT),
+            ("spacing_prefixes", PREFIX_SPACED, 0, None),
+            ("spacing_crlf", CRLF_SPACED, 1, CRLF_COMPACT),
+        )
+        for label, source, expected_hits, expected_fixed in spacing_cases:
+            failures.extend(
+                check_spacing_fixture(tmp, label, source, expected_hits, expected_fixed)
+            )
+
+        # Non-target files and skipped build directories are ignored byte-for-byte.
+        ignored = tmp / "spacing_ignored"
+        ignored_source = SAME_ORDER_SPACED
+        write_tree(
+            ignored,
+            {
+                "src/const.rs": ignored_source,
+                "src/not_const.rs": ignored_source,
+                "target/const.rs": ignored_source,
+            },
+        )
+        rc, hits = run_verifier(ignored)
+        if rc != 1 or len(hits) != 1 or not hits[0].startswith("src/const.rs:"):
+            failures.append(
+                f"spacing_ignored: want only src/const.rs, got exit {rc}: {hits}"
+            )
+        if verifier.audit_one(ignored / "src/not_const.rs"):
+            failures.append("spacing_ignored: audit_one accepted a non-target file")
+        for rel in ("src/not_const.rs", "target/const.rs"):
+            if (ignored / rel).read_bytes() != ignored_source.encode("utf-8"):
+                failures.append(f"spacing_ignored: modified ignored file {rel}")
 
         if failures:
             print("SELF-TEST FAIL:")

@@ -1,6 +1,6 @@
 # `euv` Crash Prevention & Concurrency Safety Standards
 
-Source baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
+Source baseline: `euv` `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`.
 
 Mandatory cross-platform stability, lock standardization, and panic-prevention rules for `euv` framework crates and downstream `euv` applications (Desktop, Android, iOS, Web/WASM, HarmonyOS, TUI).
 
@@ -27,6 +27,7 @@ Mandatory cross-platform stability, lock standardization, and panic-prevention r
 
 1. **Drop Borrows Before Reactivity**: Never hold `RefCell::borrow()` or `RefCell::borrow_mut()` across `Signal::set`, `Signal::set_if_changed`, `Effect` flushes, `EventBus::emit`, or event/UI callbacks. Synchronous reactive listeners can re-enter state methods and trigger `BorrowMutError`.
 2. **Non-Panicking Re-Entrant Paths**: Prefer `try_borrow()` / `try_borrow_mut()` in UI event handlers, browser/WASM callbacks, and animation/frame-pump hooks with deterministic fallback behavior rather than crashing the render loop.
+3. **Acyclic `SceneHandle` Ownership**: Never capture strong `SceneHandle` or `Context` clones inside retained `SceneTree` node handlers (`on_scroll`, `on_click`, `on_pointer_*`, `on_key`, `on_context_menu`) or `on_cleanup` closures; downgrade via `SceneHandle::downgrade() -> WeakSceneHandle` (whose forwarding helpers no-op or return fallback values after drop) and rely on `App::drop` to dispose `mount_scope`, timers, callbacks, and all live or detached nodes outside any `RefCell` borrow.
 
 ## 3. Bounds, Numeric, and UTF-8 Safety
 

@@ -1,6 +1,6 @@
 # euv-core public API
 
-Source baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`, Rust edition 2024.
+Source baseline: `euv` `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`, Rust edition 2024.
 
 Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, module visibility, features, and target gates were checked against `Cargo.toml`, `core/src/lib.rs`, and the referenced source files. Examples are illustrative and are not compiled as standalone crates unless stated otherwise. Target/device behavior still requires verification on the intended target.
 
@@ -23,6 +23,7 @@ The root `[workspace.dependencies]` pins internal `euv*` path crates to `0.73.13
 - `AppConfig` is `Clone + Data + Debug + PartialEq`; Lombok generates public getters/setters such as `get_window`, `set_window`, and `get_clear_color`.
 - `App::{new, headless, with_platform}` all return `Result<App, PlatformError>`. `with_platform(config, Box<dyn PlatformBackend>)` is the common constructor and installs the panic-forensics hook.
 - `App::mount<F, C>(builder: F) -> NodeId` accepts `F: FnOnce() -> C`, `C: Component`. It creates a fresh ownership `Scope`, binds the ambient `Context`, mounts the component, replaces the scene root's children, activates the subtree, and disposes the previous mount scope. `NodeId` implements `Component` as a pass-through, so `app.mount(|| view! { ... })` is valid.
+- `App::drop` pauses the frame pump, sends `WindowCommand::Close`, disposes `mount_scope`, clears frame-arena callbacks and pending `Context` timers, and clears all live and detached scene nodes (including root extras, `deferred_writes`, pending interaction events, `error_boundaries`, active transitions, and any active WebView bridge) using `try_borrow_mut()` and isolated scope/lifecycle finalization outside the borrow.
 - Frame-loop APIs include `step_frame`, `step_game_frame(dt_secs)`, `run_frames(max_frames)`, `wait_idle_events`, `wait_idle_events_timeout`, `wait_background_events`, `has_pending_work`, `transition_to_idle_if_settled`, `has_active_animations`, `has_active_scroll_motion`, `dispatch_coalesced_window_events`, and `reconcile_active_touch_ids`.
 - Render control includes `set_render_mode`, `set_present_mode`, `present_mode`, `set_adaptive_switch_mode`, `adaptive_switch_mode`, `adaptive_router_snapshot`, `adaptive_frame_metrics`, `set_fps_limit`, and `fps_limit`.
 - Inspection includes `platform_kind`, `platform_capabilities`, `raw_window_handle`, `a11y_tree`, `get_window_state`, `get_running`, `get_last_rendered_revision`, `get_scene`, `get_renderer`, `get_context`, `get_input_state`, `get_dynamic_hub`, `last_frame_telemetry`, and `last_frame_damage`.
@@ -38,7 +39,7 @@ See [Platforms](platform.md) and [Scene](scene.md).
 
 - `SceneTree` constructors: `create_node`, `create_view`, `create_text`, `create_input`, `create_image`, `create_scroll_view`, `create_canvas`, `create_canvas_with_caching`, `create_portal`, and `create_fragment`.
 - Mutation and query APIs include `append_child`, `append_children`, `replace_children`, `replace_child`, `get_node`, `get_node_mut`, `set_style`, `mutate_style`, `set_text`, `set_text_str`, `mutate_text`, `set_image`, `set_scroll_offset`, `set_virtual_scroll`, `dispose_subtree`, `attach_scope`, `attach_lifecycle`, `mark_dirty`, `collect_paint_damage`, `node_screen_bounds`, `start_transition`, `tick_transitions`, and `has_active_transitions`.
-- `SceneHandle::{new_tree, with_read, with_write, mutate, bind_text, bind_style}` shares the tree with services. `with_read` and `with_write` require an explicit fallback value for re-entrant borrow failures.
+- `SceneHandle::{new_tree, downgrade, strong_count, with_read, with_write, mutate, bind_text, bind_style}` shares the tree with services. `with_read` and `with_write` require an explicit fallback value for re-entrant borrow failures. `WeakSceneHandle` (`Clone + CustomDebug + Default`) exposes `upgrade() -> Option<SceneHandle>` plus no-op/fallback forwarders `with_read`, `with_write`, `mutate`, `mark_dirty`, `node_screen_bounds`, and `remove_and_dispose_child`; store `WeakSceneHandle` inside retained node callbacks and cleanup closures to avoid `Rc` reference cycles.
 - `Context` provides high-level builders, event handlers (including `on_context_menu`), `bind_children`, `bind_children_keyed`, responsive signals, clipboard/exit helpers, and one-shot timeouts. `Context::bind_style` returns `()`; `SceneHandle::bind_style` returns `Effect`.
 - Public scene types include `NodeId`, `NodeKind`, `NodeTransition`, `Easing`, `PageRetention`, `Lifecycle`, `LifecyclePhase`, `Component`, `ComponentProps`, `DirtyFlags`, `Event`, `EventKind`, `EventHandler`, `CanvasDrawCallback`, `DynamicSlotFallback`, `InputNodeState`, `SelectionState`, and `ContextTimeoutCallback`. Safety helpers exported from `core/src/sync_lock/` are `safe_rwlock_read`, `safe_rwlock_write`, `try_safe_rwlock_read`, `try_safe_rwlock_write`, `safe_clamp_f32`, `safe_clamp_f64`, and `safe_utf8_prefix`.
 - `CanvasCaching::{DynamicPerFrame, RetainedStatic}` controls canvas command retention. `AxisAlignedBox3D` is the 3D bounds type.
@@ -68,11 +69,12 @@ See [Reactivity](reactive.md).
 - State: `BusinessStateStore`, `BusinessCommand`, `BusinessStateDelta`, `StateMigrator`, `DefaultStateMigrator`, `InteractionSafePoint`, `ComponentUiStateSnapshot`, and `NestedStateSnapshot`.
 - Declarative hub: `DynamicUpdateHub`, `DynamicNodeSpec`, `DynamicComponentUpdate`, `DynamicPageUpdate`, `DynamicUpdateBundle`, `DynamicActionEvent`, `DynamicTelemetry`, and `mount_dynamic_spec`.
 - WASM track: `WasmSandboxConfig`, `WasmDownloadRequest`, `WasmFetcher`, `RegistryWasmFetcher`, `HttpWasmFetcher`, `WasmDynamicManager`, `WasmParsedModule`, `WasmExecutionOutput`, `parse_wasm_binary`, and `execute_wasm_export`. The parser/interpreter is portable and is not wholesale `#[cfg(target_arch = "wasm32")]`.
+- GitHub release updater: `ReleaseUpdateController::{new, set_api_base_url, set_download_dir, set_target, set_auto_install, register_http_handler, snapshot, is_busy, start_check, start_download, cancel, clear_wasm_update, install_ready_package, poll}`, `ReleaseUpdateKind::{Installer, WasmDynamic}`, `ReleaseUpdatePhase::{Idle, Checking, UpToDate, Available, Downloading, Verifying, ReadyToInstall, AppliedWasm, Installing, Failed}`, `ReleaseUpdateSnapshot`, `ReleaseInfo`, `ReleaseAsset`, `ReleaseAssetSelection`, and `ReleaseTarget`.
 
 ## Runtime services
 
 - `UiDispatcher`, `DispatchPriority`, `DispatchBackpressurePolicy`, `DispatchError`, `UiDispatchMetrics`, and `UiDrainSummary`.
-- `ErrorBoundary`, `FaultRecord`, `FaultOrigin`, `ErrorBoundaryTelemetry`, `ErrorBoundaryState`, `run_isolated`, and `extract_panic_message`.
+- `ErrorBoundary`, `SceneErrorBoundaryConfig`, `ErrorBoundaryRetryHandle`, `FaultRecord`, `FaultOrigin`, `ErrorBoundaryTelemetry`, `ErrorBoundaryState`, `Context::mount_error_boundary`, `run_isolated`, and `extract_panic_message`.
 - `AssetManager`, `AssetHandle`, `AssetBudgetConfig`, `AssetManagerStats`, `AssetStorageKind`, `AssetLoadState`, and `AssetError`.
 - Asset streaming: `AssetStreamCoordinator`, `AssetStreamBudget`, `PriorityStreamQueue`, `StreamPriority`, `StreamWorkItem`, `CancelToken`, `StreamRequestHandle`, `ProgressiveResidencyPool`, `TextureMipSpec`, `TextureResidencyTier`, `SpatialPrefetchGrid`, and `StreamingTelemetrySnapshot`.
 - VFS: `EuvPakWriter`, `EuvPakArchive`, `EuvPakMapping`, `EuvPakEntryMeta`, `EuvPakEntryKind`, `Lz4StreamDecoder`, `lz4_compress_block`, `lz4_decompress_block`, `euvpak_crc32`, and `hash_euvpak_path`. `EUVPAK_MAGIC`, `EUVPAK_FORMAT_VERSION`, and `EUVPAK_ALIGNMENT_BYTES = 64` describe the format.

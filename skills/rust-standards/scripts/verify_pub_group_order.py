@@ -172,17 +172,28 @@ def parse_items(lines: list[str]) -> list[Item] | None:
     return items
 
 
+def is_bare_pub_crate(item: Item) -> bool:
+    """Return True for a `pub(crate)` item with no attached comment/attribute prefix."""
+    return item.vis == "pub(crate)" and item.start == item.decl_line - 1
+
+
+def is_compact_pair(prev: Item, nxt: Item, *, nxt_has_banner: bool = False) -> bool:
+    """Return True when `nxt` must sit directly below `prev` with no blank line."""
+    return prev.vis == "pub(crate)" and is_bare_pub_crate(nxt) and not nxt_has_banner
+
+
 def check_file(path: Path, rel: str) -> list[str]:
     try:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return []
-    items = parse_items(text.splitlines())
+    lines = text.splitlines()
+    items = parse_items(lines)
     if not items:
         return []
     found: list[str] = []
     ceiling = 2
-    for item in items:
+    for idx, item in enumerate(items):
         if item.rank > ceiling:
             vis = item.vis or "private"
             found.append(
@@ -192,6 +203,20 @@ def check_file(path: Path, rel: str) -> list[str]:
             )
         else:
             ceiling = min(ceiling, item.rank)
+        if idx > 0:
+            prev = items[idx - 1]
+            gap = lines[prev.end + 1 : item.start]
+            if (
+                is_compact_pair(prev, item)
+                and gap
+                and all(not line.strip() for line in gap)
+            ):
+                found.append(
+                    f"{rel}:{item.decl_line}: extra blank line before bare "
+                    f"'{item.vis} {item.kind} {item.name}' after "
+                    f"'{prev.vis} {prev.kind} {prev.name}' - keep consecutive "
+                    f"bare pub(crate) declarations compact (§18)"
+                )
     return found
 
 

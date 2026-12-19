@@ -1,6 +1,6 @@
 # `euv` pitfalls (symptom → cause)
 
-Source baseline: `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
+Source baseline: `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`.
 Names/paths checked against this source tree; runtime behavior requires
 target/device verification unless an executed result is explicitly noted.
 
@@ -18,11 +18,11 @@ target/device verification unless an executed result is explicitly noted.
 | chart/3D crate import not found | There are no standalone chart/engine workspace crates; use `euv_ui::EuvEChart` and root `game` items. |
 | component does not mount | Implement `Component` (or use `#[component]`) and construct styles with `Style::default()` / `style!`. |
 | `use euv::*` does not bring in `EuvButton` | `euv-ui` is separate and not re-exported by the root; add it and `use euv_ui::*`. |
-| unknown `theme-*` feature | `euv-ui` 0.73.13 declares no features. Resolve schemes at runtime with `ThemeTokens::resolve`; do not look for `active_feature_scheme()`. |
+| unknown `theme-*` feature | `euv-ui` declares no features. Resolve schemes at runtime with `ThemeTokens::resolve`; do not look for `active_feature_scheme()`. |
 | `EuvCodeBlock` not found | Import it from the `euv_ui` root; its source module is `ui/src/component/markdown/`. |
 | collapsed code block has no expand control | Direct `EuvCodeBlock` use requires `show_collapse_button(true)`; Markdown and Streaming Markdown forward it automatically when collapsed-by-default is set. |
 | custom code toolbar action does not appear | Build `EuvCodeBlockAction::{icon,text,icon_text}` and install it with `header_actions`/`header_action`; check `show_fullscreen_button(false)` only when hiding the built-in action. |
-| component missing from the module list | `ui/src/component/` has 30 child modules: 29 public modules plus crate-private `html_preview`, including `ai_dynamic`, `chart`, `markdown`, `mermaid`, `doc_kit`, `viewport3d`, and `vscode_explorer`. |
+| component missing from the module list | `ui/src/component/` has 31 child modules: 30 public modules plus crate-private `html_preview`, including `ai_dynamic`, `chart`, `error_boundary`, `markdown`, `mermaid`, `doc_kit`, `viewport3d`, and `vscode_explorer`. |
 
 ## Reactivity and routing
 
@@ -32,6 +32,7 @@ target/device verification unless an executed result is explicitly noted.
 | state leaks across routes | The signal was created outside the scope owning the route's nodes; pair `Scope::run` with `scene.with_write(|tree| tree.attach_scope(node, scope), ())` so unmount disposes it. |
 | text does not update | A plain `ctx.text(...)` was used instead of `reactive_text` / a closure child; only reactive forms subscribe. |
 | 1000-row list stutters | One `Effect` per row; bind the container once with `bind_children`, or use `Selector<K>` for the active row. |
+| `SceneTree` or `App` leaks callbacks or FDs after drop | A retained node handler or `on_cleanup` closure captured a strong `SceneHandle` or `Context`, forming an `Rc` cycle (`SceneHandleInner -> SceneTree -> SceneNode -> handler -> SceneHandle`). Use `SceneHandle::downgrade()` (`WeakSceneHandle`) in retained callbacks and drop `App` cleanly so `App::drop` clears `mount_scope`, timers, callbacks, and all live/detached nodes. |
 | `use_router` returns the wrong router type | The hook returns the core `Router`; declarative page tables and retention use `EuvRouter`. |
 | frozen route loses scroll/focus | Use `PageRetention::Freeze` and mount through `EuvRouterOutlet`; destroying the page or creating a new scope loses retained state. |
 
@@ -75,12 +76,11 @@ target/device verification unless an executed result is explicitly noted.
 | debug build has no automation bridge | Native HTTP/C-ABI and WASM JS bridges use `any(debug_assertions, feature = "devtools")`; debug compiles them without an explicit feature. A default release build without `devtools` gets the zero-sized stub type, not a measured zero-overhead guarantee. |
 | default release build contains protocol markers | Pure-Rust dispatcher/live/headless runner/capture APIs are not `devtools`-gated and may retain protocol strings when linked. `e2e-all.sh` Stage 4 only scans the built `euv-example` native/WASM artifacts; it does not prove every application or archive is marker-free. |
 | default `euv-example` release contains native/WASM bridge markers | Stage 4 expects zero matches for its marker pattern in those specific artifacts. Inspect the actual cfg/features and linked code; do not generalize the scan to all packages or infer zero binary size/overhead. |
-| the anomaly count differs between tools | Derive the count from `UiAnomalyRule::ALL` through `UI_ANOMALY_RULE_COUNT` (11), not a hardcoded help-text claim. |
+| the anomaly count differs between tools | Derive the count from `UiAnomalyRule::ALL` through `UI_ANOMALY_RULE_COUNT` (19), not a hardcoded help-text claim. |
 | headless `verify` reports GPU/console metrics as zero | It must not; `headless_cpu` marks GPU validation, console errors, and OS idle CPU `unobservable` with reasons. A pass is not live GPU/device acceptance. |
-| baseline comparison looks inconsistent | `baselines/v1.json` was recorded at `23ee6046...`, not at source baseline `f813153...`; treat it as a versioned reference, not a measurement of this checkout. |
-| performance count says 28 | The `run_filtered_benchmark_suite` doc comment is stale; the authoritative `[BenchCase; 29]` array executes 29 cases. |
+| baseline comparison looks inconsistent | `baselines/v1.json` was recorded at `23ee6046...`, not the current `20c2fc91...` baseline; treat it as a versioned reference, not a measurement of this checkout. |
+| performance count mismatch | Check the authoritative benchmark suite arrays rather than stale doc comments or `Vec::with_capacity` hints: `euv-performance` executes 34 standard benchmarks and 19 stress-matrix scenarios (including `stress_floating_portal_overlay_240hz`). |
 | `euv-performance --help` starts benchmarking | The binary has no help/version handler and ignores unknown arguments; use the documented flags directly. |
-| stress count inferred from `Vec::with_capacity(13)` | Capacity is only a hint; `run_filtered_stress_matrix` pushes 15 scenarios, including `stress_floating_portal_overlay_240hz`. |
 | coverage gate described as 100% | The enforced minima are full 78% line / 58% branch and incremental 90% line / 70% branch through the CI `coverage_runner.py crate coverage` wrapper. |
 | performance binary cannot be found | It is a workspace member with its own manifest/binary; use `cargo run -p euv-performance` or `--manifest-path performance/Cargo.toml`. The root package archive excludes `performance/`. |
 | member version out of sync after a bump | Only the root `[workspace.package]` version is hand-edited; CI publishes each member with `crate publish` in dependency order. |

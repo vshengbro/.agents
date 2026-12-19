@@ -34,7 +34,7 @@ CLEAN_RS = (
     '/// # Returns\n'
     '///\n'
     '/// - `u32` - Sum of inputs.\n'
-    'pub fn add_values(left: u32, right: u32) -> u32 {\n'
+    'pub(crate) fn add_values(left: u32, right: u32) -> u32 {\n'
     '    left + right\n'
     '}\n'
 )
@@ -233,6 +233,50 @@ class GlobalPreCommitCiGateTests(unittest.TestCase):
 
         blocked = self.run_hook({"FAIL_PATTERN": "repo-local-hook"})
         self.assertNotEqual(blocked.returncode, 0)
+
+    def test_crate_const_spacing_uses_the_index_and_preserves_boundaries(self) -> None:
+        rel = "app/src/const.rs"
+        first = "pub(crate) const ONE: u8 = 1;\n"
+        second = "pub(crate) const TWO: u8 = 2;\n"
+        compact = first + second
+        dirty = first + "\n" + second
+        self.write(rel, dirty)
+        self.git("add", rel)
+        self.write(rel, compact)
+        result = self.run_hook()
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("verify_pub_group_order", result.stdout + result.stderr)
+        self.assertIn("TWO", result.stdout + result.stderr)
+        self.assertEqual(self.logged_commands(), [])
+        self.assertEqual((self.repo / rel).read_text(), compact)
+        self.assertEqual(self.git("show", ":" + rel), dirty.strip())
+        grouped = "/// Public constant.\npub const PUBLIC: u8 = 0;\n\n" + compact
+        grouped += "\n/// A documented constant.\npub(crate) const THREE: u8 = 3;\n"
+        self.write(rel, grouped)
+        self.git("add", rel)
+        self.write(rel, dirty)
+        clean = self.run_hook()
+        self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
+        self.assertEqual((self.repo / rel).read_text(), dirty)
+        self.assertEqual(self.git("show", ":" + rel), grouped.strip())
+
+    def test_replacing_a_legacy_gap_with_a_different_gap_is_blocked(self) -> None:
+        rel = "app/src/const.rs"
+        one = "pub(crate) const ONE: u8 = 1;\n"
+        two = "pub(crate) const TWO: u8 = 2;\n"
+        three = "pub(crate) const THREE: u8 = 3;\n"
+        self.write(rel, one + "\n" + two + three)
+        self.git("add", rel)
+        self.baseline()
+        self.write(rel, one + two + "\n" + three)
+        self.git("add", rel)
+        result = self.run_hook()
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("THREE", result.stdout + result.stderr)
+        self.write(rel, one + "\n" + two + three.replace("= 3;", "= 4;"))
+        self.git("add", rel)
+        allowed = self.run_hook()
+        self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
 
     def test_blocks_rust_standards_violation_before_running_ci_gates(self) -> None:
         self.write("app/src/fn.rs", BAD_RS)

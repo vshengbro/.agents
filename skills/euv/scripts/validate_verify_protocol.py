@@ -21,6 +21,7 @@ from typing import Any
 
 REPORT_SCHEMA_VERSION = "euv-verify-protocol/v1"
 BASELINE_SCHEMA_VERSION = "euv-verify-baseline/v1"
+VALIDATOR_VERSION = "1.1.0"
 
 VALID_EXECUTION_MODES = {"headless_cpu", "live_bridge"}
 VALID_SUITE_FILTERS = {"all", "ui", "interaction", "perf", "visual", "3d"}
@@ -36,6 +37,7 @@ VALID_SUITES = (
 
 REQUIRED_REPORT_KEYS = {
     "schema_version",
+    "verifier_version",
     "commit_sha",
     "platform",
     "execution_mode",
@@ -67,6 +69,8 @@ SUITE_METRIC_TYPES: dict[str, dict[str, str]] = {
         "theme_pairs_checked": "u64",
         "min_wcag_contrast_ratio": "f64",
         "single_fullscreen_button_violations": "u64",
+        "orphan_input_button_violations": "u64",
+        "interior_blank_void_count": "u64",
     },
     "interaction_logic": {
         "hover_invariance_violations": "u64",
@@ -88,6 +92,11 @@ SUITE_METRIC_TYPES: dict[str, dict[str, str]] = {
         "idle_present_fps": "f64",
         "idle_redraw_count": "u64",
         "idle_cpu_percent": "f64",
+        "idle_rss_bytes": "u64",
+        "long_scroll_latency_p95_ms": "f64",
+        "soak_frames_completed": "u64",
+        "soak_live_node_drift": "u64",
+        "soak_latency_p95_ms": "f64",
     },
     "visual_quality": {
         "hidpi_sharpness_score": "f64",
@@ -97,14 +106,22 @@ SUITE_METRIC_TYPES: dict[str, dict[str, str]] = {
         "reference_psnr_db": "f64",
         "gpu_validation_errors": "u64",
         "console_errors": "u64",
+        "stale_ghost_pixel_count": "u64",
     },
 }
 
 LIVE_ONLY_METRICS: dict[str, set[str]] = {
     "ui_consistency": set(),
     "interaction_logic": set(),
-    "perf_non_regression": {"idle_cpu_percent"},
+    "perf_non_regression": {"idle_cpu_percent", "idle_rss_bytes"},
     "visual_quality": {"gpu_validation_errors", "console_errors"},
+}
+
+LIVE_OPTIONAL_METRICS: dict[str, set[str]] = {
+    "ui_consistency": set(),
+    "interaction_logic": set(),
+    "perf_non_regression": set(),
+    "visual_quality": {"stale_ghost_pixel_count"},
 }
 
 THREE_D_METRICS: set[str] = {
@@ -134,6 +151,10 @@ DEFAULT_TOLERANCES: dict[str, float | int] = {
     "max_scrollbar_grab_jump_px": 0.001,
     "max_idle_fps": 0.0,
     "max_idle_cpu_percent": 1.0,
+    "max_idle_rss_bytes": 536870912,
+    "max_long_scroll_latency_p95_ms": 16.67,
+    "min_soak_frames": 120,
+    "max_soak_latency_p95_ms": 16.67,
 }
 
 REQUIRED_BASELINE_METRICS = {
@@ -214,7 +235,7 @@ def validate_baseline(baseline: Any) -> list[str]:
         if extra_tol:
             errors.append(f"baseline.tolerances: unexpected keys {extra_tol}")
         for key, val in tolerances.items():
-            if key == "max_steady_state_allocs":
+            if key in ("max_steady_state_allocs", "max_idle_rss_bytes", "min_soak_frames"):
                 if not _is_u64(val):
                     errors.append(f"baseline.tolerances.{key}: must be u64")
             elif not _is_finite_number(val) or float(val) < 0.0:
@@ -338,6 +359,8 @@ def validate_report(
             f"report.schema_version: expected {REPORT_SCHEMA_VERSION!r}, "
             f"got {report.get('schema_version')!r}"
         )
+    if not _is_nonempty_str(report.get("verifier_version")):
+        errors.append("report.verifier_version: must be a non-empty string")
     if not _is_nonempty_str(report.get("commit_sha")):
         errors.append("report.commit_sha: must be a non-empty string")
     if not _is_nonempty_str(report.get("platform")):
@@ -454,9 +477,11 @@ def validate_report(
             if metric_name not in suite_obj:
                 continue
             is_live_only = metric_name in LIVE_ONLY_METRICS[suite_name]
+            is_live_optional = metric_name in LIVE_OPTIONAL_METRICS[suite_name]
             allow_unobs = (
                 s_status == "skipped"
                 or (is_live_only and execution_mode == "headless_cpu")
+                or (is_live_optional and execution_mode == "live_bridge")
                 or (suite_filter == "3d" and metric_name not in THREE_D_METRICS)
             )
             field_path = f"report.suites.{suite_name}.{metric_name}"
@@ -520,6 +545,8 @@ def _check_suite_invariants(
             "clipping_overflow_count",
             "blur_zorder_violation_count",
             "single_fullscreen_button_violations",
+            "orphan_input_button_violations",
+            "interior_blank_void_count",
         ):
             if zero_field in measured and measured[zero_field] != 0:
                 errors.append(
@@ -629,6 +656,39 @@ def _check_suite_invariants(
                 errors.append(
                     f"{prefix}.idle_cpu_percent: {val}% outside [0.0, {max_cpu}]"
                 )
+        if "idle_rss_bytes" in measured:
+            max_rss = int(tolerances["max_idle_rss_bytes"])
+            val = int(measured["idle_rss_bytes"])
+            if val <= 0 or val > max_rss:
+                errors.append(
+                    f"{prefix}.idle_rss_bytes: {val} outside [1, {max_rss}]"
+                )
+        for cap_field, tol_key in (
+            ("long_scroll_latency_p95_ms", "max_long_scroll_latency_p95_ms"),
+            ("soak_latency_p95_ms", "max_soak_latency_p95_ms"),
+        ):
+            if cap_field in measured:
+                max_ms = float(tolerances[tol_key])
+                val = float(measured[cap_field])
+                if val <= 0.0:
+                    errors.append(
+                        f"{prefix}.{cap_field}: must be > 0.0 (fake zero timing rejected)"
+                    )
+                elif val > max_ms:
+                    errors.append(
+                        f"{prefix}.{cap_field}: {val:.4f}ms exceeds ceiling {max_ms:.4f}ms"
+                    )
+        if "soak_frames_completed" in measured:
+            min_frames = int(tolerances["min_soak_frames"])
+            val = int(measured["soak_frames_completed"])
+            if val < min_frames:
+                errors.append(
+                    f"{prefix}.soak_frames_completed: {val} < minimum {min_frames}"
+                )
+        if "soak_live_node_drift" in measured and measured["soak_live_node_drift"] != 0:
+            errors.append(
+                f"{prefix}.soak_live_node_drift: expected 0, got {measured['soak_live_node_drift']}"
+            )
 
     elif suite_name == "visual_quality":
         if "hidpi_sharpness_score" in measured:
@@ -674,7 +734,7 @@ def _check_suite_invariants(
                 errors.append(
                     f"{prefix}.reference_psnr_db: {val} < floor {min_psnr}"
                 )
-        for err_field in ("gpu_validation_errors", "console_errors"):
+        for err_field in ("gpu_validation_errors", "console_errors", "stale_ghost_pixel_count"):
             if err_field in measured and measured[err_field] != 0:
                 errors.append(
                     f"{prefix}.{err_field}: expected 0, got {measured[err_field]}"
@@ -715,6 +775,7 @@ def _sample_report(execution_mode: str = "headless_cpu") -> dict[str, Any]:
     live = execution_mode == "live_bridge"
     return {
         "schema_version": REPORT_SCHEMA_VERSION,
+        "verifier_version": VALIDATOR_VERSION,
         "commit_sha": "2c3980ce2831e35cc914e953d48a68914298db0e",
         "platform": "macos-aarch64",
         "execution_mode": execution_mode,
@@ -734,6 +795,8 @@ def _sample_report(execution_mode: str = "headless_cpu") -> dict[str, Any]:
                 "theme_pairs_checked": _m(34),
                 "min_wcag_contrast_ratio": _m(4.62),
                 "single_fullscreen_button_violations": _m(0),
+                "orphan_input_button_violations": _m(0),
+                "interior_blank_void_count": _m(0),
             },
             "interaction_logic": {
                 "status": "pass",
@@ -761,6 +824,15 @@ def _sample_report(execution_mode: str = "headless_cpu") -> dict[str, Any]:
                 "idle_cpu_percent": (
                     _m(0.05) if live else _u("OS CPU sampler requires live_bridge mode")
                 ),
+                "idle_rss_bytes": (
+                    _m(64 * 1024 * 1024)
+                    if live
+                    else _u("OS RSS sampler requires live_bridge mode")
+                ),
+                "long_scroll_latency_p95_ms": _m(2.10),
+                "soak_frames_completed": _m(120),
+                "soak_live_node_drift": _m(0),
+                "soak_latency_p95_ms": _m(1.85),
             },
             "visual_quality": {
                 "status": "pass",
@@ -776,6 +848,7 @@ def _sample_report(execution_mode: str = "headless_cpu") -> dict[str, Any]:
                 "console_errors": (
                     _m(0) if live else _u("Browser/native console requires live_bridge mode")
                 ),
+                "stale_ghost_pixel_count": _m(0),
             },
         },
         "failures": [],
@@ -912,8 +985,87 @@ def run_self_test() -> int:
             {"gpu_validation_errors": _m(0)}
         ),
     )
+    # 16. Stale ghost pixels in visual_quality suite
+    expect_fail(
+        "visual_stale_ghost_pixels",
+        lambda r: r["suites"]["visual_quality"].update(
+            {"stale_ghost_pixel_count": _m(12)}
+        ),
+    )
+    # 17. Unobservable ghost pixel count in headless_cpu mode
+    expect_fail(
+        "headless_unobservable_ghost_pixels",
+        lambda r: r["suites"]["visual_quality"].update(
+            {"stale_ghost_pixel_count": _u("skipped")}
+        ),
+    )
+    # 18. Orphan input action button violation
+    expect_fail(
+        "ui_orphan_input_button",
+        lambda r: r["suites"]["ui_consistency"].update(
+            {"orphan_input_button_violations": _m(1)}
+        ),
+    )
+    # 19. Interior blank void violation
+    expect_fail(
+        "ui_interior_blank_void",
+        lambda r: r["suites"]["ui_consistency"].update(
+            {"interior_blank_void_count": _m(1)}
+        ),
+    )
+    # 20. Fake measured idle_rss_bytes in headless_cpu mode
+    expect_fail(
+        "fake_measured_idle_rss_in_headless",
+        lambda r: r["suites"]["perf_non_regression"].update(
+            {"idle_rss_bytes": _m(64 * 1024 * 1024)}
+        ),
+    )
+    # 21. Fake zero idle_rss_bytes in live_bridge mode
+    expect_fail(
+        "live_idle_rss_zero",
+        lambda r: r["suites"]["perf_non_regression"].update({"idle_rss_bytes": _m(0)}),
+        mode="live_bridge",
+    )
+    # 22. Live idle_rss_bytes exceeds ceiling
+    expect_fail(
+        "live_idle_rss_exceeds_ceiling",
+        lambda r: r["suites"]["perf_non_regression"].update(
+            {"idle_rss_bytes": _m(1024 * 1024 * 1024)}
+        ),
+        mode="live_bridge",
+    )
+    # 23. Long-scroll p95 exceeds ceiling
+    expect_fail(
+        "perf_long_scroll_exceeds_ceiling",
+        lambda r: r["suites"]["perf_non_regression"].update(
+            {"long_scroll_latency_p95_ms": _m(25.0)}
+        ),
+    )
+    # 24. Insufficient soak frames
+    expect_fail(
+        "perf_soak_frames_insufficient",
+        lambda r: r["suites"]["perf_non_regression"].update(
+            {"soak_frames_completed": _m(10)}
+        ),
+    )
+    # 25. Non-zero soak live node drift
+    expect_fail(
+        "perf_soak_live_node_drift",
+        lambda r: r["suites"]["perf_non_regression"].update(
+            {"soak_live_node_drift": _m(2)}
+        ),
+    )
+    # 26. Soak latency p95 exceeds ceiling
+    expect_fail(
+        "perf_soak_latency_exceeds_ceiling",
+        lambda r: r["suites"]["perf_non_regression"].update(
+            {"soak_latency_p95_ms": _m(30.0)}
+        ),
+    )
+    # 27. Missing verifier_version
+    expect_fail("missing_verifier_version", lambda r: r.pop("verifier_version"))
 
-    print("OK: validate_verify_protocol.py self-test passed (3 valid + 15 rejections)")
+    print("OK: validate_verify_protocol.py self-test passed (3 valid + 27 rejections)")
     return 0
 
 

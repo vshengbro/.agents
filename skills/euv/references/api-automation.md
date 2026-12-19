@@ -1,7 +1,7 @@
 # `euv-automation` public API
 
-Source: `automation/src/` at `f8131536bac6eff5b69c0d9d7957711681d58506` /
-`0.73.13`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
+Source: `automation/src/` at `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` /
+`0.73.27`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source. Live device and cross-platform behavior require
 the intended target/device.
 
@@ -36,7 +36,10 @@ zero-byte binary.
 `AiSchemaProtocol` entry points include:
 
 - `snapshot(&App, bool)`, `snapshot_with_hooks(&App, bool, Option<&AiAppHooks>)`,
-  and `snapshot_v2(&App, bool, Option<&AiAppHooks>)`.
+  `snapshot_v2(&App, bool, Option<&AiAppHooks>)`, and
+  `compact_snapshot(&App, Option<&AiAppHooks>, &mut AiCompactTracker, Option<u64>, usize, bool) -> AiCompactSnapshot`
+  (also exposed via `AiSchemaRequest::CompactSnapshot`, serde alias
+  `"compact_snapshot"`, with `diff_since_seq`, `max_nodes`, and `include_refs`).
 - `logical_tree(&App)`, `paint_tree(&App)`, `query_nodes_projected`,
   `query_subtree`, `check_actionable`, `capture_same_frame`, and `hit_test_at`.
 - `handle(&mut App, AiSchemaRequest)`, `handle_with_hooks`,
@@ -45,7 +48,10 @@ zero-byte binary.
 - `accessibility_tree(&App)`, `snapshot_pretty_json`,
   `snapshot_pretty_json_with_hooks`, `execute_batch`, and `read_config`.
 
-V2 support types include `AiDeltaTracker`, `AiActionabilityReport`,
+V2 support types include `AiDeltaTracker`, `AiCompactTracker` (`capture`,
+`resolve_ref`), `AiCompactNode` (stable short refs `e1..`),
+`AiCompactSnapshot` (`is_diff`, `requires_full_snapshot`, `truncated`,
+`remaining_count`, `~/+/-` semantic-diff lines), `AiActionabilityReport`,
 `AiSameFrameCapture`, `AiLogicalNode`, `AiPaintNode`, `AiLayoutState`,
 `AiCaptureSource`, `AiRedactedRegion`, `AiRevisionDelta`, and
 `AiSubtreeResult`. Snapshot/query types include `AiRuntimeSnapshot`,
@@ -77,6 +83,7 @@ Convenience constructors include `text`, `text_contains`, `placeholder`,
 `press_key`, `press_key_name`, `scroll`, `resize`, `assert_visible`,
 `assert_not_visible`, `assert_text_equals`, `assert_no_horizontal_overflow`,
 `assert_no_text_overlap`, `audit_ui_anomalies`, `assert_no_ui_anomalies`,
+`assert_no_ui_anomalies_strict`, `assert_update_no_ghost_diff`,
 `audit_scroll_chaining`, `audit_click_repaints`, `audit_selector_click_repaints`,
 `audit_display_list_z_order`, `capture_same_frame`, and `run_script`.
 
@@ -86,7 +93,8 @@ Convenience constructors include `text`, `text_contains`, `placeholder`,
 `start_with_capacity`, `with_hooks`, `with_hooks_builder`,
 `with_read_only_default`, `with_app_scope`, `with_session_clock`,
 `issue_session`, `revoke_session`, `publish_observation`,
-`consume_observation`, `bound_address`, `requests_served`,
+`consume_observation`, `consume_compact_observation`, `bound_address`,
+`requests_served`,
 `backpressure_rejected`, `auth_rejected`, `poll`, and `poll_budgeted`.
 All methods exist in both implementations. In the stub, constructors ignore
 arguments, `is_enabled() == false`, `bound_address() == None`, and polls
@@ -102,18 +110,25 @@ Public constants include `DEV_AI_INSPECTOR_ADDR = "127.0.0.1:4174"`,
 `DEV_BRIDGE_QUEUE_CAPACITY = 16`, `DEV_BRIDGE_DEFAULT_BUDGET_US = 2_000`,
 `DEV_BRIDGE_HEADER_SESSION_TOKEN = "x-euv-session-token"`, and structured
 backpressure/auth error codes. HTTP endpoints include `/schema`, `/snapshot`,
-`/ai/snapshot/v2`, `/ai/query`, `/ai/action`, `/ai/batch`, `/ai/e2e`, and the
-five `/euv/*` verification endpoints.
+`/ai/snapshot`, `/ai/snapshot/v2`, `/ai/observation`, `/ai/query`, `/ai/action`,
+`/ai/batch`, `/ai/e2e`, and the five `/euv/*` verification endpoints. `/snapshot`,
+`/ai/snapshot`, `/ai/snapshot/v2`, and `/ai/observation` accept query parameters
+`compact=true`, `diff_since_seq=<u64>`, `max_nodes=<usize>`, and
+`include_refs=true` to return compact single-line summaries or `~/+/-` semantic
+diffs.
 
 ## Anomaly auditor
 
 `UiAnomalyAuditor`, `UiAnomalyAuditConfig`, `UiAnomalyFinding`,
 `UiAnomalyReport`, `UiAnomalyRule`, and `UiAnomalySeverity` implement layout and
-interaction auditing. `UI_ANOMALY_RULE_COUNT` is derived from `UiAnomalyRule::ALL.len()` (currently **11**):
+interaction auditing. `UI_ANOMALY_RULE_COUNT` is derived from `UiAnomalyRule::ALL.len()` (currently **19**):
 `EdgeFlushInset`, `ClippedOrOverflowingContent`, `SafeAreaCollision`,
 `SiblingOverlap`, `ContrastFloor`, `SiblingControlHeightParity`,
 `ScrollTrapWithoutChaining`, `ReactiveRenderCoherency`,
-`DisplayListZOrder`, `DualScrollRegion`, and `PaintedTextOverlap`.
+`DisplayListZOrder`, `DualScrollRegion`, `PaintedTextOverlap`,
+`ViewportHorizontalOverflow`, `RowControlAlignmentDrift`,
+`TextNativeBoxOverflow`, `IdleLayoutJitter`, `ExcessiveBlankVoid`,
+`StaleGhostPixels`, `OrphanInputActionButton`, and `InteriorBlankVoid`.
 
 `UiAnomalyAuditConfig::with_painted_text_overlap(bool)` controls the new rule;
 `ANOMALY_DEFAULT_PAINTED_TEXT_OVERLAP_TOLERANCE = 2.0` is the public default, and
@@ -179,9 +194,14 @@ panic-forensics, display-snapshot, and runtime-telemetry identifiers.
 - Pixel helpers: `compute_framebuffer_sharpness` and `compute_rgba_ssim_psnr`.
 
 There are four suite payloads. The `3d` selector runs the 3D checks inside the
-interaction and visual suites; it is not a fifth suite report. In
-`headless_cpu` mode, OS idle CPU, GPU validation errors, and console errors are
-truthfully `unobservable`.
+interaction and visual suites; it is not a fifth suite report.
+`VerifyProtocolReportV1` stamps `verifier_version`, and
+`PerfNonRegressionSuiteReport` records `idle_rss_bytes`,
+`long_scroll_latency_p95_ms`, `soak_frames_completed`, `soak_live_node_drift`,
+and `soak_latency_p95_ms` alongside matching `VerifyBaselineTolerances`
+(`max_idle_rss_bytes`, `max_long_scroll_latency_p95_ms`, `min_soak_frames`,
+`max_soak_latency_p95_ms`). In `headless_cpu` mode, OS idle CPU, OS idle RSS,
+GPU validation errors, and console errors are truthfully `unobservable`.
 
 Minimal dispatcher request:
 

@@ -54,8 +54,13 @@
 
 尽量使用函数式编程。
 
-## 5.7 命名空间 / 工厂结构体
+## 5.7 禁止对外暴露自由 `pub fn`（强制收拢至结构体 / 枚举静态关联函数）
 
-当一组相关自由函数需要"挂"在某个类型下作 associated function、又不想污染类型本身时,使用 **零大小命名空间结构体**(`pub struct Hook;` + `impl Hook { pub fn factory() -> ... }`),由 `#[derive(Clone, Copy, Debug, Default)]` 等衍生。
+所有对外公开的函数禁止以顶层自由 `pub fn` 形式直接暴露，必须按功能职责分类收拢到对应领域的结构体或枚举上，作为静态关联函数（`Struct::fn` / `Enum::fn`）定义在 `impl.rs` 中：
 
-调用方式:`Hook::factory()`。
+- 若函数归属已有领域类型（结构体或枚举），直接挂在该类型的 `impl` 块中（如 `UiAutomator::...`、`DesktopInstaller::...`）。
+- 若一组相关无状态工具函数不归属具体实例类型，必须定义 **零大小命名空间结构体**（在 `struct.rs` 中定义 `#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)] pub struct Foo;`，在 `impl.rs` 中实现 `impl Foo { pub fn ... }`）。
+- 仅 crate 内部可见的 `pub(crate) fn` / `pub(super) fn` 与私有 `fn` 可按模块需要保留在 `fn.rs`。
+- 唯一豁免：Rust 语言或 FFI/WASM 运行时强制要求自由函数形态的入口，即 `#[proc_macro]` / `#[proc_macro_attribute]` / `#[proc_macro_derive]`、`#[wasm_bindgen]`、`#[no_mangle]` / `#[unsafe(no_mangle)]`、`pub extern "..." fn`、`fn main()`，以及 `tests/` 与 `#[cfg(test)]` 块。
+
+调用方式：`Hook::factory()`。校验脚本：`scripts/verify_no_pub_free_fn.py`。
