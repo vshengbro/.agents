@@ -94,6 +94,16 @@ description: 'Rust 开发规范(最高优先级,与任何 skill 冲突时以此�
 - agent 在 chat 里手算"这个 dep 块应该是顺序"——必须跑脚本
 - **fixer / verifier 三套函数契约不齐**:`parse_entries` / `sort_block_items` / `serialize_block`(或类似 fixer/verifier 三段)各自实现而不镜像 verifier 的 inline parser。三函数契约是:**(a) parse 的 entry 字段名必须一致(`name` / `lines` / `followed_by_blank` 等);(b) sort 之后所有 entry 的 `followed_by_blank` 全部置 False,只有 boundary 那一条(`out[-1]`)置 True;(c) serialize 看到 True 输出 `"\n\n"`、False 输出 `"\n"`**。**verify_dep_order.py 报 0 violations 但实际仍违规** = 三函数契约不齐(典型 case:verifier trim trailing blank 误吃中段缺失的 boundary blank,见 audit-pitfalls §73;serializer 用 `"\n".join` 拼出双空行,见 §74)。**Pre-commit 必跑 double-run 幂等**:`fix_dep_order.py --write` → `verify_dep_order.py` → **第二次** `fix_dep_order.py` 必须报 "Nothing to do",两步都 0 violations 才证明契约对齐。
 
+### 编码前审视与根因防复发(Shift Left)
+
+1. **编码前先审视假设**:动手写代码前先明确前置假设、数据不变量、边界条件与影响面(包括并发/重入、目标平台与 API 可见性);关键前提不明确时先核实或澄清,不靠猜测直接编码。
+2. **被纠偏或发现错误后必须前移防护(Shift Left)**:不只修复眼前的局部症状,先追查根因(为何设计、编译器、测试或门禁未能提前拦住),再将防复发机制前移到工作流更早阶段。
+3. **防复发优先级(严格按序,能靠前一层解决就不推给后一层)**:
+   - **第一层(首选):架构、数据结构与类型约束** —— 优先通过模块边界、数据模型、可见性收窄、newtype / enum 状态机或 trait 约束让非法状态在编译期无法表达。
+   - **第二层(次选):自动化测试、静态检查与前置校验** —— 编译期无法表达的约束,补齐回归测试(含双向 fixture / 变异验证)、静态校验脚本(`scripts/verify_*.py` / clippy)、pre-commit 门禁(`staged_file_gate.py` / `rust_pre_commit.py`)或 CI gate,落回上文「脚本做验证」。
+   - **第三层(兜底):长期有效的 `AGENTS.md` 或 skill 规范** —— 仅当架构约束与自动化检查无法完全覆盖时,才将明确、可执行的规则沉淀进 `AGENTS.md` 或对应 skill。
+4. **适度设计与可验证性**:避免过度设计,防护力度与问题风险、复发概率匹配;引入的任何机制都必须**长期可维护、可重复执行、可客观验证**(明确通过/失败信号),不做一次性临时补丁。
+
 ## 调用时机(强制规则)
 
 **不要**等 description 自动触发。**每个新会话 / 每个新任务**遵守以下规则:
