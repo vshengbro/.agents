@@ -80,8 +80,8 @@ fn example() -> Result<(), PlatformError> {
         .set_size(1024, 720)
         .set_render(RenderConfig::default());
     let mut config = AppConfig::default();
-    config.set_window(window);
-    let _app = App::headless(config)?; // deterministic offscreen
+    config.set_window(window).set_mode(AppMode::Headless);
+    let _app = App::new(config)?; // deterministic offscreen
 
     let config = AppConfig::default();
     let _app = App::with_platform(

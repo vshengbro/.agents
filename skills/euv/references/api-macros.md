@@ -201,7 +201,7 @@ When `lifecycle` or a `retention = ...` option is present, the generated `Compon
 
 `#[euv]` annotates a synchronous zero-parameter function. It classifies the return type as `()`, `Result<App, E>`, or `NodeId`.
 
-Optional attributes are `title = "..."`, `width = <integer>`, `height = <integer>`, `render = auto | software | hardware | hybrid`, `headless = <bool>`, and `fullscreen = <bool>`. These window/runtime options apply only to `NodeId` entry functions. For `NodeId`, the macro builds `WindowConfig`/`AppConfig`, calls `App::new` or `App::headless`, mounts the returned node, and steps one frame. For `Result<App, E>`, it steps one frame only when construction succeeds. A unit-return function is called directly.
+Optional attributes are `title = "..."`, `width = <integer>`, `height = <integer>`, `render = auto | software | hardware | hybrid`, `headless = <bool>`, and `fullscreen = <bool>`. These window/runtime options apply only to `NodeId` entry functions. For `NodeId`, the macro builds `WindowConfig`/`AppConfig` (via `set_mode(AppMode::...)`), calls `App::new`, mounts the returned node, and steps one frame. For `Result<App, E>`, it steps one frame only when construction succeeds. A unit-return function is called directly.
 
 Generated entry points and gates:
 
