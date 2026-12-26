@@ -32,11 +32,10 @@ tokio = { version = "1", features = ["full"] }
 
 [profile.dev]
 incremental = false
-opt-level = 3
-lto = true
+opt-level = 0
+lto = false
 panic = "unwind"
 debug = false
-codegen-units = 1
 strip = "debuginfo"
 
 [profile.release]
@@ -47,6 +46,12 @@ panic = "unwind"
 debug = false
 codegen-units = 1
 strip = "debuginfo"
+
+[profile.test]
+incremental = false
+
+[profile.bench]
+incremental = false
 ```
 
 ## proc-macro crate
@@ -79,11 +84,10 @@ proc-macro2 = "1"
 
 [profile.dev]
 incremental = false
-opt-level = 3
-lto = true
+opt-level = 0
+lto = false
 panic = "unwind"
 debug = false
-codegen-units = 1
 strip = "debuginfo"
 
 [profile.release]
@@ -94,6 +98,12 @@ panic = "unwind"
 debug = false
 codegen-units = 1
 strip = "debuginfo"
+
+[profile.test]
+incremental = false
+
+[profile.bench]
+incremental = false
 ```
 
 ## bin crate(必须上传 Cargo.lock)
@@ -124,11 +134,10 @@ path = "src/main.rs"
 
 [profile.dev]
 incremental = false
-opt-level = 3
-lto = true
+opt-level = 0
+lto = false
 panic = "unwind"
 debug = false
-codegen-units = 1
 strip = "debuginfo"
 
 [profile.release]
@@ -139,4 +148,10 @@ panic = "unwind"
 debug = false
 codegen-units = 1
 strip = "debuginfo"
+
+[profile.test]
+incremental = false
+
+[profile.bench]
+incremental = false
 ```

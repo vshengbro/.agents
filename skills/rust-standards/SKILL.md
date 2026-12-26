@@ -114,7 +114,7 @@ description: 'Rust 开发规范(最高优先级,与任何 skill 冲突时以此�
 
 - **从最简方案入手**：只写满足成功标准所需的最少代码，不增加投机性抽象、兼容分支或无关优化。
 - **精准控制范围**：不碰与需求无关的代码；每项代码、测试和文档改动都必须对应明确的成功标准或验证需要。
-- **架构优先于有害兼容逻辑**：允许为达成目标而重构；不得为了保留兼容逻辑而牺牲架构合理性和可维护性。确需兼容时，将其限制在清晰边界，不让兼容负担污染核心设计。
+- **最小唯一 API 与 1.0 前直接破坏性重构**：每项能力只保留最小、唯一的公开 API；1.0 前（`0.x`）项目允许直接破坏性重构并同步迁移调用方，不为了保留兼容逻辑而堆叠冗余包装层或牺牲架构清晰度（见 [03-architecture.md](references/03-architecture.md) §3.5 与 [19-ai-iteration.md](references/19-ai-iteration.md)）。
 
 ### 完成前：按目标验证
 
@@ -161,7 +161,7 @@ description 里写了"euv 任务必同时加载 euv",下表把互锁关系展开
 | 代码文件与子目录同级(**只豁免 lib/main/build/mod,关键字文件也要搬**)、check 44 §1.3d | [01-directory-structure.md](references/01-directory-structure.md) §1.3d |
 | 加新 rust-standards audit check / 加强现有 rule(Layer N → Layer N+1) | [audit-pipeline.md](references/audit-pipeline.md) — verifier → fixtures → wrapper → rollout 五步走 + 三 fixture 模式 |
 | 写 / 改 doc comment、`lib.rs` 顶部 `//!`、`mod.rs` 为何不能加注释 | [02-documentation.md](references/02-documentation.md) |
-| 设计模块、抽象、trait 边界、blanket impl 放哪 | [03-architecture.md](references/03-architecture.md) |
+| 设计模块、抽象、trait 边界、blanket impl、最小唯一 API 与 1.0 前直接破坏性变更 | [03-architecture.md](references/03-architecture.md) |
 | `#[inline(always)]` / `#[inline]` 何时用、WASM 禁标注 | [04-performance.md](references/04-performance.md) |
 | 显式类型标注、命名、闭包参数、format! 写法、零大小命名空间 struct | [05-type-annotation.md](references/05-type-annotation.md) |
 | `lib.rs` / `mod.rs` / 子文件三段式 + 模板 | [06-module-imports.md](references/06-module-imports.md) |
@@ -171,8 +171,9 @@ description 里写了"euv 任务必同时加载 euv",下表把互锁关系展开
 | 输出约束(无伪代码、无草稿) | [10-no-unrelated-output.md](references/10-no-unrelated-output.md) |
 | `Result` / `?` / thiserror / 禁 `unwrap` `panic` | [11-error-handling.md](references/11-error-handling.md) |
 | 公开 API 文档 + `#[must_use]` | [12-public-api-docs.md](references/12-public-api-docs.md) |
-| `Cargo.toml` 强制配置、profile、不引新依赖 | [13-dependency.md](references/13-dependency.md) |
-| tests/ 目录组织、`#[test]` 写法 | [14-testing.md](references/14-testing.md) |
+| `Cargo.toml` 强制配置、`incremental = false` 与 dev/release profile 分离、不引新依赖 | [13-dependency.md](references/13-dependency.md) |
+| tests/ 目录组织、`#[test]` 写法、临时资源回收与 AI 友好回放/运行时验证 | [14-testing.md](references/14-testing.md) |
+| AI 协作迭代闭环：回放/运行时验证、异步精确 HEAD CI、快速 dev/check 与优化 release 分离、低耦合并行任务简报与停止条件、最小唯一 pre-1.0 API | [19-ai-iteration.md](references/19-ai-iteration.md) |
 | 安全 / 输入验证 / 加密 | [15-security.md](references/15-security.md) |
 | 写 proc-macro crate 的额外约束 | [16-proc-macro.md](references/16-proc-macro.md) |
 | `#[derive]` 列表、lombok-macros 派生宏、字段访问 | [17-lombok-derives.md](references/17-lombok-derives.md) |

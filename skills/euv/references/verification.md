@@ -36,7 +36,7 @@ Suite selection:
 
 ## 2. Minimum commands
 
-Run from the workspace root. For the mandatory pre-merge formatting gate, run both `euv fmt` and `crate fmt` twice before the check commands. CI and the pre-commit hook export `CARGO_INCREMENTAL=0`; `dev` and `release` profiles disable incremental compilation as well. CI sets `RUST_TEST_THREADS=1`, and `scripts/test/workspace_tests.py` keeps timing-sensitive phases serial before the remaining workspace tests.
+Run from the workspace root. For the mandatory pre-merge formatting gate, run both `euv fmt` and `crate fmt` twice before the check commands. CI and the pre-commit hook export `CARGO_INCREMENTAL=0`, and `dev`, `release`, `test`, `bench`, `cli-fast`, and `coverage` set `incremental = false`: keep `dev`/check builds fast and unoptimized (or use `cli-fast` for `euv-cli` runs) during iteration while keeping `release` fully optimized for release verification and baseline checks. CI sets `RUST_TEST_THREADS=1`, and `scripts/test/workspace_tests.py` keeps timing-sensitive phases serial before the remaining workspace tests.
 
 ```sh
 python3 -B scripts/package_version.py
@@ -228,3 +228,12 @@ Do not describe these as a 34-theme × 26-route runtime sweep. Theme-wide token/
 3. Fix the cited source rule or metric; never edit the baseline merely to make a regression pass.
 4. If a metric is genuinely unavailable, record `unobservable` with the real reason and run the appropriate live/device probe. Do not replace it with zero.
 5. Mark platform-specific behavior unverified when no device/live bridge is available.
+
+## 8. AI-friendly replay and runtime verification
+
+Use the existing `euv-automation` verification and replay surfaces rather than inventing new CLI flags or ad-hoc inspection APIs (see [api-automation.md](api-automation.md) and [protocol-schema.md](protocol-schema.md)):
+
+- **Structured runtime inspection (`AiSchemaProtocol`)**: Query logical/paint trees, actionability, and compact semantic diffs via `AiSchemaProtocol` (`snapshot`, `snapshot_v2`, `compact_snapshot`, `handle` / `handle_json`) instead of relying on raw screenshots as primary evidence.
+- **Deterministic E2E record/replay (`UiE2eRecorder` / `UiE2eReplayer` / `UiE2eResultV1`)**: Capture and replay deterministic user flows with `UiE2eRecorder` and `UiE2eReplayer`, asserting structured `UiE2eResultV1` outcomes (`euv.ui-e2e.result.v1`) across headless or declared adapters.
+- **Protocol verify reports (`VerifyProtocolReportV1`)**: Run `euv verify --suite <SUITE> --baseline <BASELINE> --json-out <PATH>` and validate the resulting `VerifyProtocolReportV1` JSON with `performance/observability/scripts/validate_verify_protocol.py`. Preserve truthful `measured` versus `unobservable` envelopes and treat screenshots/framebuffers as fail-only diagnostic artifacts.
+- **Scoped iteration and stop conditions**: During parallel work, assign disjoint crate/file ownership, run read-only checks (`cargo check`, targeted `cargo test`, `euv verify`) in fast unoptimized `dev`/`cli-fast` builds, reserve `--release` for baseline/release gates, and stop immediately to report when blocked by missing live/device bridges or out-of-scope failures. Monitor exact-head CI asynchronously, continue the next independent iteration while checks run, and fold any failure evidence and repair into that iteration.

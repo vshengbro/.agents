@@ -14,6 +14,30 @@ passing run. Do not swallow failures, ignore a failing local bug or widen token
 permissions merely to obtain green CI. Diagnose credential transport separately
 from authorization; fork jobs intentionally lack many secrets.
 
+## Asynchronous exact-head CI goal loop
+
+1. **Bind every verdict to `headRefOid`**: After pushing a locally verified
+   commit, record the exact `headRefOid`. Any subsequent commit or push
+   immediately invalidates prior check results.
+2. **Observe asynchronously via CLI**: Check `gh pr view --json headRefOid,statusCheckRollup`,
+   `gh run list`, and `gh run view <run-id> --log-failed` asynchronously rather
+   than busy-waiting in a tight loop or claiming green from queued/in-progress
+   runs. While CI runs, continue the next independent, non-overlapping iteration
+   instead of blocking the agent.
+3. **Close root causes locally**: When a check fails on the current
+   `headRefOid`, reproduce and fix the root cause locally, re-run local gates,
+   and carry the failure evidence and fix into the next iteration. Push one
+   coherent commit and re-bind the loop to the new `headRefOid`.
+4. **Enforce explicit stop conditions**: Exit the loop as green only when all
+   required and applicable checks succeed on the current `headRefOid`. Stop
+   immediately and report the exact `headRefOid`, run IDs, and blocker when
+   hitting missing secrets/permissions, external runner outages, unowned
+   conflicts, or the agreed iteration budget.
+5. **Low-coupling parallel triage**: When remediating multiple PRs or detached
+   worktrees in parallel, give each task brief disjoint branch/worktree/file
+   ownership and explicit stop conditions so parallel runs never overwrite each
+   other or mutate unowned files.
+
 ## A rule changed while PRs were open
 
 1. Enumerate open PRs with pagination and record each head SHA.

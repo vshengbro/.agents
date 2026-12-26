@@ -20,16 +20,19 @@
 
 - **校验与 Hook 强制**:`scripts/verify_package_exclude.py` 校验所有可发布 `[package]` 及 `[workspace.package].exclude`(支持 `exclude.workspace = true`,跳过 `publish = false` / `publish = []`),已同时接入 `audit_rust_standards.py` 与 `staged_file_gate.py`(`~/.git-hooks/pre-commit` 在提交时拦截缺失上述 crates.io 忽略项的新增违规)。发布前可用 `cargo package --list --allow-dirty` 二次确认包内不包含 `AGENTS.md` 或其它非代码治理/CI 文件。
 
-## 13.3 Profile 配置(dev 与 release 必须完全相同)
+## 13.3 Profile 配置(`incremental = false`,dev/check 快速无优化,release 保持全优化)
+
+- **`incremental = false` 全局一致**：`[profile.dev]`、`[profile.release]`、`[profile.test]`、`[profile.bench]` 及自定义 fast/coverage profile 均关闭增量编译（CI 与 hook 同步设置 `CARGO_INCREMENTAL=0`），重点避免多项目并行时增量缓存快速膨胀、占用大量磁盘，并减少跨工具链或跨分支的构建状态漂移。
+- **`[profile.dev]` 面向快速迭代与检查**：保持无优化（`opt-level = 0`、`lto = false`），不启用 `opt-level = 3`、`lto = true` 或 `codegen-units = 1`，避免拖慢本地与 AI 迭代中的 `cargo check`、`cargo clippy` 与 `cargo test`。
+- **`[profile.release]` 保持全优化**：维持 `opt-level = 3`、`lto = true`、`codegen-units = 1` 与 `strip = "debuginfo"`，用于发布产物与性能基准验证。
 
 ```toml
 [profile.dev]
 incremental = false
-opt-level = 3
-lto = true
+opt-level = 0
+lto = false
 panic = "unwind"
 debug = false
-codegen-units = 1
 strip = "debuginfo"
 
 [profile.release]
@@ -40,9 +43,15 @@ panic = "unwind"
 debug = false
 codegen-units = 1
 strip = "debuginfo"
+
+[profile.test]
+incremental = false
+
+[profile.bench]
+incremental = false
 ```
 
-> 完整 Cargo.toml 模板见 `templates/cargo-toml.md`
+> 完整 Cargo.toml 模板见 `templates/cargo-toml.md`，AI 迭代与 profile 分离说明见 [19-ai-iteration.md](19-ai-iteration.md) §19.3。
 
 ### 13.3.1 monorepo 子包 Cargo.toml 禁止重复定义 profile(hyperlane 实测)
 
