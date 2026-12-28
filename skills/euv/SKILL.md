@@ -12,11 +12,11 @@ license: MIT
 
 ## 1. Mandatory Rules
 
-Source baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
+Source baseline: `euv` `1fd3a81edece581516a5a8ac56592f6d333a0a67` / `0.78.0`.
 Re-check the checkout before relying on versions, counts, cfg gates, dependency pins, or APIs.
 
 1. **Global Skill Interlocks**: Apply `~/.agents/skills/rust-standards` before editing Rust or Cargo files, `~/.agents/skills/unit-testing-standards` for test-first delivery, `~/.agents/skills/agents-standards` for `AGENTS.md` and `README.md` governance, and `~/.agents/skills/git-standards` for commits and PRs.
-2. **Native Architecture Boundary**: Preserve the zero-VDOM retained scene graph across native OS APIs and Web Canvas/WebGPU/WebGL2. Embedded WebView hosting is optional, never the default UI path. Root `euv` re-exports `euv-core` and `euv-macros` only, plus wasm support crates on `wasm32`; it never re-exports `euv-ui`.
+2. **Native Architecture Boundary**: Preserve the zero-VDOM retained scene graph across native OS APIs and Web Canvas/WebGPU/WebGL2. Embedded WebView hosting is optional, never the default UI path. Root `euv` re-exports `euv-core`, `euv-reactive`, `euv-binding`, and `euv-macros`, plus wasm support crates on `wasm32`; it never re-exports `euv-ui`. Keep `euv-core` strictly pure-imperative (zero reactive dependency) and `euv-reactive` GUI-free, bridged one-directionally by `euv-binding`.
 3. **Source Before Example**: Verify public names, signatures, target gates, macro grammar, CLI flags, workspace members, and dependency pins against the checked-out source, tests, and generated code. Never substitute a sibling project's version or stale prose.
 4. **Five Non-Regression Gates & AI-Friendly Replay**: Prove UI consistency, UI logic, interaction consistency, zero performance regression, and zero visual-quality regression via tests, benchmarks, and existing `euv-automation` surfaces (`AiSchemaProtocol`, `UiE2eRecorder`/`UiE2eReplayer`, `UiE2eResultV1`, `VerifyProtocolReportV1`). Structured evidence is primary; screenshots are fail-only. Never fabricate measurements or replace unavailable metrics with zero.
 5. **Panic Forensics Always Active**: Keep the cold-path panic hook installed in default release and `devtools` builds on every target. Never swallow a panic without preserving diagnostics. Hot-path runtime context/breadcrumb work may be cfg-gated; the hook and truthful `Measured` versus `Unobservable` reporting may not be disabled.
@@ -28,12 +28,14 @@ Re-check the checkout before relying on versions, counts, cfg gates, dependency 
 
 ### Workspace Crate Boundaries
 
-The root `euv` package plus eight `[workspace.members]` produce nine metadata packages. Preserve these boundaries:
+The root `euv` package plus ten `[workspace.members]` produce eleven metadata packages. Preserve these boundaries:
 
 | Crate | Path | Architectural Responsibility |
 | :--- | :--- | :--- |
-| `euv` | `src/` | Umbrella facade for `euv-core` and `euv-macros`; never re-exports `euv-ui` |
-| `euv-core` | `core/` | Reactivity, retained scene, layout, fonts, rendering, game/media, resource isolation, runtime services, panic forensics, OTA |
+| `euv` | `src/` | Umbrella facade for `euv-core`, `euv-reactive`, `euv-binding`, and `euv-macros`; never re-exports `euv-ui` |
+| `euv-core` | `core/` | Pure imperative retained scene, layout, fonts, rendering, game/media, resource isolation, runtime services, panic forensics, OTA |
+| `euv-reactive` | `reactive/` | Standalone GUI-free fine-grained reactive runtime (signals, memos, effects, scopes, resources, host hooks) |
+| `euv-binding` | `binding/` | Strict one-directional bridge connecting `euv-reactive` and `euv-core` via extension traits and runtime hooks |
 | `euv-macros` | `macros/` | Declarative UI, style, reactive, lifecycle, event, and `Props` procedural macros |
 | `euv-ui` | `ui/` | Adaptive components, themes, hooks, chrome policy, router, overlays, and studio viewports |
 | `euv-cli` | `cli/` | Multi-target build/dev, verification, docs, Hyperlane OTA, Blender pipeline, and formatting |
@@ -44,7 +46,7 @@ The root `euv` package plus eight `[workspace.members]` produce nine metadata pa
 
 ### Core Engineering Standards
 
-- **Macros, State & Naming**: Pre-bind keyless one-rule-per-line `style!` values outside `view!`; never emit `use` statements from proc-macro expansions. Put `#[component]` on structs, keep multi-statement closures outside macros, model overrides as `style: Option<Style>`, prefer in-place reactive updates and generated accessors, and preserve copy-on-write `World3D` access. Use semantic English names and current docstrings.
+- **Macros, State & Naming**: Pre-bind keyless one-rule-per-line `style!` values outside `view!`; never emit `use` statements from proc-macro expansions. Put `#[component]` on structs, keep multi-statement closures outside macros, model overrides as `style: Option<Style>` and `parts: EuvPartStyles` with `Custom(...)` visual enum variants, prefer in-place reactive updates and generated accessors, and preserve copy-on-write `World3D` access. Use semantic English names and current docstrings.
 - **View & Pure-Component Assembly**: Compose from canonical `euv-ui` primitives. Use Rust control flow for structure, `bind_children` for reactive subtrees, `bind_style` or closure text for reactive values, and retained canvas caching for static drawing.
 - **UI Consistency & Interaction**: Resolve states from live theme tokens, enforce WCAG text contrast and bit-exact hover-invariant foreground/borders, use unified toolbar/fullscreen surfaces and monotonic motion, keep inputs uncompressed with caret panning, use built-in password/trailing-input affordances, keep sibling row controls on a single line whenever they fit horizontally without artificial orphan wraps, balance responsive rows, isolate backdrop blur behind chrome, reveal hidden chrome on route transitions, and require every anomaly rule.
 - **Docs Navigation**: Derive the home route dynamically, use the recursive project-scoped catalog and real `/directory` page, and keep mobile directory navigation in the header drawer rather than restoring a redundant bottom navigation bar.
