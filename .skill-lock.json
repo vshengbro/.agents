@@ -86,8 +86,8 @@
       "sourceType": "local",
       "skillPath": "skills/rust-standards/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-26T00:45:13.230Z",
-      "skillFolderHash": "0bb777a527fcdf8ed8c56c3d48b246abca1ebcdc"
+      "updatedAt": "2026-12-29T00:31:13.215Z",
+      "skillFolderHash": "fe255ccb52ac095c56fa5e0af38a7ea8f623d91d"
     },
     "rust-standards-directory-move-contradiction": {
       "source": "local",

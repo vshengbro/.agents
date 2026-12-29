@@ -162,6 +162,7 @@ VERIFIERS = {
     # `verify_no_inline_cfg_test` above — one mistake, one finding.
     "verify_no_test_in_production": "bare #[test] in a production file §14.4",
     "verify_package_exclude": "publishable Cargo.toml excludes non-code AI/CI/build files §13.2",
+    "verify_crates_io_manifest": "publishable Cargo.toml satisfies crates.io description/keywords/categories limits §13.2",
     "verify_no_pub_free_fn": "directly exported top-level free `pub fn` must be a Struct/Enum static associated fn §5.7",
 }
 
@@ -169,12 +170,13 @@ VERIFIERS = {
 FILE_SCOPED = {
     "verify_lib_rs_doc_comment": "lib.rs",
     "verify_package_exclude": "Cargo.toml",
+    "verify_crates_io_manifest": "Cargo.toml",
 }
 
 # Verifiers that accept staged `.toml` files in addition to `.rs`. Every
 # other verifier assumes Rust content, so a staged Cargo.toml must never
 # reach their audit_one.
-TOML_AWARE = {"verify_no_toml_mod_comments", "verify_package_exclude"}
+TOML_AWARE = {"verify_no_toml_mod_comments", "verify_package_exclude", "verify_crates_io_manifest"}
 
 
 

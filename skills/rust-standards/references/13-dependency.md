@@ -15,10 +15,12 @@
 |--------|--------|
 | `edition` | `"2024"` |
 | `package.exclude` (或 `[workspace.package].exclude`) | 必须排除与 crates.io 源码发布无关的非代码文件:`"AGENTS.md"`, `"CLAUDE.md"`, `".agents"`, `".claude"`, `".codex"`, `".cursor"`, `".githooks"`, `".github"`, `"target"`(按需追加 `"sh"`, `".codegraph"`, `"logs"`, `"img"`, `"performance"` 等) |
+| `package.description` (或 `[workspace.package].description`) | 不得超过 crates.io 硬上限 **1000 字符**(`publish = false` / `publish = []` 豁免) |
+| `package.keywords` / `package.categories` | `keywords` 至多 **5** 个且每项 **1..=20** 个 ASCII 字符(`[A-Za-z0-9][A-Za-z0-9_-]*`);`categories` 至多 **5** 个 |
 | lib 项目的 `package.exclude` | **额外** 包含 `"Cargo.lock"` |
 | proc-macro crate 的 `[lib]` | `proc-macro = true;` |
 
-- **校验与 Hook 强制**:`scripts/verify_package_exclude.py` 校验所有可发布 `[package]` 及 `[workspace.package].exclude`(支持 `exclude.workspace = true`,跳过 `publish = false` / `publish = []`),已同时接入 `audit_rust_standards.py` 与 `staged_file_gate.py`(`~/.git-hooks/pre-commit` 在提交时拦截缺失上述 crates.io 忽略项的新增违规)。发布前可用 `cargo package --list --allow-dirty` 二次确认包内不包含 `AGENTS.md` 或其它非代码治理/CI 文件。
+- **校验与 Hook 强制**:`scripts/verify_package_exclude.py` 校验所有可发布 `[package]` 及 `[workspace.package].exclude`(支持 `exclude.workspace = true`,跳过 `publish = false` / `publish = []`),`scripts/verify_crates_io_manifest.py` 校验所有可发布 `[package]` 及 `[workspace.package]` 的 crates.io 元数据硬限(`description <= 1000` 字符、`keywords <= 5` 且每项 `<= 20` 合法 ASCII 字符、`categories <= 5`,支持 `*.workspace = true`,跳过 `publish = false` / `publish = []`)。两者均已同时接入 `audit_rust_standards.py` 与 `staged_file_gate.py`(`~/.git-hooks/pre-commit` 在提交时拦截任何新增违规)。发布前可用 `cargo package --list --allow-dirty` 二次确认包内不包含 `AGENTS.md` 或其它非代码治理/CI 文件。
 
 ## 13.3 Profile 配置(`incremental = false`,dev/check 快速无优化,release 保持全优化)
 
