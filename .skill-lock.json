@@ -78,8 +78,8 @@
       "sourceType": "local",
       "skillPath": "skills/hyperlane/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-15T20:21:34.978Z",
-      "skillFolderHash": "0cf5e87eb7cacdb3ec9daf6282e5ca4db77e0c60"
+      "updatedAt": "2026-12-29T08:10:01.146Z",
+      "skillFolderHash": "330b2e6a508d797593b3417bf6877d2f9a2f213e"
     },
     "rust-standards": {
       "source": "local",

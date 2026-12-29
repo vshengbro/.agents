@@ -6,7 +6,7 @@ license: MIT
 
 # Hyperlane Architecture and Engineering Standards
 
-Source baseline: Hyperlane `23.9.0` at `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
+Source baseline: Hyperlane `24.136.0` at `bd38be16d6f784abe60e2bce6087a4cc264bdd1c`.
 Use the checked-out source, not crates.io or an older local checkout, as truth.
 
 ## Index
@@ -30,7 +30,7 @@ cargo run --locked -p hyperlane-cli -- --help
 cargo run --locked -p hyperlane-cli -- --version
 ```
 
-1. Confirm the source HEAD/version and the 49 workspace members; 40 are `hyperlane-plugin-*` crates.
+1. Confirm the source HEAD/version and the 149 workspace members; 140 are `hyperlane-plugin-*` crates.
 2. Trace consumer API from crate-root `pub use`/`pub mod`, then inspect the exported item and generated accessors.
 3. For plugins, read [plugins.md](references/plugins.md) and [api-plugins.md](references/api-plugins.md): attribute hooks and explicit helpers have different attachment models.
 4. For wire or macro changes, read [wire-behaviour.md](references/wire-behaviour.md), [contracts.md](references/contracts.md), and the matching macro reference before editing.
@@ -48,7 +48,7 @@ cargo run --locked -p hyperlane-cli -- --version
 | Server core | `core/` | HTTP/1.x, HTTP/2, HTTP/3, router, hooks, OpenAPI metadata, TLS and transport |
 | Proc macros | `macros/` | Route/lifecycle/middleware registration, handler injection, and static OpenAPI metadata |
 | Developer CLI | `cli/` | `watch`, `new`, `template`, `fmt`, help and version |
-| Benchmarks | `performance/` | Reproducible native/container performance harness |
+| Benchmarks | `benchmarks/` | Reproducible native/container benchmark harness |
 | Plugins | `plugin/*/` | Opt-in middleware, protocol and infrastructure crates |
 
 Preserve one-way dependencies from constants/codecs through wire types to core, client, facade, and independent plugins. Keep transport, listener, TLS, and protocol modules crate-private. Encapsulate public data fields behind generated accessors by default; explicit external-consumer DTO/config exceptions such as CLI `Args` may keep public fields.

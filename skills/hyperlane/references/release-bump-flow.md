@@ -1,19 +1,19 @@
 # Release bump flow
 
-> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
+> Source baseline: Hyperlane `24.136.0` / `bd38be16d6f784abe60e2bce6087a4cc264bdd1c`.
 
 ## Invariant
 
-The workspace has **49 packages / 49 workspace members**, including **40 plugin crates**, all sharing one `[workspace.package].version`.
+The workspace has **149 packages / 149 workspace members**, including **140 plugin crates**, all sharing one `[workspace.package].version`.
 
 ```bash
 cargo metadata --locked --no-deps --format-version 1 \
   | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d["packages"]), len(d["workspace_members"])); print(sorted({p["version"] for p in d["packages"]}))'
 ```
 
-Expected at this baseline: `49 49` and `['23.9.0']`.
+Expected at this baseline: `149 149` and `['24.136.0']`.
 
-The root `hyperlane` package is a workspace member too. `hyperlane-performance` is an ordinary publishable member; there is no second workspace. The single root `Cargo.lock` is tracked and is the authoritative dependency input for CI, release, and pre-commit checks.
+The root `hyperlane` package is a workspace member too. `hyperlane-benchmarks` is an ordinary publishable member; there is no second workspace. The single root `Cargo.lock` is tracked and is the authoritative dependency input for CI, release, and pre-commit checks.
 
 ## Manual bump
 
@@ -58,7 +58,7 @@ There is no separate `sync_workspace_version` job. Workflow jobs are `setup`, `c
 
 ## `PACKAGES` is release-note input
 
-The release job's 49-entry `PACKAGES` array generates the crates.io/docs.rs table in GitHub Release notes. It is **not** the ordering input for `crate publish`; publishing resolves the workspace dependency graph and skips any `publish = false` package. No baseline package sets `publish = false`.
+The release job's 149-entry `PACKAGES` array generates the crates.io/docs.rs table in GitHub Release notes. It is **not** the ordering input for `crate publish`; publishing resolves the workspace dependency graph and skips any `publish = false` package. No baseline package sets `publish = false`.
 
 ## Recovery if the auto-sync commit is missing
 

@@ -1,67 +1,67 @@
-# The hyperlane performance harness
+# The hyperlane benchmarks harness
 
-> Source baseline: Hyperlane `23.9.0` / `6f66ad8dc963383ec3202a94f6ad29fef459d6ba`.
+> Source baseline: Hyperlane `24.136.0` / `bd38be16d6f784abe60e2bce6087a4cc264bdd1c`.
 
-Source: `performance/` in the hyperlane workspace at the baseline above.
+Source: `benchmarks/` in the hyperlane workspace at the baseline above.
 
 **Name the binary.** The package publishes four binaries, so `cargo run -p
-hyperlane-performance` cannot pick one and fails with an ambiguity error. Every
-invocation needs `--bin hyperlane-performance`. The CI workflow
+hyperlane-benchmarks` cannot pick one and fails with an ambiguity error. Every
+invocation needs `--bin hyperlane-benchmarks`. The CI workflow
 (`.github/workflows/perf.yml`) invokes the binary by name.
 
 ## What it is, and what it is not
 
-The harness is **one publishable crate**, `hyperlane-performance`, and it is a
+The harness is **one publishable crate**, `hyperlane-benchmarks`, and it is a
 **member of the root workspace** — `cargo metadata --no-deps --format-version 1`
-lists it among the 49 packages. It is not a separate workspace: there is no
+lists it among the 149 packages. It is not a separate workspace: there is no
 second `Cargo.lock`, and a root `cargo test --workspace` builds and tests it.
 
 The crate produces **four binaries** from one package:
 
 | binary | what it is |
 |---|---|
-| `hyperlane-performance` | the orchestrator, certificate generator and report renderer |
-| `hyperlane-performance-server` | the server under test, written against the public API only |
-| `hyperlane-performance-loadgen` | a closed-loop client that speaks every protocol of the matrix |
-| `hyperlane-performance-control` | a minimal server with no framework, one read and one write per request |
+| `hyperlane-benchmarks` | the orchestrator, certificate generator and report renderer |
+| `hyperlane-benchmarks-server` | the server under test, written against the public API only |
+| `hyperlane-benchmarks-loadgen` | a closed-loop client that speaks every protocol of the matrix |
+| `hyperlane-benchmarks-control` | a minimal server with no framework, one read and one write per request |
 
 **The harness is Rust, not shell.** The orchestrator is the
-`hyperlane-performance` binary and the report renderer is Rust too; use the
+`hyperlane-benchmarks` binary and the report renderer is Rust too; use the
 commands below.
 
 The control speaks the same protocol as the row it references. A control that
 spoke HTTP/1.1 could not say what the machine allowed for HTTP/3, so the
 control would be an incomparable number in every row but one. The control
 binary's code does not use Hyperlane APIs, which keeps it an independent
-reference even though it shares the `hyperlane-performance` package with the
+reference even though it shares the `hyperlane-benchmarks` package with the
 other binaries.
 
-`hyperlane-performance-server` depends on the framework through the **path**
+`hyperlane-benchmarks-server` depends on the framework through the **path**
 `hyperlane = { workspace = true }`, so it measures the working tree, not a
 published release.
 
 ## The five sub-commands
 
 The orchestrator drives Docker, not cargo directly. The usage string in
-`performance/src/runner/const.rs` is
-`usage: hyperlane-performance <instrument|build|bench|report|certificates> ...`.
+`benchmarks/src/runner/const.rs` is
+`usage: hyperlane-benchmarks <instrument|build|bench|report|certificates> ...`.
 
 ```sh
 cargo fetch --locked
 cargo fetch --manifest-path /path/to/baseline/Cargo.toml
-cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- instrument .
-cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- build candidate .
-cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- build baseline /path/to/baseline
-cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- bench candidate baseline
-cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- report
-cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- certificates performance/certs
+cargo run --locked -q -p hyperlane-benchmarks --bin hyperlane-benchmarks -- instrument .
+cargo run --locked -q -p hyperlane-benchmarks --bin hyperlane-benchmarks -- build candidate .
+cargo run --locked -q -p hyperlane-benchmarks --bin hyperlane-benchmarks -- build baseline /path/to/baseline
+cargo run --locked -q -p hyperlane-benchmarks --bin hyperlane-benchmarks -- bench candidate baseline
+cargo run --locked -q -p hyperlane-benchmarks --bin hyperlane-benchmarks -- report
+cargo run --locked -q -p hyperlane-benchmarks --bin hyperlane-benchmarks -- certificates benchmarks/certs
 ```
 
 - `instrument <context>` — builds the load generator and control images and
   copies the harness into the build context.
 - `build <variant> <context>` — the context holds the library tree and the
   harness. It builds `<prefix>-server:<variant>`, `<prefix>-loadgen:1.0` and
-  `<prefix>-control:1.0` from `performance/docker/Dockerfile.perf`.
+  `<prefix>-control:1.0` from `benchmarks/docker/Dockerfile.perf`.
 - `bench <variant-a> <variant-b>` — runs both variants **at the same time**,
   each with its own load generator, over the same wall-clock window, and writes
   the raw rows to `<results>/raw.jsonl`.
@@ -85,7 +85,7 @@ mkdir -p /tmp/hyperlane-perf-baseline
 git archive "$(git merge-base origin/master HEAD)" | tar -x -C /tmp/hyperlane-perf-baseline
 cargo fetch --locked
 cargo fetch --manifest-path /tmp/hyperlane-perf-baseline/Cargo.toml
-cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- build baseline /tmp/hyperlane-perf-baseline
+cargo run --locked -q -p hyperlane-benchmarks --bin hyperlane-benchmarks -- build baseline /tmp/hyperlane-perf-baseline
 ```
 
 The Docker build is `--locked`: the tracked root `Cargo.lock` is authoritative for the candidate. An archived baseline may predate lock tracking, so its context can generate a lock with `cargo fetch --manifest-path ...`. For a comparison context, the runner copies the current lock and runs `cargo update --workspace --offline --manifest-path <context>/Cargo.toml`; this updates workspace package versions without upgrading third-party pins. A build that cannot honour the lock must fail rather than resolve again: a fallback would let the two arms drift apart without anything reporting it.
@@ -95,10 +95,10 @@ The Docker build is `--locked`: the tracked root `Cargo.lock` is authoritative f
 `config_from_env` resolves the harness root before anything else:
 
 - `PERF_ROOT` names the harness source directory explicitly. Without it, the
-  runner uses `<cwd>/performance` when that directory exists, and `<cwd>`
+  runner uses `<cwd>/benchmarks` when that directory exists, and `<cwd>`
   otherwise. When `PERF_ROOT` points at a directory without
-  `docker/Dockerfile.perf`, the runner refuses with `not a performance source
-  tree; set PERF_ROOT to the checkout's performance directory`.
+  `docker/Dockerfile.perf`, the runner refuses with `not a benchmarks source
+  tree; set PERF_ROOT to the checkout's benchmarks directory`.
 - `PERF_RESULTS` defaults to `<root>/results`, and `PERF_CERTS` defaults to
   `<root>/certs`.
 
@@ -109,7 +109,7 @@ private key in a repository is a private key in every clone of that
 repository.
 
 ```sh
-cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- certificates performance/certs
+cargo run --locked -q -p hyperlane-benchmarks --bin hyperlane-benchmarks -- certificates benchmarks/certs
 ```
 
 The generator makes a certificate authority and one leaf certificate
@@ -147,7 +147,7 @@ out to `curl`.
 ## The knobs
 
 Every knob is an environment variable. The variable names live in
-`performance/src/config/const.rs` as `ENV_*` constants.
+`benchmarks/src/config/const.rs` as `ENV_*` constants.
 
 | variable | default | meaning |
 |---|---|---|
@@ -170,7 +170,7 @@ Every knob is an environment variable. The variable names live in
 | `PERF_CA_CERT` | `<certs>/ca.pem` | the certificate authority file |
 | `PERF_TLS_CERT` | `<certs>/leaf.pem` | the leaf certificate file |
 | `PERF_TLS_KEY` | `<certs>/leaf.key` | the leaf private key file |
-| `PERF_ROOT` | `<cwd>/performance` | the harness source directory |
+| `PERF_ROOT` | `<cwd>/benchmarks` | the harness source directory |
 
 The defaults assume a four-vCPU machine, which is what a GitHub hosted runner
 has. The CI workflow overrides the quotas to `1` CPU each and sets its own
@@ -195,7 +195,7 @@ machine drift that would make the comparison inconclusive.
 
 The thresholds are the constants `IMPROVEMENT_THRESHOLD = 5.0`,
 `REGRESSION_THRESHOLD = -10.0` and `CONTROL_TOLERANCE = 10.0` in
-`performance/src/report/const.rs`. The verdict text is formatted as
+`benchmarks/src/report/const.rs`. The verdict text is formatted as
 `median paired difference {median_delta:+.2}%, spread {spread:.1} points`, so a
 candidate at +20 % against a flat baseline with a stable control prints
 `=> improvement: median paired difference +20.00%, spread 0.0 points`.
@@ -236,14 +236,14 @@ the baseline context with `git archive`, then:
 ```sh
 cargo fetch --locked
 cargo fetch --manifest-path "${{ runner.temp }}/baseline/Cargo.toml"
-cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- instrument .
-cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- build candidate .
-cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- build baseline "${{ runner.temp }}/baseline"
-cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- bench candidate baseline
-cargo run --locked -q -p hyperlane-performance --bin hyperlane-performance -- report | tee "${{ github.workspace }}/performance/results/report.txt"
+cargo run --locked -q -p hyperlane-benchmarks --bin hyperlane-benchmarks -- instrument .
+cargo run --locked -q -p hyperlane-benchmarks --bin hyperlane-benchmarks -- build candidate .
+cargo run --locked -q -p hyperlane-benchmarks --bin hyperlane-benchmarks -- build baseline "${{ runner.temp }}/baseline"
+cargo run --locked -q -p hyperlane-benchmarks --bin hyperlane-benchmarks -- bench candidate baseline
+cargo run --locked -q -p hyperlane-benchmarks --bin hyperlane-benchmarks -- report | tee "${{ github.workspace }}/benchmarks/results/report.txt"
 ```
 
-It uploads `performance/results` as an artifact. The job has a 90 minute
+It uploads `benchmarks/results` as an artifact. The job has a 90 minute
 timeout, exports `CARGO_INCREMENTAL=0`, and has a concurrency group that
 cancels an in-flight run of the same ref.
 
@@ -252,7 +252,7 @@ to any branch and has no `workflow_dispatch` input.
 
 The main `rust.yml` workflow covers the harness with the ordinary workspace
 jobs — a format check, a test run and a clippy run over `--workspace`, which
-includes `hyperlane-performance`. Those steps are what keep the harness
+includes `hyperlane-benchmarks`. Those steps are what keep the harness
 compiling; they are not the same as the measurement.
 
 A pull request's numbers are not comparable with a dedicated machine's
@@ -261,6 +261,6 @@ tells the two apart.
 
 ## Library calls
 
-- `hyperlane_performance::run(args: &[String]) -> Result<(), String>` expects arguments without the executable name. It runs orchestrator setup and cleanup. Do not use it just to read a saved measurement.
-- `render_report(path: &Path) -> Result<String, String>` renders a saved JSON Lines file directly. Propagate errors on empty or invalid data: `let report = hyperlane_performance::render_report(path)?;`.
-- `generate_certificates(target: &Path) -> Result<(), String>` writes the benchmark CA, leaf certificate and leaf key in the target directory. Keep generated keys out of reports and version control.
+- `hyperlane_benchmarks::BenchmarkRunner::run(args: &[String]) -> Result<(), String>` expects arguments without the executable name. It runs orchestrator setup and cleanup. Do not use it just to read a saved measurement.
+- `hyperlane_benchmarks::BenchmarkReport::render_report(path: &Path) -> Result<String, String>` renders a saved JSON Lines file directly. Propagate errors on empty or invalid data: `let report = hyperlane_benchmarks::BenchmarkReport::render_report(path)?;`.
+- `hyperlane_benchmarks::CertificateGenerator::generate_certificates(target: &Path) -> Result<(), String>` writes the benchmark CA, leaf certificate and leaf key in the target directory. Keep generated keys out of reports and version control.
