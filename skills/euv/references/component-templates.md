@@ -210,7 +210,7 @@ Every interactive form control should provide bg-only hover feedback (`interacti
 | `EuvNativeSelect` | `options`, `selected: Signal<usize>`, `tokens` |
 | `EuvDatePicker` | `month_label`, `selected_day: Signal<u32>`, `open: Signal<bool>`, `tokens` |
 
-Evidence: `ui/src/component/form/struct.rs`, `ui/src/component/form_extra/struct.rs`, `ui/src/component/shadcn_complete/struct.rs`, `example/src/pages/forms/fn.rs`.
+Evidence: `ui/src/component/form/struct.rs`, `ui/src/component/form_extra/struct.rs`, `ui/src/component/shadcn_complete/struct.rs`, `showcase/src/pages/forms/fn.rs`.
 
 `forms_kit` adds `EuvAutocomplete`, `EuvSearchBar`, `EuvMentionInput`, `EuvMentionCandidate`, `EuvDateRangePicker`, `EuvDateRange`, `EuvCalendarDate`, `EuvRangeSlider`, `EuvFileUpload`, `EuvUploadFileItem`, `EuvMultiSelect`, `EuvRichSelect`, `EuvRichSelectOption`, `EuvCascader`, `EuvCascaderOption`, `EuvTransfer`, `EuvTransferItem`, and the validator types `EuvFormValidator`, `EuvFormField`, `EuvValidationRule`, `EuvValidationPredicate`, and `EuvValidationState`. Use `EuvFormField` for validation metadata.
 
@@ -341,11 +341,11 @@ Evidence: `ui/src/component/overlay/struct.rs`, `ui/src/component/overlay/impl.r
 
 ## 8. New showcase page and route
 
-At this baseline, `example/src/pages/mod.rs` declares 27 page modules (including `shell`, excluding shared `common`; 28 module declarations total) while `SHOWCASE_ROUTES` has **26** registered routes (including `/blender`, `/ai-studio`, and `/kit-gallery`). A page directory is not automatically a route. The complete path/mount table is in [public-api.md](public-api.md#10-showcase-route-registry).
+At this baseline, `showcase/src/pages/mod.rs` declares 27 page modules (including `shell`, excluding shared `common`; 28 module declarations total) while `SHOWCASE_ROUTES` has **26** registered routes (including `/blender`, `/ai-studio`, and `/kit-gallery`). A page directory is not automatically a route. The complete path/mount table is in [public-api.md](public-api.md#10-showcase-route-registry).
 
 ### 8.1 Page module
 
-Create `example/src/pages/demo/mod.rs`:
+Create `showcase/src/pages/demo/mod.rs`:
 
 ```rust
 mod r#fn;
@@ -355,7 +355,7 @@ pub use r#fn::*;
 use super::*;
 ```
 
-Create `example/src/pages/demo/fn.rs`:
+Create `showcase/src/pages/demo/fn.rs`:
 
 ```rust
 use super::*;
@@ -391,7 +391,7 @@ pub(crate) fn mount_demo_page(state: &ShowcaseState, theme_tokens: ThemeTokens) 
 
 ### 8.2 Register once
 
-1. Add `mod demo;` to `example/src/pages/mod.rs`.
+1. Add `mod demo;` to `showcase/src/pages/mod.rs`.
 2. Add and export a `ROUTE_DEMO` path constant in the owning page module (or shared state constants when shared).
 3. Add one `ShowcaseRouteSpec` to `SHOWCASE_ROUTES` and update its array length.
 4. Keep `mount: mount_demo_page`; no separate match arm or navigation list is needed.
@@ -410,14 +410,14 @@ ShowcaseRouteSpec {
 
 `ensure_showcase_routes_registered()` calls `router.route_component(...)` for every spec. `mount_route_by_name()` finds the spec's mount function. Sidebar items, command-palette entries, and breadcrumbs are derived from the same table.
 
-Evidence: `example/src/pages/mod.rs`, `example/src/pages/overview/mod.rs`, `example/src/pages/shell/struct.rs`, `example/src/pages/shell/const.rs`, `example/src/pages/shell/fn.rs`, `example/src/state/impl.rs`.
+Evidence: `showcase/src/pages/mod.rs`, `showcase/src/pages/overview/mod.rs`, `showcase/src/pages/shell/struct.rs`, `showcase/src/pages/shell/const.rs`, `showcase/src/pages/shell/fn.rs`, `showcase/src/state/impl.rs`.
 
 ## 9. Landing / hero page
 
 `ROUTE_OVERVIEW` is `/`. `mount_overview_page` is the current hero example: `EuvPage` contains a hero region with the cached HD brand logo, badges, headline, description, `EuvActionRow`, KPI strip, directory cards, and highlight cards. Follow that composition; do not introduce a separate hero component or assume another route is the landing page.
 
-Evidence: `example/src/state/const.rs`, `example/src/pages/overview/fn.rs`.
+Evidence: `showcase/src/state/const.rs`, `showcase/src/pages/overview/fn.rs`.
 
 ## 10. Validation status
 
-Component names, props, and invariants above were checked against the pinned `0.73.13` source (`f8131536bac6eff5b69c0d9d7957711681d58506`). Source counts are 30 component modules (29 public plus private `html_preview`), 27 example page modules (including `shell`, excluding shared `common`; 28 module declarations total), and 26 `SHOWCASE_ROUTES` entries; the fullscreen parity suite covers 8 routes. The illustrative templates themselves remain uncompiled. Relevant suites include `ui/tests/{theme,components,chrome_policy,fullscreen_btn,forms_kit,round2_forms,layout_data_kit,html_preview,markdown_fixes,streaming_md,scene_studio,webview_sheet,viewport3d}` and `example/tests/showcase/{components,e2e,fullscreen_parity,redesign,platform}`. Focused new-API checks include `input_trailing_slot_renders_inline_without_text_overlap_or_wrap`, `password_input_clears_placeholder_initial_value_and_toggles_plaintext_without_overlap`, `round4_tooltip_portal_zero_reflow_hovercard_escape_and_live_theme_hover_styles`, and `all_echarts_families_have_zero_top_text_or_icon_clipping_on_mobile_and_desktop`. Platform-specific WebView/IME/GPU behavior still requires device or live-bridge verification; source inspection alone is not a runtime pass. Native Markdown, Mermaid, chat/log, and docs catalog copy feedback use the public 1800 ms reset helper; static HTML uses the same 1800 ms delay.
+Component names, props, and invariants above were checked against the pinned `0.73.13` source (`f8131536bac6eff5b69c0d9d7957711681d58506`). Source counts are 30 component modules (29 public plus private `html_preview`), 27 showcase page modules (including `shell`, excluding shared `common`; 28 module declarations total), and 26 `SHOWCASE_ROUTES` entries; the fullscreen parity suite covers 8 routes. The illustrative templates themselves remain uncompiled. Relevant suites include `ui/tests/{theme,components,chrome_policy,fullscreen_btn,forms_kit,round2_forms,layout_data_kit,html_preview,markdown_fixes,streaming_md,scene_studio,webview_sheet,viewport3d}` and `showcase/tests/showcase/{components,e2e,fullscreen_parity,redesign,platform}`. Focused new-API checks include `input_trailing_slot_renders_inline_without_text_overlap_or_wrap`, `password_input_clears_placeholder_initial_value_and_toggles_plaintext_without_overlap`, `round4_tooltip_portal_zero_reflow_hovercard_escape_and_live_theme_hover_styles`, and `all_echarts_families_have_zero_top_text_or_icon_clipping_on_mobile_and_desktop`. Platform-specific WebView/IME/GPU behavior still requires device or live-bridge verification; source inspection alone is not a runtime pass. Native Markdown, Mermaid, chat/log, and docs catalog copy feedback use the public 1800 ms reset helper; static HTML uses the same 1800 ms delay.

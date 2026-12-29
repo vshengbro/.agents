@@ -167,7 +167,7 @@ Public constants: `CHROME_SIDE_SAFE_RAIL_MIN_WIDTH`, `CHROME_SIDE_SAFE_RAIL_ASYM
 
 ## 10. Showcase route registry
 
-`example/src/pages/mod.rs` declares 27 page modules when `shell` is included and shared `common` is excluded (28 module declarations total); `example/src/pages/shell/const.rs` registers 26 routes in `SHOWCASE_ROUTES`.
+`showcase/src/pages/mod.rs` declares 27 page modules when `shell` is included and shared `common` is excluded (28 module declarations total); `showcase/src/pages/shell/const.rs` registers 26 routes in `SHOWCASE_ROUTES`.
 
 | Path | Mount function |
 |---|---|

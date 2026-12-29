@@ -103,10 +103,10 @@ hash. For identical scene, viewport, scale, backend, and configuration,
 compare hashes from:
 
 ```sh
-cargo run -p euv-example -- --headless --software
+cargo run -p euv-showcase -- --headless --software
 ```
 
-The example also accepts `--capture-dir <dir>` for raw RGBA frames and a
+The showcase also accepts `--capture-dir <dir>` for raw RGBA frames and a
 manifest. Hash equality supports parity; a differing hash indicates divergence
 to investigate. Do not compare a hardware direct-draw hash against a software
 hash as if the paths were identical.

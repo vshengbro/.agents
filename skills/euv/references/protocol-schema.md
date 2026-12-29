@@ -115,7 +115,7 @@ text lines intersect in the same display-list layer.
 
 ## 4. Versioned Baseline Schema (`euv-verify-baseline/v1`)
 
-Stored at `performance/observability/baselines/v1.json` and populated exclusively from real benchmark executions:
+Stored at `benchmarks/observability/baselines/v1.json` and populated exclusively from real benchmark executions:
 
 ```json
 {
@@ -155,7 +155,7 @@ Stored at `performance/observability/baselines/v1.json` and populated exclusivel
 
 ## 5. Runtime APIs, feature gates, and panic forensics
 
-`default = []` for `euv-core`, `euv`, `euv-automation`, and `euv-example`. `euv-cli` defaults to `update-server` and depends on `euv-automation` with `devtools` enabled. The semantic feature controls diagnostic transports and hot-path runtime breadcrumbs; it does **not** gate the pure-Rust protocol APIs.
+`default = []` for `euv-core`, `euv`, `euv-automation`, and `euv-showcase`. `euv-cli` defaults to `update-server` and depends on `euv-automation` with `devtools` enabled. The semantic feature controls diagnostic transports and hot-path runtime breadcrumbs; it does **not** gate the pure-Rust protocol APIs.
 
 ### Available without `devtools`
 
@@ -182,6 +182,6 @@ The five normalized protocol channels are `verify_protocol`, `display_snapshot`,
 
 ## 6. Release marker checks
 
-`./scripts/test/e2e-all.sh` Stage 4 builds `euv-example` as a native binary and WASM library in debug and default release. It requires at least one diagnostic marker in each debug artifact, zero matches in each default-release artifact, and at least one `EUV_PANIC_FORENSICS_JSON` marker in each release artifact.
+`./scripts/test/e2e-all.sh` Stage 4 builds `euv-showcase` as a native binary and WASM library in debug and default release. It requires at least one diagnostic marker in each debug artifact, zero matches in each default-release artifact, and at least one `EUV_PANIC_FORENSICS_JSON` marker in each release artifact.
 
-The scanned pattern covers AI schema/verify/display/event/telemetry and bridge names. Pure-Rust protocol APIs are not `devtools`-gated and can retain protocol strings when linked, so this result is specific to the produced `euv-example` artifacts. Stage 4 does not build `--release --features devtools`, measure binary size or call overhead, or inspect every distribution archive. Inspect each packaging workflow separately; never claim universal zero overhead from this scan.
+The scanned pattern covers AI schema/verify/display/event/telemetry and bridge names. Pure-Rust protocol APIs are not `devtools`-gated and can retain protocol strings when linked, so this result is specific to the produced `euv-showcase` artifacts. Stage 4 does not build `--release --features devtools`, measure binary size or call overhead, or inspect every distribution archive. Inspect each packaging workflow separately; never claim universal zero overhead from this scan.

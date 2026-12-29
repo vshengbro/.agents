@@ -211,7 +211,7 @@ Minimal dispatcher request:
 
 The CLI wrapper is `euv verify`; see [CLI](api-cli.md),
 [Protocol Schema](protocol-schema.md) for gates and report interpretation,
-and [Performance](api-performance.md) for baseline and validator commands.
+and [Benchmarks](api-benchmarks.md) for baseline and validator commands.
 
 Source evidence: `automation/src/anomaly/enum.rs` (`UiAnomalyRule`),
 `automation/src/anomaly/struct.rs` (`UiAnomalyAuditConfig`, `UiAnomalyFinding`), and

@@ -1879,16 +1879,16 @@ To recheck an export or a generated accessor, substitute the owning package in `
 - fn: `resolve_locale_switch_href`, `resolve_site_root_from_pathname`
 - struct: `DocsViewerState`
 
-## euv-performance
+## euv-benchmarks
 
-[Usage and constraints](api-performance.md)
+[Usage and constraints](api-benchmarks.md)
 
-### `performance/src/allocator/`
+### `benchmarks/src/allocator/`
 
 - fn: `allocation_tracking_active`, `measure_allocations`, `probe_native_heap_lifecycle`, `snapshot_raw_alloc_counters`
 - struct: `AllocationScopeGuard`, `AllocationSnapshot`, `CountingAllocator`, `NativeHeapLifecycleProbe`, `RawAllocCounters`
 
-### `performance/src/hotspot_stress/`
+### `benchmarks/src/hotspot_stress/`
 
 - const: `BENCH_FLAG_HOTSPOT_STRESS`, `HOTSPOT_LAYOUT_DEEP_FLEX`, `HOTSPOT_LAYOUT_DIRTY_10K`, `HOTSPOT_LAYOUT_PARALLEL_SOA_10K`, `HOTSPOT_LAYOUT_TEXT_MEASURE_CACHE`, `HOTSPOT_REACTIVE_DIAMOND_32`, `HOTSPOT_REACTIVE_FANOUT_1K`, `HOTSPOT_RENDER_DL_10K_SCROLL`, `HOTSPOT_RENDER_GLYPH_SHAPING_500`
 - const: `HOTSPOT_RENDER_HW_5K_CULL_TEXT`, `HOTSPOT_RENDER_SW_1080P_MULTI_RECT`, `HOTSPOT_SCENE_DIRTY_PROP_10K`, `HOTSPOT_SCENE_HITTEST_10K_TOP`, `HOTSPOT_SCENE_POINTER_ROUTE_5K`, `HOTSPOT_SCENE_SCROLL_DISPATCH_10K`, `HOTSPOT_VISUAL_BACKEND_OVERHEAD`, `HOTSPOT_VISUAL_HIDPI_QUALITY`, `HOTSPOT_VISUAL_WATER3D_HORIZON`
@@ -1897,7 +1897,7 @@ To recheck an export or a generated accessor, substitute the owning package in `
 - fn: `hotspot_visual_water3d_horizon`, `run_filtered_hotspot_stress_suite`
 - struct: `HotspotStressEntry`, `HotspotStressReport`, `VisualQualityMetrics`, `Water3dHorizonMetrics`
 
-### `performance/src/observability/`
+### `benchmarks/src/observability/`
 
 - const: `BENCH_FLAG_OBSERVABILITY_JSON`, `OBSERVABILITY_BUDGET_VERSION_V1`, `OBSERVABILITY_DEFAULT_COMMIT`, `OBSERVABILITY_DEFAULT_PROFILE`, `OBSERVABILITY_SCHEMA_VERSION_V1`, `OBSERVABILITY_TARGET_144HZ_MS`
 - enum: `ObservabilityCoverageStatus`, `ObservabilityExecutionKind`, `ObservabilityFindingClass`, `ObservabilityMetricStatus`, `ObservabilityPlatform`, `ObservabilityStatistic`, `ObservabilityStatus`, `ObservabilityThresholdRule`, `ObservabilityUnit`
@@ -1905,20 +1905,20 @@ To recheck an export or a generated accessor, substitute the owning package in `
 - struct: `ObservabilityBuild`, `ObservabilityCoverage`, `ObservabilityEvidence`, `ObservabilityFinding`, `ObservabilityMetric`, `ObservabilityReportV1`, `ObservabilityTarget`, `ObservabilityThreshold`, `ObservabilityTool`
 - struct: `ObservabilityWorkload`
 
-### `performance/src/parallel_ab/`
+### `benchmarks/src/parallel_ab/`
 
 - const: `BENCH_FLAG_PARALLEL_AB`, `PARALLEL_AB1_NAME`, `PARALLEL_AB2_NAME`, `PARALLEL_AB3_NAME`, `PARALLEL_AB4_NAME`, `PARALLEL_AB5_NAME`, `PARALLEL_AB6_NAME`
 - fn: `format_parallel_ab_report`, `parallel_ab_report_to_json`, `run_filtered_parallel_ab_suite`, `run_parallel_ab1_sparse_reactive`, `run_parallel_ab2_heavy_text_reflow`, `run_parallel_ab3_massive_grid_20k`, `run_parallel_ab4_50k_spring_indirect`, `run_parallel_ab5_mixed_dashboard`, `run_parallel_ab6_pipelined_dirty_span`
 - struct: `ParallelAbCaseResult`, `ParallelAbReport`
 
-### `performance/src/stress/`
+### `benchmarks/src/stress/`
 
 - const: `BENCH_FLAG_STRESS_MATRIX`, `BUDGET_144HZ_MS`, `BUDGET_240HZ_US`, `BUDGET_360HZ_US`, `BUDGET_480HZ_US`
 - fn: `format_stress_matrix_report`, `run_filtered_stress_matrix`, `run_stress_matrix`, `stress_cold_start_ttff`, `stress_floating_portal_overlay_240hz`, `stress_game2d_240hz_stability`, `stress_game2d_480hz_pacing`, `stress_game3d_240hz_stability`, `stress_game3d_240hz_stability_gpu`, `stress_game3d_480hz_city_hud_pacing`
 - fn: `stress_game3d_ue5_dense_city_240hz`, `stress_idle_anim_480hz_stability`, `stress_matrix_to_json`, `stress_partial_single_row_update_ab`, `stress_pointer_move_480hz_stability`, `stress_scroll_240hz_stability`, `stress_terminal_tui_diff`, `stress_virtual_list_scroll_tail`, `stress_window_resize_reflow`
 - struct: `LatencyDistribution`, `PartialDamageAbSummary`, `StressMatrixEntry`, `StressMatrixReport`
 
-### `performance/src/suite/`
+### `benchmarks/src/suite/`
 
 - const: `BENCH_FLAG_FILTER`, `BENCH_FLAG_JSON`
 - fn: `bench_app_smooth_scroll_fractional`, `bench_font_text_wrap_measure_cache`, `bench_game3d_cinematic_max_rt`, `bench_game3d_pbr_bvh_raytrace`, `bench_game3d_ue5_dense_city_hiz_tsr`, `bench_game_ecs_physics`, `bench_game_particles`, `bench_hardware_active_batching`, `bench_hardware_gpu_batching`
@@ -1927,17 +1927,17 @@ To recheck an export or a generated accessor, substitute the owning package in `
 - fn: `bench_unicode_glyph_atlas`, `format_bench_report`, `report_to_json`, `run_filtered_benchmark_suite`, `run_full_benchmark_suite`
 - struct: `BenchMetric`, `BenchReport`
 
-### `performance/src/ttff/`
+### `benchmarks/src/ttff/`
 
 - const: `BENCH_FLAG_TTFF`
 - fn: `bench_cold_start_ttff`, `cold_start_ttff_to_json`, `format_cold_start_ttff_report`, `measure_single_cold_start_ttff`, `run_cold_start_ttff_report`
 - struct: `ColdStartTtffReport`, `ColdStartTtffStages`
 
-## euv-example
+## euv-showcase
 
 [Showcase and templates](component-templates.md)
 
-### `example/src/app/`
+### `showcase/src/app/`
 
 - const: `ENV_AI_INSPECTOR_ADDR`, `FLAG_AI_QUERY`, `FLAG_AI_SCHEMA`, `FLAG_AI_URI`, `FLAG_CAPTURE_DIR`, `FLAG_HARDWARE`, `FLAG_HEADLESS`, `FLAG_HYBRID`, `FLAG_INTERACTIVE`
 - const: `FLAG_SOFTWARE`, `MACOS_CF_STRING_ENCODING_UTF8`, `MACOS_EVENT_TRACKING_RUN_LOOP_MODE`, `SHOWCASE_WINDOW_HEIGHT`, `SHOWCASE_WINDOW_TITLE`, `SHOWCASE_WINDOW_WIDTH`
@@ -1946,100 +1946,100 @@ To recheck an export or a generated accessor, substitute the owning package in `
 - fn: `dispatch_automation_uri`, `map_web_dom_key`, `normalize_web_hash_route`, `resolve_web_hash_route`, `resolve_web_live_presentation_path`, `run_headless_smoke`, `showcase_has_active_game_viewport`, `sync_showcase_adaptive_if_changed`, `web_is_ime_composition_key`, `web_should_dispatch_text_input`
 - struct: `ShowcaseAdaptiveSyncKey`, `ShowcaseWebCanvasSlot`, `ShowcaseWebDualCanvasCoordinator`, `WebDeferredEventQueue`
 
-### `example/src/pages/ai_studio/`
+### `showcase/src/pages/ai_studio/`
 
 - fn: `mount_ai_studio_page`
 
-### `example/src/pages/automation/`
+### `showcase/src/pages/automation/`
 
 - fn: `mount_automation_page`
 
-### `example/src/pages/blender_studio/`
+### `showcase/src/pages/blender_studio/`
 
 - const: `BLENDER_FIXTURE_BLEND_BYTES`, `BLENDER_FIXTURE_GLB_BYTES`, `BLENDER_STRESS_MESH_COUNT`, `BLENDER_STRESS_TEXTURE_COUNT`
 - enum: `BlenderStudioCameraPreset`, `BlenderStudioPreset`, `BlenderStudioTab`, `BlenderVramBudgetMode`
 - fn: `build_massive_stress_euvpak`, `build_stress_lab_world`, `build_studio_preset_world`, `mount_blender_studio_page`
 - struct: `BlenderObjectMetrics`, `BlenderStudioRuntime`, `BlenderStudioTelemetry`, `BlenderViewportHandles`, `LazyBlenderStudioScene`
 
-### `example/src/pages/charts/`
+### `showcase/src/pages/charts/`
 
 - const: `ROUTE_CHARTS`
 - fn: `mount_charts_page`
 
-### `example/src/pages/controls/`
+### `showcase/src/pages/controls/`
 
 - fn: `mount_controls_page`
 
-### `example/src/pages/data/`
+### `showcase/src/pages/data/`
 
 - fn: `mount_data_page`
 
-### `example/src/pages/display/`
+### `showcase/src/pages/display/`
 
 - fn: `mount_display_page`
 
-### `example/src/pages/dynamic/`
+### `showcase/src/pages/dynamic/`
 
 - fn: `mount_dynamic_page`
 
-### `example/src/pages/forms/`
+### `showcase/src/pages/forms/`
 
 - fn: `mount_forms_page`
 
-### `example/src/pages/game/`
+### `showcase/src/pages/game/`
 
 - fn: `mount_game_page`
 
-### `example/src/pages/game3d/`
+### `showcase/src/pages/game3d/`
 
 - fn: `mount_game3d_page`
 
-### `example/src/pages/kit_gallery/`
+### `showcase/src/pages/kit_gallery/`
 
 - fn: `mount_kit_gallery_page`
 
-### `example/src/pages/lab/`
+### `showcase/src/pages/lab/`
 
 - fn: `mount_lab_page`
 
-### `example/src/pages/markdown/`
+### `showcase/src/pages/markdown/`
 
 - fn: `mount_markdown_page`
 
-### `example/src/pages/media/`
+### `showcase/src/pages/media/`
 
 - fn: `mount_media_page`
 
-### `example/src/pages/mermaid/`
+### `showcase/src/pages/mermaid/`
 
 - fn: `mount_mermaid_page`
 
-### `example/src/pages/overlays/`
+### `showcase/src/pages/overlays/`
 
 - fn: `mount_overlays_page`
 
-### `example/src/pages/overview/`
+### `showcase/src/pages/overview/`
 
 - fn: `mount_overview_page`
 
-### `example/src/pages/reactive/`
+### `showcase/src/pages/reactive/`
 
 - fn: `mount_reactive_page`
 
-### `example/src/pages/render/`
+### `showcase/src/pages/render/`
 
 - fn: `mount_render_page`
 
-### `example/src/pages/settings/`
+### `showcase/src/pages/settings/`
 
 - fn: `mount_settings_page`
 
-### `example/src/pages/shell/`
+### `showcase/src/pages/shell/`
 
 - fn: `mount_active_route`, `mount_showcase_root`
 - struct: `ShowcaseGlobalBanner`, `ShowcasePage`, `ShowcasePulseEvent`, `ShowcaseRouteSpec`
 
-### `example/src/pages/stress/`
+### `showcase/src/pages/stress/`
 
 - const: `ROUTE_STRESS`, `STRESS_ID_CJK_ATLAS`, `STRESS_ID_DRAWER_ANIM`, `STRESS_ID_GAME_2D_3D`, `STRESS_ID_HIDPI_SHADOW`, `STRESS_ID_LAYOUT_2000`, `STRESS_ID_MACRO_MOUNT`, `STRESS_ID_REACTIVE_1000`, `STRESS_ID_TOUCH_HITTEST`
 - const: `STRESS_ID_VLIST_100K`, `STRESS_ID_WASM_HOTSWAP`
@@ -2047,23 +2047,23 @@ To recheck an export or a generated accessor, substitute the owning package in `
 - fn: `stress_peak_concurrent_runners`, `stress_queue_snapshot`
 - struct: `StressCaseResult`, `StressQueueSnapshot`
 
-### `example/src/pages/system/`
+### `showcase/src/pages/system/`
 
 - fn: `mount_system_page`
 
-### `example/src/pages/themes/`
+### `showcase/src/pages/themes/`
 
 - fn: `mount_themes_page`
 
-### `example/src/pages/water/`
+### `showcase/src/pages/water/`
 
 - fn: `mount_water_page`
 
-### `example/src/pages/window/`
+### `showcase/src/pages/window/`
 
 - fn: `mount_window_page`
 
-### `example/src/state/`
+### `showcase/src/state/`
 
 - const: `PROJECT_GITHUB_URL`, `ROUTE_AI_STUDIO`, `ROUTE_AUTOMATION`, `ROUTE_BLENDER`, `ROUTE_CONTROLS`, `ROUTE_DATA`, `ROUTE_DISPLAY`, `ROUTE_DYNAMIC`, `ROUTE_DYNAMIC_PANEL`
 - const: `ROUTE_FORMS`, `ROUTE_GAME`, `ROUTE_GAME_3D`, `ROUTE_KIT_GALLERY`, `ROUTE_LAB`, `ROUTE_MARKDOWN`, `ROUTE_MEDIA`, `ROUTE_MERMAID`, `ROUTE_OVERLAYS`

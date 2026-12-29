@@ -14,7 +14,7 @@ target/device verification unless an executed result is explicitly noted.
 | `component parameters must be passed as named attributes ...` | A PascalCase struct/type component was invoked positionally; derive `Props` and use `MyComp { prop: value }` (`ERR_COMPONENT_POSITIONAL_ARGS`). |
 | `#[derive(Props)] can only be derived on structs with named fields` | `Props` requires named fields; tuple structs/enums cannot carry named props (`ERR_PROPS_NAMED_STRUCT_ONLY`). |
 | `unsupported #[prop(...)] option; expected \`custom\` or \`default = <expr>\`` | Field-attribute namespace typo inside a `Props` struct (`ERR_PROPS_UNKNOWN_OPTION`). |
-| `unresolved import euv::lombok_macros` | The root re-exports only `euv-core` and `euv-macros` (plus wasm support crates on wasm32); add `lombok-macros` directly. |
+| `unresolved import euv::lombok_macros` | The root re-exports only `euv-core`, `euv-reactive`, `euv-binding`, and `euv-macros` (plus wasm support crates on wasm32); add `lombok-macros` directly. |
 | chart/3D crate import not found | There are no standalone chart/engine workspace crates; use `euv_ui::EuvEChart` and root `game` items. |
 | component does not mount | Implement `Component` (or use `#[component]`) and construct styles with `Style::default()` / `style!`. |
 | `use euv::*` does not bring in `EuvButton` | `euv-ui` is separate and not re-exported by the root; add it and `use euv_ui::*`. |
@@ -69,19 +69,19 @@ target/device verification unless an executed result is explicitly noted.
 | `update keygen --bytes` produces an unexpected length | The implementation clamps entropy bytes to `16..=128`; default is 32 bytes / 64 hex chars. |
 | `--theme-variants` produces no `euv-ui` variants | The builder discovers package `theme-*` features, but `euv-ui` currently declares none. |
 
-## Automation, performance and release
+## Automation, benchmarks and release
 
 | Symptom | Cause / fix |
 |---|---|
 | debug build has no automation bridge | Native HTTP/C-ABI and WASM JS bridges use `any(debug_assertions, feature = "devtools")`; debug compiles them without an explicit feature. A default release build without `devtools` gets the zero-sized stub type, not a measured zero-overhead guarantee. |
-| default release build contains protocol markers | Pure-Rust dispatcher/live/headless runner/capture APIs are not `devtools`-gated and may retain protocol strings when linked. `e2e-all.sh` Stage 4 only scans the built `euv-example` native/WASM artifacts; it does not prove every application or archive is marker-free. |
-| default `euv-example` release contains native/WASM bridge markers | Stage 4 expects zero matches for its marker pattern in those specific artifacts. Inspect the actual cfg/features and linked code; do not generalize the scan to all packages or infer zero binary size/overhead. |
+| default release build contains protocol markers | Pure-Rust dispatcher/live/headless runner/capture APIs are not `devtools`-gated and may retain protocol strings when linked. `e2e-all.sh` Stage 4 only scans the built `euv-showcase` native/WASM artifacts; it does not prove every application or archive is marker-free. |
+| default `euv-showcase` release contains native/WASM bridge markers | Stage 4 expects zero matches for its marker pattern in those specific artifacts. Inspect the actual cfg/features and linked code; do not generalize the scan to all packages or infer zero binary size/overhead. |
 | the anomaly count differs between tools | Derive the count from `UiAnomalyRule::ALL` through `UI_ANOMALY_RULE_COUNT` (19), not a hardcoded help-text claim. |
 | headless `verify` reports GPU/console metrics as zero | It must not; `headless_cpu` marks GPU validation, console errors, and OS idle CPU `unobservable` with reasons. A pass is not live GPU/device acceptance. |
 | baseline comparison looks inconsistent | `baselines/v1.json` was recorded at `23ee6046...`, not the current `20c2fc91...` baseline; treat it as a versioned reference, not a measurement of this checkout. |
-| performance count mismatch | Check the authoritative benchmark suite arrays rather than stale doc comments or `Vec::with_capacity` hints: `euv-performance` executes 34 standard benchmarks and 19 stress-matrix scenarios (including `stress_floating_portal_overlay_240hz`). |
-| `euv-performance --help` starts benchmarking | The binary has no help/version handler and ignores unknown arguments; use the documented flags directly. |
+| benchmark count mismatch | Check the authoritative benchmark suite arrays rather than stale doc comments or `Vec::with_capacity` hints: `euv-benchmarks` executes 34 standard benchmarks and 19 stress-matrix scenarios (including `stress_floating_portal_overlay_240hz`). |
+| `euv-benchmarks --help` starts benchmarking | The binary has no help/version handler and ignores unknown arguments; use the documented flags directly. |
 | coverage gate described as 100% | The enforced minima are full 78% line / 58% branch and incremental 90% line / 70% branch through the CI `coverage_runner.py crate coverage` wrapper. |
-| performance binary cannot be found | It is a workspace member with its own manifest/binary; use `cargo run -p euv-performance` or `--manifest-path performance/Cargo.toml`. The root package archive excludes `performance/`. |
+| benchmarks binary cannot be found | It is a workspace member with its own manifest/binary; use `cargo run -p euv-benchmarks` or `--manifest-path benchmarks/Cargo.toml`. The root package archive excludes `benchmarks/`. |
 | member version out of sync after a bump | Only the root `[workspace.package]` version is hand-edited; CI publishes each member with `crate publish` in dependency order. |
 | `cargo test -p euv-ui` cannot select a named scheme | There are no scheme features; call `ThemeTokens::resolve(scheme, mode)` or `UiThemeState::select_scheme` for runtime selection. |

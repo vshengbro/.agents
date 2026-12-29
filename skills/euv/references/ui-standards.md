@@ -2,7 +2,7 @@
 
 Source baseline: `euv` `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`.
 
-This standard defines the mandatory UI, interaction, overlay, cross-platform consistency, and performance rules for building high-craft applications with `euv` and `euv-ui` (including `euv-example`, `euv-docs`, and downstream apps). Following this document lets engineers assemble polished, flicker-free, cross-platform interfaces rapidly without layout regressions.
+This standard defines the mandatory UI, interaction, overlay, cross-platform consistency, and performance rules for building high-craft applications with `euv` and `euv-ui` (including `euv-showcase`, `euv-docs`, and downstream apps). Following this document lets engineers assemble polished, flicker-free, cross-platform interfaces rapidly without layout regressions.
 
 ## 1. Floating Overlay & Dropdown Discipline (Zero Reflow, Zero Collapse Blank)
 
@@ -124,7 +124,7 @@ Every expandable popup attached to a trigger — including `EuvSelect`, `EuvMult
    - Move heavy media/audio/model/file work to `ResourceIsolationPool`; deliver completions through `BudgetedEventChannel` within frame budgets and read `CachedResourceSnapshot` without blocking the UI thread.
    - Wrap heavy embedded 2D/3D/canvas views in `DeferredGameScene` with `freeze()` / `resume_clean()` so route transitions never drop frames and idle scenes settle to `0.0` FPS / `~0%` CPU.
    - Store `WeakSceneHandle` (`ctx.get_scene().downgrade()`) instead of strong `SceneHandle` or `Context` clones inside retained `SceneTree` event handlers and `on_cleanup` closures (paired with deterministic `App::drop` teardown) to prevent `Rc` reference cycles and retained file descriptors across mount/unmount cycles.
-   - Back every optimization with real reproducible benchmark & stress-test measurements (`euv-performance` and client stress suites) covering all modules and interaction paths — never rely on visual guesswork or fabricated metrics.
+   - Back every optimization with real reproducible benchmark & stress-test measurements (`euv-benchmarks` and client stress suites) covering all modules and interaction paths — never rely on visual guesswork or fabricated metrics.
 2. **Automated UI Anomaly & E2E Gates**:
    - Every UI change MUST pass all 19 `UiAnomalyRule` checks: edge inset, clipping/overflow, safe-area collision, sibling overlap, contrast, control-height parity, scroll trapping, reactive repaint, display-list z-order, dual scroll regions, `PaintedTextOverlap`, `ViewportHorizontalOverflow`, `RowControlAlignmentDrift`, `TextNativeBoxOverflow`, `IdleLayoutJitter`, `ExcessiveBlankVoid`, `StaleGhostPixels`, `OrphanInputActionButton`, and `InteriorBlankVoid` (including zero-size interactive targets and sibling displacement checks).
    - For dropdowns and overlays, automated tests MUST verify: (a) sibling bounds before open == sibling bounds while open == sibling bounds during and after close (exact `0.0 px` reflow), (b) popup stays within viewport + safe-area bounds, and (c) Escape + outside-click close cleanly.

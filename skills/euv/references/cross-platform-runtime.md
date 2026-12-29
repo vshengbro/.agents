@@ -53,7 +53,7 @@ Hard rules:
 - Bind handlers and painters before the macro when they contain multiple statements.
 - Use semantic variable names, generated accessors, and `.set(...)` / `.set_if_changed(...)` for reactive mutation.
 
-Evidence: `AGENTS.md`, `example/src/pages/overview/fn.rs`, `ui/src/component/form/impl.rs`.
+Evidence: `AGENTS.md`, `showcase/src/pages/overview/fn.rs`, `ui/src/component/form/impl.rs`.
 
 ## 3. Theme lifecycle and live/frozen route state sync
 
@@ -74,7 +74,7 @@ let tokens: ThemeTokens = theme.current_tokens();
 - **Live OS appearance**: Keep `ThemeModePreference::System` responsive after startup. macOS observes `AppleInterfaceThemeChangedNotification` and wakes idle AppKit loops; Linux polls desktop appearance on a 500 ms throttle; Android queues changes until the native handle is ready; Web tracks `prefers-color-scheme`. Backends emit `ThemeChanged` only on actual mode changes.
 - Custom themed components should mark theme-owned nodes and attach their reactive scope, following built-in component implementations.
 
-Evidence: `ui/src/hook/runtime/fn.rs`, `ui/src/hook/context/{struct,impl,fn}.rs`, `ui/src/router/impl.rs`, `example/src/pages/settings/fn.rs`, `docs/src/viewer/{const,fn,impl}.rs`, `core/src/platform/macos/{fn,impl}.rs`, `core/src/platform/linux/impl.rs`, `cli/src/builder/android/euv_activity.java.tmpl`, and `core/src/platform/web/{fn,impl}.rs`.
+Evidence: `ui/src/hook/runtime/fn.rs`, `ui/src/hook/context/{struct,impl,fn}.rs`, `ui/src/router/impl.rs`, `showcase/src/pages/settings/fn.rs`, `docs/src/viewer/{const,fn,impl}.rs`, `core/src/platform/macos/{fn,impl}.rs`, `core/src/platform/linux/impl.rs`, `cli/src/builder/android/euv_activity.java.tmpl`, and `core/src/platform/web/{fn,impl}.rs`.
 
 ## 4. Responsive layout
 
@@ -220,37 +220,37 @@ Evidence: `ui/src/component/button/impl.rs`, `ui/src/component/form/impl.rs`, `u
 
 `EuvRouter::route_component(path, title, factory)` registers a typed component page; `route_with_retention(path, title, retention, builder)` is the direct `NodeId` alternative (`PageRetention::{Freeze, Destroy, Alive}`).
 
-`router.outlet(fallback)` creates the reactive outlet with modifiers `with_theme(theme)`, `with_page_padding(signal)`, `with_route_order(paths)`, and `with_double_back_exit(true)`. Do not build a second route match table in the example app; use `SHOWCASE_ROUTES` (26 routes) as the single registry.
+`router.outlet(fallback)` creates the reactive outlet with modifiers `with_theme(theme)`, `with_page_padding(signal)`, `with_route_order(paths)`, and `with_double_back_exit(true)`. Do not build a second route match table in the showcase app; use `SHOWCASE_ROUTES` (26 routes) as the single registry.
 
 - **Complete Frame-1 rendering**: When the glyph atlas grows during Frame 1, rescale pending glyph UV coordinates incrementally so all text renders cleanly on the very first presented frame with zero missing glyphs.
-- **Static `Idle` pill & zero-CPU sleep**: When a static route stops animating, the example shell schedules one low-power settle paint after the crate-private `IDLE_SETTLE_SECS` (`0.35` s / 350 ms), updating the topbar FPS pill through the crate-private `SHELL_FPS_IDLE_LABEL` (`"Idle"`) before parking without a continuous frame loop (`0.0` FPS; measure near-zero CPU). Non-game pages MUST NOT run idle `rAF` loops; animated routes (`/game`, `/game3d`, `/water`, `/blender`, `/stress`) MUST suspend cleanly on `SystemEvent::Background`.
+- **Static `Idle` pill & zero-CPU sleep**: When a static route stops animating, the showcase shell schedules one low-power settle paint after the crate-private `IDLE_SETTLE_SECS` (`0.35` s / 350 ms), updating the topbar FPS pill through the crate-private `SHELL_FPS_IDLE_LABEL` (`"Idle"`) before parking without a continuous frame loop (`0.0` FPS; measure near-zero CPU). Non-game pages MUST NOT run idle `rAF` loops; animated routes (`/game`, `/game3d`, `/water`, `/blender`, `/stress`) MUST suspend cleanly on `SystemEvent::Background`.
 
-Evidence: `ui/src/router/impl.rs`, `core/src/app/runner/const.rs`, `core/src/app/runner/impl.rs`, `ui/src/component/layout/const.rs`, `example/src/pages/shell/fn.rs`.
+Evidence: `ui/src/router/impl.rs`, `core/src/app/runner/const.rs`, `core/src/app/runner/impl.rs`, `ui/src/component/layout/const.rs`, `showcase/src/pages/shell/fn.rs`.
 
 ## 10. Verification and failure handling
 
 Run from the euv source workspace:
 
 ```bash
-cargo check -p euv-ui -p euv-docs -p euv-example
+cargo check -p euv-ui -p euv-docs -p euv-showcase
 cargo test -p euv-ui --lib
 cargo test -p euv-docs
-cargo test -p euv-example
+cargo test -p euv-showcase
 cargo test -p euv-ui --lib round4_tooltip_portal_zero_reflow_hovercard_escape_and_live_theme_hover_styles
 cargo test -p euv-ui --lib input_trailing_slot_renders_inline_without_text_overlap_or_wrap
 cargo test -p euv-ui --lib password_input_clears_placeholder_initial_value_and_toggles_plaintext_without_overlap
 cargo test -p euv-core --lib tests::resource::
 cargo run -p euv-cli --bin euv -- verify --suite all \
-  --baseline performance/observability/baselines/v1.json \
+  --baseline benchmarks/observability/baselines/v1.json \
   --json-out /tmp/euv-verify-ui.json
-python3 performance/observability/scripts/validate_verify_protocol.py \
-  --baseline performance/observability/baselines/v1.json /tmp/euv-verify-ui.json
+python3 benchmarks/observability/scripts/validate_verify_protocol.py \
+  --baseline benchmarks/observability/baselines/v1.json /tmp/euv-verify-ui.json
 ```
 
 Expected evidence:
 
 - Theme tests resolve all 34 combinations and enforce WCAG contrast, bit-exact hover invariance, and canonical geometry.
-- Component, chrome-policy, docs, and example tests exercise controls, overlays, keyboard clearance, blur isolation, router retention, and all-route multi-viewport `UiAnomalyAuditor` cleanliness.
-- The protocol suite uses synthetic verify scenes; example tests separately traverse `SHOWCASE_ROUTES`. See [verification.md](verification.md) for exact metrics, baseline gates, and coverage boundaries.
+- Component, chrome-policy, docs, and showcase tests exercise controls, overlays, keyboard clearance, blur isolation, router retention, and all-route multi-viewport `UiAnomalyAuditor` cleanliness.
+- The protocol suite uses synthetic verify scenes; showcase tests separately traverse `SHOWCASE_ROUTES`. See [verification.md](verification.md) for exact metrics, baseline gates, and coverage boundaries.
 
 If a platform-specific behavior cannot be exercised in the current environment, mark it unverified rather than inferring success from source inspection. Preserve failed JSON reports and diagnose the cited rule; never replace an unobservable metric with zero.

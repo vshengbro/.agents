@@ -1,7 +1,7 @@
 # euv-ui 0.73.13 verification and protocol gates
 
 > Baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
-> Source of truth: `cli/src/args/enum.rs`, `cli/src/verify/`, `automation/src/verify_protocol/`, `performance/observability/scripts/validate_verify_protocol.py`, and `performance/observability/baselines/v1.json`.
+> Source of truth: `cli/src/args/enum.rs`, `cli/src/verify/`, `automation/src/verify_protocol/`, `benchmarks/observability/scripts/validate_verify_protocol.py`, and `benchmarks/observability/baselines/v1.json`.
 
 ## 1. CLI surface
 
@@ -41,22 +41,22 @@ Run from the workspace root. For the mandatory pre-merge formatting gate, run bo
 ```sh
 python3 -B scripts/package_version.py
 cargo run --profile cli-fast -p euv-cli --bin euv -- fmt --check
-cargo check -p euv-ui -p euv-docs -p euv-example
+cargo check -p euv-ui -p euv-docs -p euv-showcase
 cargo test -p euv-ui --lib
 cargo test -p euv-docs
-cargo test -p euv-example
+cargo test -p euv-showcase
 python3 -B scripts/test/workspace_tests.py cli-fast
-python3 -B scripts/test/ui_verify.py example --suite quick --json-out target/ui/quick.json --timeout 900
+python3 -B scripts/test/ui_verify.py showcase --suite quick --json-out target/ui/quick.json --timeout 900
 
 cargo run -p euv-cli --bin euv -- verify --suite all \
-  --baseline performance/observability/baselines/v1.json \
+  --baseline benchmarks/observability/baselines/v1.json \
   --json-out /tmp/euv-verify-all.json
 
-python3 performance/observability/scripts/validate_verify_protocol.py \
-  --baseline performance/observability/baselines/v1.json \
+python3 benchmarks/observability/scripts/validate_verify_protocol.py \
+  --baseline benchmarks/observability/baselines/v1.json \
   /tmp/euv-verify-all.json
 
-python3 performance/observability/scripts/validate_verify_protocol.py --self-test
+python3 benchmarks/observability/scripts/validate_verify_protocol.py --self-test
 ```
 
 Focused UI suites remain valid:
@@ -74,7 +74,7 @@ cargo test -p euv-ui --lib webview_sheet::
 cargo test -p euv-ui --lib viewport3d::
 ```
 
-`euv-ui` integration tests are included through `ui/src/lib.rs` (`#[path = "../tests/mod.rs"]`), so `--lib` is intentional. `euv-docs` and `euv-example` also expose their tests through library test targets.
+`euv-ui` integration tests are included through `ui/src/lib.rs` (`#[path = "../tests/mod.rs"]`), so `--lib` is intentional. `euv-docs` and `euv-showcase` also expose their tests through library test targets.
 
 ### Focused regression commands
 
@@ -114,7 +114,7 @@ cargo test -p euv-ui --lib all_echarts_families_have_zero_top_text_or_icon_clipp
 cargo test -p euv-docs --lib docs_search_ranks_exact_and_prefix_titles_above_route_summary_and_body
 ```
 
-Use `python3 scripts/test/workspace_tests.py --dry-run` to inspect the split workspace commands. The `cli-fast` flavor runs the video-worker wake filter and performance benchmarks serially, then the remaining workspace tests while skipping that filter. Run `python3 scripts/test/ui_verify.py example --suite quick` for the showcase, or use `agent` / `both` with `--agent-root` pointing to the matching checkout. `--suite matrix` and `--suite full` expand coverage. Its `--json-out` uses `euv-ui-check/v1`, not the CLI verification schema. A passing headless UI sweep is not a live device, GPU or release-performance verdict.
+Use `python3 scripts/test/workspace_tests.py --dry-run` to inspect the split workspace commands. The `cli-fast` flavor runs the video-worker wake filter and performance benchmarks serially, then the remaining workspace tests while skipping that filter. Run `python3 scripts/test/ui_verify.py showcase --suite quick` for the showcase, or use `agent` / `both` with `--agent-root` pointing to the matching checkout. `--suite matrix` and `--suite full` expand coverage. Its `--json-out` uses `euv-ui-check/v1`, not the CLI verification schema. A passing headless UI sweep is not a live device, GPU or release-performance verdict.
 
 ## 3. Report schema and truthfulness
 
@@ -192,7 +192,7 @@ Zero required: `hover_invariance_violations`, `route_pre_reveal_violations`, `sm
 
 ## 5. Checked-in baseline
 
-`performance/observability/baselines/v1.json` is `euv-verify-baseline/v1`, recorded on `23ee6046a5587883b2db6706d18bf5c187fc2bbe` for `macos-aarch64`, profile `opt3-lto`. It is reference data, not the current source SHA.
+`benchmarks/observability/baselines/v1.json` is `euv-verify-baseline/v1`, recorded on `23ee6046a5587883b2db6706d18bf5c187fc2bbe` for `macos-aarch64`, profile `opt3-lto`. It is reference data, not the current source SHA.
 
 | Metric | Baseline |
 |---|---:|
@@ -214,9 +214,9 @@ The CLI does not load this baseline implicitly. Pass `--baseline` explicitly to 
 |---|---|
 | `ui/tests/theme` | 17 schemes, 34 scheme/mode combinations, 9 surface roles, 9 interaction roles, WCAG and hover invariance |
 | `automation` headless protocol | deterministic synthetic scenes under `/verify/*`, `/feed`, and `/docs`; it does not traverse `SHOWCASE_ROUTES` |
-| `example/tests/showcase/redesign` | `redesign_all_routes_mount_cleanly_with_zero_overflow_across_viewports`: 26 static routes plus injected `/promo-live` at 390×844, 1280×800, 1920×1080. `redesign_wcag_contrast_across_all_routes_light_and_dark`: 26 routes × 6 theme pairs at 1280×800 with a 3.0 contrast threshold. `all_26_pages_and_mixed_cjk_english_symbols_hidpi_2x_painted_text_zero_overlap`: 26 routes × 3 viewports × Light/Dark at 2x, plus mixed Markdown/HTML widgets, requiring zero `PaintedTextOverlap` findings |
-| `example/tests/showcase/fullscreen_parity` | 8 fullscreen routes × Light/Dark × compact/desktop with Shadcn; game exit-button checks |
-| `example/tests/showcase/platform` | 6 platform routes at 390×844 and 1920×1080 |
+| `showcase/tests/showcase/redesign` | `redesign_all_routes_mount_cleanly_with_zero_overflow_across_viewports`: 26 static routes plus injected `/promo-live` at 390×844, 1280×800, 1920×1080. `redesign_wcag_contrast_across_all_routes_light_and_dark`: 26 routes × 6 theme pairs at 1280×800 with a 3.0 contrast threshold. `all_26_pages_and_mixed_cjk_english_symbols_hidpi_2x_painted_text_zero_overlap`: 26 routes × 3 viewports × Light/Dark at 2x, plus mixed Markdown/HTML widgets, requiring zero `PaintedTextOverlap` findings |
+| `showcase/tests/showcase/fullscreen_parity` | 8 fullscreen routes × Light/Dark × compact/desktop with Shadcn; game exit-button checks |
+| `showcase/tests/showcase/platform` | 6 platform routes at 390×844 and 1920×1080 |
 | `docs/tests/viewer_fixes` | real `/directory` navigation, project-scoped sidebar behavior, catalog SHA copy auto-reset, static HTML copy reset, relative README/index/Markdown link resolution, centered TOC rows, clickable top-bar/article breadcrumbs |
 
 Do not describe these as a 34-theme × 26-route runtime sweep. Theme-wide token/protocol checks and all-route scene tests are separate gates.
@@ -235,5 +235,5 @@ Use the existing `euv-automation` verification and replay surfaces rather than i
 
 - **Structured runtime inspection (`AiSchemaProtocol`)**: Query logical/paint trees, actionability, and compact semantic diffs via `AiSchemaProtocol` (`snapshot`, `snapshot_v2`, `compact_snapshot`, `handle` / `handle_json`) instead of relying on raw screenshots as primary evidence.
 - **Deterministic E2E record/replay (`UiE2eRecorder` / `UiE2eReplayer` / `UiE2eResultV1`)**: Capture and replay deterministic user flows with `UiE2eRecorder` and `UiE2eReplayer`, asserting structured `UiE2eResultV1` outcomes (`euv.ui-e2e.result.v1`) across headless or declared adapters.
-- **Protocol verify reports (`VerifyProtocolReportV1`)**: Run `euv verify --suite <SUITE> --baseline <BASELINE> --json-out <PATH>` and validate the resulting `VerifyProtocolReportV1` JSON with `performance/observability/scripts/validate_verify_protocol.py`. Preserve truthful `measured` versus `unobservable` envelopes and treat screenshots/framebuffers as fail-only diagnostic artifacts.
+- **Protocol verify reports (`VerifyProtocolReportV1`)**: Run `euv verify --suite <SUITE> --baseline <BASELINE> --json-out <PATH>` and validate the resulting `VerifyProtocolReportV1` JSON with `benchmarks/observability/scripts/validate_verify_protocol.py`. Preserve truthful `measured` versus `unobservable` envelopes and treat screenshots/framebuffers as fail-only diagnostic artifacts.
 - **Scoped iteration and stop conditions**: During parallel work, assign disjoint crate/file ownership, run read-only checks (`cargo check`, targeted `cargo test`, `euv verify`) in fast unoptimized `dev`/`cli-fast` builds, reserve `--release` for baseline/release gates, and stop immediately to report when blocked by missing live/device bridges or out-of-scope failures. Monitor exact-head CI asynchronously, continue the next independent iteration while checks run, and fold any failure evidence and repair into that iteration.

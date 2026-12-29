@@ -45,7 +45,7 @@ Update all source-backed registration points:
 2. `SCHEME_NAME_*` constant and `as_str()` mapping.
 3. `ThemeTokens::scheme_index()` and `build_palette()` match arms.
 4. Fixed-size scheme/token arrays and counts (`[DesignScheme; 17]`, `[ThemeTokens; 34]`, LUT builders).
-5. Exhaustive display-label matches in `docs/src/viewer/fn.rs` and `example/src/pages/shell/fn.rs`.
+5. Exhaustive display-label matches in `docs/src/viewer/fn.rs` and `showcase/src/pages/shell/fn.rs`.
 6. Tests that assert scheme/theme counts, hover invariance, WCAG contrast, and shared geometry.
 
 Do not copy a palette without checking `primary_foreground`, semantic foregrounds, borders, overlay, and WCAG 2.1 AA contrast.
@@ -158,7 +158,7 @@ Evidence: `ui/src/theme/token/const.rs`, `ui/src/theme/token/impl.rs`, `ui/src/c
 | `KEYBOARD_INPUT_BOTTOM_CLEARANCE_DP` | 16 | Focused-input clearance above soft keyboard |
 | `KEYBOARD_INPUT_TOP_CLEARANCE_DP` | 12 | Focused-input clearance below top chrome |
 
-`EuvPageContainer` defaults to `max_width: 1120 px`. The native `euv-docs` viewer uses its own crate-private `DOCS_RIGHT_TOC_WIDTH = 248`, `DOCS_ARTICLE_PROSE_MAX_WIDTH = 820`, and a 24 px gap; do not confuse those viewer internals with the public `euv-ui` constants. `SHELL_BOTTOM_NAV_MAX_WIDTH = 540` is crate-private example/shell policy, not a public token.
+`EuvPageContainer` defaults to `max_width: 1120 px`. The native `euv-docs` viewer uses its own crate-private `DOCS_RIGHT_TOC_WIDTH = 248`, `DOCS_ARTICLE_PROSE_MAX_WIDTH = 820`, and a 24 px gap; do not confuse those viewer internals with the public `euv-ui` constants. `SHELL_BOTTOM_NAV_MAX_WIDTH = 540` is crate-private showcase/shell policy, not a public token.
 
 Evidence: `ui/src/theme/token/const.rs`, `ui/src/component/layout/const.rs`, `core/src/scene/event/const.rs`, `ui/src/component/surface/struct.rs`, `docs/src/viewer/const.rs`.
 
@@ -172,7 +172,7 @@ Evidence: `ui/src/theme/token/const.rs`, `ui/src/component/layout/const.rs`, `co
 | `MOTION_REDUCED_SECS` | 0.001 |
 | `IDLE_SETTLE_SECS` (crate-private) | 0.35 |
 
-Enter easing is `Easing::EaseOutQuint`; exit easing is `Easing::EaseOutCubic`. Both are monotonic with no overshoot. After the crate-private `IDLE_SETTLE_SECS` (`350 ms`) with no active frame, the example shell schedules one low-power settle paint transitioning the topbar FPS pill through the crate-private `SHELL_FPS_IDLE_LABEL` (`"Idle"`) before parking without a continuous frame loop (`0.0` FPS; CPU should be measured, not assumed).
+Enter easing is `Easing::EaseOutQuint`; exit easing is `Easing::EaseOutCubic`. Both are monotonic with no overshoot. After the crate-private `IDLE_SETTLE_SECS` (`350 ms`) with no active frame, the showcase shell schedules one low-power settle paint transitioning the topbar FPS pill through the crate-private `SHELL_FPS_IDLE_LABEL` (`"Idle"`) before parking without a continuous frame loop (`0.0` FPS; CPU should be measured, not assumed).
 
 Public helpers in `ui/src/theme/token/fn.rs` include:
 

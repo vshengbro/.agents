@@ -12,7 +12,7 @@ license: MIT
 
 ## 1. Mandatory Rules
 
-Source baseline: `euv` `1fd3a81edece581516a5a8ac56592f6d333a0a67` / `0.78.0`.
+Source baseline: `euv` `7719ed98ff56309bf66bbb247d92b22c098033e1` / `0.78.4`.
 Re-check the checkout before relying on versions, counts, cfg gates, dependency pins, or APIs.
 
 1. **Global Skill Interlocks**: Apply `~/.agents/skills/rust-standards` before editing Rust or Cargo files, `~/.agents/skills/unit-testing-standards` for test-first delivery, `~/.agents/skills/agents-standards` for `AGENTS.md` and `README.md` governance, and `~/.agents/skills/git-standards` for commits and PRs.
@@ -35,14 +35,14 @@ The root `euv` package plus ten `[workspace.members]` produce eleven metadata pa
 | `euv` | `src/` | Umbrella facade for `euv-core`, `euv-reactive`, `euv-binding`, and `euv-macros`; never re-exports `euv-ui` |
 | `euv-core` | `core/` | Pure imperative retained scene, layout, fonts, rendering, game/media, resource isolation, runtime services, panic forensics, OTA |
 | `euv-reactive` | `reactive/` | Standalone GUI-free fine-grained reactive runtime (signals, memos, effects, scopes, resources, host hooks) |
-| `euv-binding` | `binding/` | Strict one-directional bridge connecting `euv-reactive` and `euv-core` via extension traits and runtime hooks |
+| `euv-binding` | `binding/` | Strict one-directional reactive bridge connecting `euv-reactive` and `euv-core` for retained scene updates, lifecycle, routing, and platform event binding |
 | `euv-macros` | `macros/` | Declarative UI, style, reactive, lifecycle, event, and `Props` procedural macros |
 | `euv-ui` | `ui/` | Adaptive components, themes, hooks, chrome policy, router, overlays, and studio viewports |
 | `euv-cli` | `cli/` | Multi-target build/dev, verification, docs, Hyperlane OTA, Blender pipeline, and formatting |
 | `euv-docs` | `docs/` | Native viewer, static generator, compressed bundles, and multi-locale WASM site builder |
 | `euv-automation` | `automation/` | AI Schema, anomaly auditing, verify protocol, and E2E record/replay |
-| `euv-performance` | `performance/` | Reproducible benchmarks, stress matrices, baselines, and observability validators |
-| `euv-example` | `example/` | Cross-platform showcase and integration fixtures |
+| `euv-benchmarks` | `benchmarks/` | Reproducible benchmarks, stress matrices, baselines, and observability validators |
+| `euv-showcase` | `showcase/` | Cross-platform showcase and integration fixtures |
 
 ### Core Engineering Standards
 
@@ -68,7 +68,7 @@ The root `euv` package plus ten `[workspace.members]` produce eleven metadata pa
 - Rendering: [render.md](references/render.md), [api-render-gpu.md](references/api-render-gpu.md)
 - Game, media, and Blender: [api-game3d.md](references/api-game3d.md), [api-media-system.md](references/api-media-system.md), [api-blender.md](references/api-blender.md)
 - Platforms: [platform.md](references/platform.md), [api-platform.md](references/api-platform.md)
-- CLI, docs, automation, performance: [api-cli.md](references/api-cli.md), [api-docs.md](references/api-docs.md), [api-automation.md](references/api-automation.md), [api-performance.md](references/api-performance.md)
+- CLI, docs, automation, benchmarks: [api-cli.md](references/api-cli.md), [api-docs.md](references/api-docs.md), [api-automation.md](references/api-automation.md), [api-benchmarks.md](references/api-benchmarks.md)
 - Safety and failures: [crash-prevention.md](references/crash-prevention.md), [pitfalls.md](references/pitfalls.md)
 
 ### Shortest Path and Error Handling
@@ -90,20 +90,20 @@ crate fmt --check && cargo fmt --all -- --check
 python3 -B scripts/package_version.py
 cargo clippy -p euv-ui --no-default-features --all-targets -- -D warnings
 cargo clippy --all-features --workspace --all-targets -- -D warnings
-cargo clippy --manifest-path performance/Cargo.toml --all-targets --no-default-features -- -D warnings
+cargo clippy --manifest-path benchmarks/Cargo.toml --all-targets --no-default-features -- -D warnings
 cargo test -p euv-ui --no-default-features
 python3 -B scripts/test/workspace_tests.py cli-fast
-python3 -B scripts/test/ui_verify.py example --suite quick --json-out target/ui/quick.json --timeout 900
+python3 -B scripts/test/ui_verify.py showcase --suite quick --json-out target/ui/quick.json --timeout 900
 cargo test --all-features --workspace
 cargo test --workspace --exclude euv-cli --no-default-features
-cargo run --release -p euv-cli --bin euv -- verify --suite all --viewports --baseline performance/observability/baselines/v1.json --json-out /tmp/euv-verify.json
-python3 performance/observability/scripts/validate_verify_protocol.py --baseline performance/observability/baselines/v1.json /tmp/euv-verify.json
-python3 performance/observability/scripts/validate_report.py --self-test
+cargo run --release -p euv-cli --bin euv -- verify --suite all --viewports --baseline benchmarks/observability/baselines/v1.json --json-out /tmp/euv-verify.json
+python3 benchmarks/observability/scripts/validate_verify_protocol.py --baseline benchmarks/observability/baselines/v1.json /tmp/euv-verify.json
+python3 benchmarks/observability/scripts/validate_report.py --self-test
 python3 -B scripts/test/coverage_runner.py crate coverage --profile coverage --line-threshold 78 --branch-threshold 58 --inc-line-threshold 90 --inc-branch-threshold 70 --base-ref origin/master --json-out dist/coverage/coverage-report.json --show-missed
 ./scripts/test/e2e-all.sh
 ```
 
 - CI and hooks export `CARGO_INCREMENTAL=0`; `dev`, `release`, `test`, `bench`, `cli-fast`, and `coverage` disable incremental compilation. Keep `dev`/check profiles fast and unoptimized (or use `cli-fast` for `euv-cli`) while `release` stays optimized for release verification and baselines. CI sets `RUST_TEST_THREADS=1` and uses `scripts/test/workspace_tests.py` for serial timing-sensitive phases. Use existing `euv-automation` replay/verify surfaces ([verification.md](references/verification.md), [api-automation.md](references/api-automation.md)); monitor exact-head CI asynchronously, continue independent iteration while checks run, and fold failures into the next iteration.
-- Coverage minima are full line `78%`, full branch `58%`, incremental line `90%`, and incremental branch `70%`. Stage 4 scans only `euv-example` native/WASM debug and default-release artifacts; inspect distribution workflows separately.
+- Coverage minima are full line `78%`, full branch `58%`, incremental line `90%`, and incremental branch `70%`. Stage 4 scans only `euv-showcase` native/WASM debug and default-release artifacts; inspect distribution workflows separately.
 - Bump `[workspace.package].version`, run `crate sync`, and verify internal `[workspace.dependencies]` pins plus client build scripts in `scripts/build/`.
 - Deliver through the authorized route with hooks-verified English commits, verified CI, and a clean merge. Never bypass hooks, fabricate passing data, stage unrelated changes, or claim unexercised runtime behavior.

@@ -6,12 +6,12 @@ Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, mo
 
 ## Facade, workspace, and features
 
-- `src/lib.rs` in the `euv` crate contains `pub use {euv_core::*, euv_macros::*};`. Public `euv-core` items and all 13 procedural macros therefore appear at the `euv` root.
+- `src/lib.rs` in the `euv` crate contains `pub use {euv_binding::*, euv_core::*, euv_macros::*, euv_reactive::*};`. Public `euv-core`, `euv-reactive`, and `euv-binding` items plus procedural macros therefore appear at the `euv` root; `euv-binding` is the strict one-directional reactive bridge connecting standalone `euv-reactive` and pure imperative `euv-core` for retained scene updates, lifecycle, routing, dynamic updates, error boundaries, fluid sensor binding, suspense, and declarative reactive UI bindings.
 - On `wasm32`, the facade additionally re-exports `console_error_panic_hook`, `js_sys`, `wasm_bindgen`, `wasm_bindgen_futures`, and `web_sys`.
 - `euv-ui` is a separate crate and is not re-exported by the `euv` facade.
 - Both `euv` and `euv-core` have `default = []` and `devtools = []`; `euv/devtools` enables `euv-core/devtools`.
 - `euv-core` depends on `serde`, `serde_json`, `tokio`, and `lombok-macros`; `js-sys`, `web-sys`, and `wasm-bindgen` are `cfg(target_arch = "wasm32")` dependencies.
-- `core/src/lib.rs` privately declares and globally re-exports these source groups: `app`, `dynamic`, `font`, `game`, `layout`, `media`, `panic_forensics`, `parallel`, `platform`, `reactive`, `render`, `resource`, `runtime`, `scene`, `style`, `sync_lock`, `system`, and `window`.
+- `core/src/lib.rs` privately declares and globally re-exports its pure imperative source groups (`app`, `concurrency`, `dynamic`, `font`, `game`, `layout`, `media`, `panic_forensics`, `parallel`, `platform`, `render`, `resource`, `runtime`, `scene`, `storage`, `style`, `sync_lock`, `system`, `time`, and `window`); reactivity lives in standalone `euv-reactive` and bridges to `euv-core` through `euv-binding`.
 - Those group modules are not public namespace paths. Use root paths such as `euv::App`, `euv::SceneTree`, or `euv::Signal`, not `euv::core::...` or `euv::game::...`.
 
 ### Workspace dependency pins
@@ -153,4 +153,4 @@ fn main() {
 }
 ```
 
-`core`, `automation`, and `example` inherit the workspace `tokio` dependency with `sync` and no default features. Non-WASM builds of those crates also enable `rt` and `rt-multi-thread`. The CLI requests these runtime features directly.
+`core`, `automation`, and `showcase` inherit the workspace `tokio` dependency with `sync` and no default features. Non-WASM builds of those crates also enable `rt` and `rt-multi-thread`. The CLI requests these runtime features directly.

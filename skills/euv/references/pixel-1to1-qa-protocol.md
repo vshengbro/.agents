@@ -50,7 +50,7 @@ assert!(snapshot.get_anomalies().is_empty());
 ```
 
 ### Real Platform Visual Capture Commands
-- **Headless Software Reference**: `cargo run -p euv-example -- --headless --software` (or your app binary's headless flag).
+- **Headless Software Reference**: `cargo run -p euv-showcase -- --headless --software` (or your app binary's headless flag).
 - **Web (WASM / WebGL2)**: Build via `euv build --target web --release --verify`, serve locally, capture exact viewport/DPR PNGs via headless Chrome CDP (`deviceScaleFactor` matched to reference), verify 0 console/WASM/GL errors, 0 `putImageData`, 0 steady-state idle rAF loops.
 - **macOS Native (Metal)**: Launch built `.app` / binary at exact window size, capture window PNG, inspect HiDPI crispness.
 - **iOS Simulator (Metal)**: `xcrun simctl io booted screenshot /tmp/euv-qa/ios.png`.

@@ -80,10 +80,10 @@ See [Docs API](api-docs.md).
 `VerifyProtocolReportV1` using `euv-verify-protocol/v1`.
 
 ```sh
-euv verify --suite all --baseline performance/observability/baselines/v1.json \
+euv verify --suite all --baseline benchmarks/observability/baselines/v1.json \
   --json-out /tmp/euv-verify.json
-python3 performance/observability/scripts/validate_verify_protocol.py \
-  --baseline performance/observability/baselines/v1.json /tmp/euv-verify.json
+python3 benchmarks/observability/scripts/validate_verify_protocol.py \
+  --baseline benchmarks/observability/baselines/v1.json /tmp/euv-verify.json
 ```
 
 Library entry points are

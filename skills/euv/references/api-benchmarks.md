@@ -1,11 +1,16 @@
-# `euv-performance` public API and gates
+# `euv-benchmarks` public API and gates
 
-Source: `performance/src/` and `performance/observability/` at
-`f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`. Curated public API, not an exhaustive rustdoc dump. Code examples were not compiled or executed; API names and signatures were checked only against source. Benchmark numbers remain host/GPU specific and were not regenerated at this HEAD.
+Source: `benchmarks/src/` and `benchmarks/observability/` (crate names and paths
+synced to `7719ed98ff56309bf66bbb247d92b22c098033e1` / `0.78.4`; symbol inventory
+originally captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
+Curated public API, not an exhaustive rustdoc dump. Code examples were not
+compiled or executed; API names and signatures were checked only against source.
+Benchmark numbers remain host/GPU specific and were not regenerated at this
+HEAD.
 
-`performance` is a workspace member with its own manifest
-(`--manifest-path performance/Cargo.toml`). The root `euv` package excludes the
-directory from its published archive; `euv-performance` itself sets
+`benchmarks` is a workspace member with its own manifest
+(`--manifest-path benchmarks/Cargo.toml`). The root `euv` package excludes the
+directory from its published archive; `euv-benchmarks` itself sets
 `publish = true`. Its suite covers reactivity, layout caching, rasterization,
 glyph/text caches, game ECS/physics/particles, 3D PBR/BVH, UI mounting/routing,
 high-refresh stress, TTFF, allocations, and observability.
@@ -14,18 +19,18 @@ high-refresh stress, TTFF, allocations, and observability.
 
 The binary supports `--filter=<name>` (or `--filter <name>`), `--json`,
 `--ttff`, `--stress-matrix`, `--hotspot-stress`, `--parallel-ab`, and
-`--observability-json[=<path>]` (`performance/src/main.rs`). It has no
+`--observability-json[=<path>]` (`benchmarks/src/main.rs`). It has no
 `--help`/`--version` handler; unknown arguments are ignored, so invoking it with
 `--help` runs the ordinary full benchmark suite.
 
 ```sh
-cargo run --manifest-path performance/Cargo.toml -- --json
-cargo run --manifest-path performance/Cargo.toml -- --filter reactive --json
-cargo run --manifest-path performance/Cargo.toml -- --ttff --json
-cargo run --manifest-path performance/Cargo.toml -- --stress-matrix --json
-cargo run --manifest-path performance/Cargo.toml -- --hotspot-stress --json
-cargo run --manifest-path performance/Cargo.toml -- --parallel-ab --json
-cargo run --manifest-path performance/Cargo.toml -- --observability-json=observability.json
+cargo run --manifest-path benchmarks/Cargo.toml -- --json
+cargo run --manifest-path benchmarks/Cargo.toml -- --filter reactive --json
+cargo run --manifest-path benchmarks/Cargo.toml -- --ttff --json
+cargo run --manifest-path benchmarks/Cargo.toml -- --stress-matrix --json
+cargo run --manifest-path benchmarks/Cargo.toml -- --hotspot-stress --json
+cargo run --manifest-path benchmarks/Cargo.toml -- --parallel-ab --json
+cargo run --manifest-path benchmarks/Cargo.toml -- --observability-json=observability.json
 ```
 
 `--observability-json` takes precedence over the other mode flags and runs the
@@ -126,7 +131,7 @@ snapshots. Enums distinguish `measured`, `proxy`, `unobservable`, `unmeasured`,
 
 ## Baselines and validators
 
-`performance/observability/baselines/v1.json` is an
+`benchmarks/observability/baselines/v1.json` is an
 `euv-verify-baseline/v1` document. It was recorded at commit
 `23ee6046a5587883b2db6706d18bf5c187fc2bbe`, platform `macos-aarch64`, profile
 `opt3-lto`; it is not a baseline measured at the current HEAD.
@@ -137,11 +142,11 @@ flicker variance `1.5`, SSIM `0.99`, PSNR `40 dB`, scrollbar grab jump
 `0.001px`, idle FPS `0.0`, and live idle CPU `1%`.
 
 ```sh
-python3 performance/observability/scripts/validate_verify_protocol.py --self-test
-python3 performance/observability/scripts/validate_report.py --self-test
-python3 performance/observability/scripts/validate_verify_protocol.py \
-  --baseline performance/observability/baselines/v1.json /tmp/euv-verify.json
-python3 performance/observability/scripts/validate_report.py observability.json
+python3 benchmarks/observability/scripts/validate_verify_protocol.py --self-test
+python3 benchmarks/observability/scripts/validate_report.py --self-test
+python3 benchmarks/observability/scripts/validate_verify_protocol.py \
+  --baseline benchmarks/observability/baselines/v1.json /tmp/euv-verify.json
+python3 benchmarks/observability/scripts/validate_report.py observability.json
 ```
 
 The verify validator checks schema, required suites/metrics, finite values,
@@ -155,12 +160,12 @@ findings. Both use only the Python standard library.
 `scripts/test/e2e-all.sh` has six stages: formatting/clippy; workspace and
 automation tests; eight target checks; native/WASM debug-vs-release devtools
 marker scans; observability fixtures; and the release performance suite.
-Stage 4 builds only `euv-example` as a native binary and WASM library in debug
+Stage 4 builds only `euv-showcase` as a native binary and WASM library in debug
 and default release, then scans marker strings. It does not build
 `--release --features devtools`, measure binary size or call overhead, or
 inspect every distribution archive. Pure-Rust protocol APIs are not
 `devtools`-gated and may retain protocol strings when linked, so the scan result
-is specific to the produced `euv-example` artifacts.
+is specific to the produced `euv-showcase` artifacts.
 
 At this baseline the release workflow packages Android `arm64-v8a`,
 `armeabi-v7a`, and `x86_64` APKs; macOS `arm64`/`x86_64`, Windows
