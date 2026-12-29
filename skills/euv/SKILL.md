@@ -12,7 +12,7 @@ license: MIT
 
 ## 1. Mandatory Rules
 
-Source baseline: `euv` `7719ed98ff56309bf66bbb247d92b22c098033e1` / `0.78.4`.
+Source baseline: `euv` `74765ec21b6222b0ccac1d88cfb5a91685d9181b` / `0.78.6`.
 Re-check the checkout before relying on versions, counts, cfg gates, dependency pins, or APIs.
 
 1. **Global Skill Interlocks**: Apply `~/.agents/skills/rust-standards` before editing Rust or Cargo files, `~/.agents/skills/unit-testing-standards` for test-first delivery, `~/.agents/skills/agents-standards` for `AGENTS.md` and `README.md` governance, and `~/.agents/skills/git-standards` for commits and PRs.
@@ -94,6 +94,7 @@ cargo clippy --manifest-path benchmarks/Cargo.toml --all-targets --no-default-fe
 cargo test -p euv-ui --no-default-features
 python3 -B scripts/test/workspace_tests.py cli-fast
 python3 -B scripts/test/ui_verify.py showcase --suite quick --json-out target/ui/quick.json --timeout 900
+python3 -B scripts/test/hot_update_e2e.py --json-out dist/e2e/hot-update-e2e.json
 cargo test --all-features --workspace
 cargo test --workspace --exclude euv-cli --no-default-features
 cargo run --release -p euv-cli --bin euv -- verify --suite all --viewports --baseline benchmarks/observability/baselines/v1.json --json-out /tmp/euv-verify.json

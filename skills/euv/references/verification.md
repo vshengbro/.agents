@@ -47,6 +47,7 @@ cargo test -p euv-docs
 cargo test -p euv-showcase
 python3 -B scripts/test/workspace_tests.py cli-fast
 python3 -B scripts/test/ui_verify.py showcase --suite quick --json-out target/ui/quick.json --timeout 900
+python3 -B scripts/test/hot_update_e2e.py --json-out dist/e2e/hot-update-e2e.json
 
 cargo run -p euv-cli --bin euv -- verify --suite all \
   --baseline benchmarks/observability/baselines/v1.json \
