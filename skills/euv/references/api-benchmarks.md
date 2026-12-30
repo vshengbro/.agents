@@ -1,8 +1,8 @@
 # `euv-benchmarks` public API and gates
 
-Source: `benchmarks/src/` and `benchmarks/observability/` (crate names and paths
-synced to `7719ed98ff56309bf66bbb247d92b22c098033e1` / `0.78.4`; symbol inventory
-originally captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
+Source: `benchmarks/src/` and `benchmarks/observability/` (crate names, paths,
+and suite counts synced to `f73950e31b376cf6d046ee197d734cdd2f6c5d33` / `0.78.7`;
+symbol inventory originally captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
 Curated public API, not an exhaustive rustdoc dump. Code examples were not
 compiled or executed; API names and signatures were checked only against source.
 Benchmark numbers remain host/GPU specific and were not regenerated at this
@@ -44,12 +44,13 @@ Use `allocation_tracking_active()` to check.
 
 ## Suite counts and report types
 
-- Ordinary suite: **29 cases** in the authoritative `[BenchCase; 29]` array in
-  `suite/fn.rs`. A nearby doc comment still says 28; the executed array is 29.
-- Stress matrix: **15 entries** in `run_filtered_stress_matrix`, including
-  partial-damage A/B, virtual-list tail, resize, TUI diff, 240/360/480Hz
-  scenarios, 2D/3D pacing, floating-portal overlays, and cold-start TTFF. The
-  vector capacity hint of 13 is not the executed count.
+- Ordinary suite: **35 cases** in the authoritative `[BenchCase; 35]` array in
+  `benchmarks/src/suite/fn.rs`.
+- Stress matrix: **27 entries** in `run_filtered_stress_matrix`
+  (`benchmarks/src/stress/fn.rs`), including partial-damage A/B, virtual-list
+  tail, resize, TUI diff, 240/360/480Hz scenarios, 2D/3D pacing,
+  floating-portal overlays, guest-WASM hot-swap, UI group stress suites, and
+  cold-start TTFF.
 - Hotspot stress suite: **17 cases** covering dirty layout, hit testing, pointer routing, display-list construction, rasterization, glyph shaping, reactive fan-out/diamonds, HiDPI quality, backend overhead, and 3D water-horizon quality. `run_filtered_hotspot_stress_suite(filter: Option<&str>) -> HotspotStressReport`, `format_hotspot_stress_report`, and `hotspot_stress_to_json` are public. Reports contain `HotspotStressEntry`; quality helpers expose `VisualQualityMetrics` and `Water3dHorizonMetrics`.
 - Parallel A/B suite: **six cases**, AB-1 through AB-6: sparse reactivity,
   heavy text reflow, 20k grid, 50k spring indirect, mixed dashboard, and

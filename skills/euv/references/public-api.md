@@ -11,10 +11,10 @@ use euv::*;       // core types, runtime, and procedural macros
 use euv_ui::*;    // components, themes, hooks, router, chrome policy, overlays, brand
 ```
 
-- Root `euv` (`src/lib.rs`) exports `euv_core::*` and `euv_macros::*`; on wasm32 it also exports `console_error_panic_hook`, `js_sys`, `wasm_bindgen`, `wasm_bindgen_futures`, and `web_sys`. It never exports `euv-ui`.
+- Root `euv` (`src/lib.rs`) exports `euv_binding::*`, `euv_core::*`, `euv_macros::*`, and `euv_reactive::*`; on wasm32 it also exports `console_error_panic_hook`, `js_sys`, `wasm_bindgen`, `wasm_bindgen_futures`, and `web_sys`. It never exports `euv-ui`.
 - Root `euv-ui` glob-re-exports items from its private source modules `brand`, `chrome_policy`, `component`, `hook`, `overlay_stack`, `router`, and `theme`, plus `euv::TextSelectMode`. Those source module names are not public namespace paths; consume the re-exported items from the `euv_ui` root.
 - Core types such as `ThemeMode`, `Signal`, `Style`, `NodeId`, `Context`, `SceneTree`, `SafeAreaInsets`, `Breakpoint`, and `PageRetention` are imported from `euv`, not `euv-ui`.
-- `euv-ui` has no Cargo features in 0.73.13. All 17 schemes are runtime `DesignScheme` variants.
+- `euv-ui` has no `theme-*` Cargo features (only `default = []` and `guest-wasm = ["euv/guest-wasm"]` at `0.78.7`). All 17 schemes are runtime `DesignScheme` variants.
 
 Minimal theme/component shape:
 

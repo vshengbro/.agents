@@ -1,6 +1,6 @@
 # euv-core public API
 
-Source baseline: `euv` `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`, Rust edition 2024.
+Source baseline: `euv` `f73950e31b376cf6d046ee197d734cdd2f6c5d33` / `0.78.7`, Rust edition 2024 (workspace manifest, features, and pins synced to `0.78.7`; detailed API inventory originally captured at `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`).
 
 Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, module visibility, features, and target gates were checked against `Cargo.toml`, `core/src/lib.rs`, and the referenced source files. Examples are illustrative and are not compiled as standalone crates unless stated otherwise. Target/device behavior still requires verification on the intended target.
 
@@ -9,14 +9,14 @@ Scope: curated public API, not an exhaustive rustdoc dump. Names, signatures, mo
 - `src/lib.rs` in the `euv` crate contains `pub use {euv_binding::*, euv_core::*, euv_macros::*, euv_reactive::*};`. Public `euv-core`, `euv-reactive`, and `euv-binding` items plus procedural macros therefore appear at the `euv` root; `euv-binding` is the strict one-directional reactive bridge connecting standalone `euv-reactive` and pure imperative `euv-core` for retained scene updates, lifecycle, routing, dynamic updates, error boundaries, fluid sensor binding, suspense, and declarative reactive UI bindings.
 - On `wasm32`, the facade additionally re-exports `console_error_panic_hook`, `js_sys`, `wasm_bindgen`, `wasm_bindgen_futures`, and `web_sys`.
 - `euv-ui` is a separate crate and is not re-exported by the `euv` facade.
-- Both `euv` and `euv-core` have `default = []` and `devtools = []`; `euv/devtools` enables `euv-core/devtools`.
-- `euv-core` depends on `serde`, `serde_json`, `tokio`, and `lombok-macros`; `js-sys`, `web-sys`, and `wasm-bindgen` are `cfg(target_arch = "wasm32")` dependencies.
+- Both `euv` and `euv-core` define `default = []`, `devtools`, and `guest-wasm`; `euv/devtools` enables `euv-core/devtools`, and `euv/guest-wasm` enables `euv-core/guest-wasm`.
+- `euv-core` depends on `serde`, `serde_json`, `tokio`, `raw-ptr-cast`, `lombok-macros`, and `compare_version`; non-`wasm32` targets add `wasmi` and `tokio` runtime features, while `wasm32` adds `js-sys`, `web-sys`, and `wasm-bindgen`.
 - `core/src/lib.rs` privately declares and globally re-exports its pure imperative source groups (`app`, `concurrency`, `dynamic`, `font`, `game`, `layout`, `media`, `panic_forensics`, `parallel`, `platform`, `render`, `resource`, `runtime`, `scene`, `storage`, `style`, `sync_lock`, `system`, `time`, and `window`); reactivity lives in standalone `euv-reactive` and bridges to `euv-core` through `euv-binding`.
 - Those group modules are not public namespace paths. Use root paths such as `euv::App`, `euv::SceneTree`, or `euv::Signal`, not `euv::core::...` or `euv::game::...`.
 
 ### Workspace dependency pins
 
-The root `[workspace.dependencies]` pins internal `euv*` path crates to `0.73.13`. External pins at this baseline are `crate-cli = 11.7.0`, `lombok-macros = 11.7.0`, `raw-ptr-cast = 11.7.0`, `hyperlane = 23.9.0`, `hyperlane-plugin-sse = 23.9.0`, `clap = 4.6.10`, `syn = 3.0.10`, `quote = 1.0.47`, `proc-macro2 = 1.0.107`, `tokio = 1.54.2`, `serde = 1.0.230`, `serde_json = 1.0.157`, `serde_yaml = 0.9.34`, `chrono = 0.4.46`, `pulldown-cmark = 0.13.6`, `flate2 = 1.1.11`, `resvg = 0.51.0`, `wasm-bindgen = 0.2.130`, `wasm-bindgen-futures = 0.4.80`, `js-sys = 0.3.107`, `web-sys = 0.3.107`, and `console_error_panic_hook = 0.1.7`. Use these source pins; do not copy versions from a sibling checkout.
+The root `[workspace.dependencies]` pins internal `euv*` path crates to `0.78.7`. External pins at `f73950e31b376cf6d046ee197d734cdd2f6c5d33` / `0.78.7` are `crate-cli = 17.119.0`, `lombok-macros = 17.119.0`, `raw-ptr-cast = 17.119.0`, `compare_version = 17.119.0`, `hyperlane = 24.137.0`, `hyperlane-plugin-sse = 24.137.0`, `clap = 4.6.10`, `syn = 3.0.12`, `quote = 1.0.47`, `proc-macro2 = 1.0.113`, `tokio = 1.55.1`, `serde = 1.0.230`, `serde_json = 1.0.157`, `serde_yaml = 0.9.34`, `chrono = 0.4.46`, `pulldown-cmark = 0.13.6`, `flate2 = 1.2.0`, `resvg = 0.51.0`, `wasmi = 2.0.6`, `wasm-bindgen = 0.2.131`, `wasm-bindgen-futures = 0.4.81`, `js-sys = 0.3.108`, `web-sys = 0.3.108`, and `console_error_panic_hook = 0.1.7`. Use these source pins; do not copy versions from a sibling checkout.
 
 ## Application and window
 
