@@ -1,6 +1,6 @@
 # Rendering: modes, backends and parity
 
-Source baseline: `euv` `0.73.13` at `f8131536bac6eff5b69c0d9d7957711681d58506`.
+Source baseline: `euv` `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8` (`RenderConfig` `set_*` setters synced to `0.78.8`; rendering guide originally captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
 
 Public items from `core/src/render/` are root-re-exported by `euv-core` and then
 by the `euv` facade. Names/signatures were checked against source. Examples are
@@ -31,8 +31,10 @@ Switch at runtime with `App::set_render_mode(mode)` or by queueing
 Constructors: `default`, `software`, `hardware`, `hardware_direct`, `hybrid`,
 `adaptive`, and `adaptive_auto_switch`.
 
-Builders/accessors: `with_present_mode`, `with_max_fps`, `max_fps_limit`,
-`with_max_frames_in_flight`, and `preferred_backend_value`.
+Accessors/setters: `max_fps_limit`, `preferred_backend_value`,
+`present_outcome`, `record_present_outcome`, and generated `set_*` setters
+(`set_present_mode`, `set_max_fps`, `set_max_frames_in_flight`, etc.; redundant
+`with_*` builders were removed in `0.78.8`).
 
 Configuration includes `hdr`, direct-GPU presentation, bounded in-flight frames,
 adaptive switch policy, and present/AA/color-space policies. Fields are

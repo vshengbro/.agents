@@ -1,6 +1,6 @@
 # `euv-ui` public API
 
-Source: `ui/src/` at `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`.
+Source: `ui/src/` at `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8` (overrides, `Custom(...)` enums, `contain_scroll`, `AiDynamicOp::HttpFetch`, and `pub(crate) CodeLang` synced to `0.78.8`; detailed symbol catalog originally captured at `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`).
 Curated public API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source; examples are **not compiled** as standalone crates.
 
@@ -66,7 +66,10 @@ view! {
   header row, and data rows as `List`/`ListItem` accessibility nodes and remaps
   its subtree when the ambient theme changes.
 - Virtual lists: `EuvVirtualList::with_item_heights(Vec<f32>)` enables
-  variable-height rows through `FenwickHeightTree`; `mount_with_handle` returns
+  variable-height rows through `FenwickHeightTree`; `.style(Style)` and
+  `.parts(EuvPartStyles)` complete `178/178` widget style/part overrides across
+  `euv-ui`, and `.contain_scroll(bool)` blocks boundary overscroll chaining
+  (`Interact::StopScroll(Toggle::On)`). `mount_with_handle` returns
   `EuvVirtualListHandle`. `FenwickHeightTree::{uniform,from_heights,set_height,offset_of,total_height,lower_bound,visible_range}`
   provides `O(log N)` height updates and range queries.
   `EuvVirtualListHandle::{root,row_node,patch_row,update_row}` targets
@@ -87,7 +90,8 @@ view! {
   to the process-local cache.
 - Layout: `EuvAppShell`, `EuvDivider`, `EuvPage`, `EuvActionRow`,
   `EuvStatGrid`, `EuvPageContainer`, `EuvPanel`, `EuvSpace`, `EuvGrid`,
-  `EuvScrollArea`, `EuvSplitter`, `EuvNavbar`, `EuvFooter`,
+  `EuvScrollArea` (supports `.contain_scroll(bool)` for opt-in boundary
+  overscroll containment), `EuvSplitter`, `EuvNavbar`, `EuvFooter`,
   `EuvButtonGroup`, `EuvToggle`. `EuvAppShell::breadcrumb_trail` binds
   `Signal<Vec<(String, String)>>`, `on_breadcrumb_click` receives the selected
   route, and `show_mobile_menu_button(false)` suppresses the built-in
@@ -243,12 +247,23 @@ arguments or use the named setters.
   `AiDynamicTabPane`, `AiDynamicKeyValue`, `AiDynamicChartDatum`,
   `AiDynamicFileNode`, and `AiDynamicToastState`; the module also exports its
   `AI_DYNAMIC_*` schema, budget, default, and prompt constants.
+  `AiDynamicOp::HttpFetch` (and `AiDynamicHostEvent::HttpFetch`, sandbox-gated
+  by `allow_host_actions`) executes async HTTP(S) requests through
+  `HttpFetchClient` into `state[target_key]` / `error_key` / `loading_key`.
+  Lazy `Tabs` and `Collapsible` partitions enforce `AI_DYNAMIC_MAX_NODES = 512`
+  per partition and `AI_DYNAMIC_MAX_TOTAL_PARTITIONED_NODES = 4096` total.
   `AiDynamicHostCallback` consumes `AiDynamicHostEvent` by value.
   `EuvAiDynamicUi::new(source, tokens)` mounts static, signal-backed, or
   raw JSON specifications with isolated reactive state. Progressive
   partial-JSON auto-closing and the live streaming badge for
   `AiDynamicSource::JsonSignal` require the explicit `.streaming_mode(true)`
   builder flag (or `streaming_mode: true` in `view!`); the default is `false`.
+  In `0.78.8`, `Custom(...)` variants also cover 13 additional visual/style
+  enums (`LogLevel`, `AiDynamicTone`, `AiDynamicButtonVariant`,
+  `AiDynamicTextStyle`, `AiDynamicChartKind`, `EuvChartSymbol`,
+  `ChartToolboxIcon`, `EuvDateRangePreset`, `MermaidNodeShape`,
+  `MermaidEdgeStyle`, `EuvRaytracePreset`, `EuvChartKind`, `VscodeGitStatus`),
+  and internal tokenizer `CodeLang` is narrowed to `pub(crate)`.
   Source: `ui/src/component/ai_dynamic/{mod,struct,enum,type,fn}.rs`.
 - Data kit: `EuvKanbanBoard`, `EuvKanbanColumn`, `EuvKanbanCard`,
   `EuvDataGrid`, `EuvDataGridColumn`, `EuvDataGridSort`, `EuvDescriptions`,

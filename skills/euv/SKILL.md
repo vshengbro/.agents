@@ -12,7 +12,7 @@ license: MIT
 
 ## 1. Mandatory Rules
 
-Source baseline: `euv` `f73950e31b376cf6d046ee197d734cdd2f6c5d33` / `0.78.7`.
+Source baseline: `euv` `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8`.
 Re-check the checkout before relying on versions, counts, cfg gates, dependency pins, or APIs.
 
 1. **Global Skill Interlocks**: Apply `~/.agents/skills/rust-standards` before editing Rust or Cargo files, `~/.agents/skills/unit-testing-standards` for test-first delivery, `~/.agents/skills/agents-standards` for `AGENTS.md` and `README.md` governance, and `~/.agents/skills/git-standards` for commits and PRs.

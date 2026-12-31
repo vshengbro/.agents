@@ -38,8 +38,8 @@
       "sourceType": "local",
       "skillPath": "skills/euv/SKILL.md",
       "installedAt": "2026-07-10T13:50:00.000Z",
-      "updatedAt": "2026-12-30T21:54:42.069Z",
-      "skillFolderHash": "e43acf1a0baeda2121e2b5031237b59fd17b31da"
+      "updatedAt": "2026-12-31T05:08:02.057Z",
+      "skillFolderHash": "82f1a70fb293cfac8065f7909625f2d4c223fb43"
     },
     "gemini-app": {
       "source": "local",

@@ -1,6 +1,6 @@
 # `euv` pitfalls (symptom → cause)
 
-Source baseline: `f73950e31b376cf6d046ee197d734cdd2f6c5d33` / `0.78.7` (crate paths and benchmark counts synced to `0.78.7`; initial catalog captured at `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`).
+Source baseline: `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8` (crate paths and benchmark counts synced to `0.78.8`; initial catalog captured at `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`).
 Names/paths checked against this source tree; runtime behavior requires
 target/device verification unless an executed result is explicitly noted.
 
@@ -78,7 +78,7 @@ target/device verification unless an executed result is explicitly noted.
 | default `euv-showcase` release contains native/WASM bridge markers | Stage 4 expects zero matches for its marker pattern in those specific artifacts. Inspect the actual cfg/features and linked code; do not generalize the scan to all packages or infer zero binary size/overhead. |
 | the anomaly count differs between tools | Derive the count from `UiAnomalyRule::ALL` through `UI_ANOMALY_RULE_COUNT` (19), not a hardcoded help-text claim. |
 | headless `verify` reports GPU/console metrics as zero | It must not; `headless_cpu` marks GPU validation, console errors, and OS idle CPU `unobservable` with reasons. A pass is not live GPU/device acceptance. |
-| baseline comparison looks inconsistent | `baselines/v1.json` was recorded at `23ee6046...`, not the current `f73950e3...` baseline; treat it as a versioned reference, not a measurement of this checkout. |
+| baseline comparison looks inconsistent | `baselines/v1.json` was recorded at `23ee6046...`, not the current `313a8420...` baseline; treat it as a versioned reference, not a measurement of this checkout. |
 | benchmark count mismatch | Check the authoritative benchmark suite arrays rather than stale doc comments or `Vec::with_capacity` hints: `euv-benchmarks` executes 35 standard benchmarks and 27 stress-matrix scenarios (including `stress_floating_portal_overlay_240hz`). |
 | `euv-benchmarks --help` starts benchmarking | The binary has no help/version handler and ignores unknown arguments; use the documented flags directly. |
 | coverage gate described as 100% | The enforced minima are full 78% line / 58% branch and incremental 90% line / 70% branch through the CI `coverage_runner.py crate coverage` wrapper. |

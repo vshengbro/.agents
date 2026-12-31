@@ -1,6 +1,6 @@
 # Fonts, glyph metrics, and native text measurement
 
-Source baseline: `euv` `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
+Source baseline: `euv` `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8` (`RasterizedGlyph::set_subpixel_metrics` synced to `0.78.8`; font pipeline catalog originally captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
 
 This reference covers the public font APIs exported from `core/src/font/` and
 re-exported by `euv-core` and `euv`. There are no font-specific Cargo features.
@@ -79,10 +79,11 @@ native metrics for the active platform.
 
 `RasterizedGlyph::advance_px() -> f32` returns the fractional physical advance
 from 1/16-pixel storage when populated, otherwise the integer advance.
-`with_subpixel_metrics(advance_px: f32, bearing_x: i16) -> Self` quantizes and
-attaches the metrics. `with_advance_q4_and_bearing(advance_q4: u32, bearing_x: i16) -> Self`
-attaches an already encoded advance. Generated getters include `get_advance_q4`
-and `get_bearing_x`.
+`set_subpixel_metrics(&mut self, advance_px: f32, bearing_x: i16) -> &mut Self`
+quantizes and attaches the metrics, while generated `set_advance_q4`,
+`set_bearing_x`, and `set_baseline_y` setters configure encoded fields directly
+(redundant `with_*` builders were removed in `0.78.8`). Generated getters
+include `get_advance_q4` and `get_bearing_x`.
 
 Direct GPU and software text renderers use these values for pen advancement,
 italic/overhanging bearings, spaces, and tabs. Wrapping, ellipsis, and clipping

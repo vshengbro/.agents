@@ -262,7 +262,7 @@ let _: bool = validator.validate_all();
 | `EuvList` | `items: Vec<String>`, `tokens` |
 | `EuvTree` | `roots: Vec<EuvTreeNode>`, `tokens`, optional `selected`; `EuvTreeNode::{with_id,node_id}` for stable selection keys and `default_expanded(false)` for initially collapsed branches |
 | `EuvTable` | `headers`, `rows`, `tokens`, optional `style`; `List`/`ListItem` a11y for container/header/data rows and live-theme subtree remapping |
-| `EuvVirtualList` | `EuvVirtualList::new(total_items, item_height, scroll_y, tokens)`; optional `viewport_height`, `overscan`; `.with_item_heights(Vec<f32>)`; `.mount_with(row_builder)` / `.mount_with_handle(row_builder)` |
+| `EuvVirtualList` | `EuvVirtualList::new(total_items, item_height, scroll_y, tokens)`; optional `viewport_height`, `overscan`, `.style(Style)`, `.parts(EuvPartStyles)`, `.contain_scroll(bool)`; `.with_item_heights(Vec<f32>)`; `.mount_with(row_builder)` / `.mount_with_handle(row_builder)` |
 | `EuvViewport3D` | Required: `title`, `camera: Signal<EuvViewport3DCameraState>`, `fullscreen: Signal<bool>`, `tokens`; notable optional: `mode`, `debug_view`, `world`, `quality`, `painter`, Studio inspector signals/callbacks |
 
 - `EuvTone` variants are `Neutral`, `Primary`, `Success`, `Warning`, and `Destructive`.
@@ -291,7 +291,7 @@ Evidence: `ui/src/component/display/struct.rs`, `ui/src/component/display/enum.r
 | `EuvPageContainer` | `children`, `tokens`, optional `style` |
 | `EuvPanel` | `title`, `children`, `tokens` |
 | `EuvGrid` | `children`, optional `style` |
-| `EuvScrollArea` | `children`, `tokens`, optional `style` |
+| `EuvScrollArea` | `children`, `tokens`, optional `style`, `parts`, `contain_scroll` |
 | `EuvSplitter` | `ratio_percent`, `primary`, `secondary`, `tokens` |
 | `EuvButtonGroup` | `children`, `tokens`, optional `wrap_fill` |
 

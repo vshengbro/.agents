@@ -1,7 +1,9 @@
 # `euv-automation` public API
 
-Source: `automation/src/` at `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` /
-`0.73.27`. Curated API, not an exhaustive rustdoc dump. Names/signatures were
+Source: `automation/src/` (`DevAutomationBridge` / `UiE2eReplayer` `set_*`
+setters synced to `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8`;
+initial API inventory captured at `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` /
+`0.73.27`). Curated API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source. Live device and cross-platform behavior require
 the intended target/device.
 
@@ -90,12 +92,14 @@ Convenience constructors include `text`, `text_contains`, `placeholder`,
 ## Native dev bridge
 
 `DevAutomationBridge` exposes `is_enabled`, `start`, `start_read_only`,
-`start_with_capacity`, `with_hooks`, `with_hooks_builder`,
-`with_read_only_default`, `with_app_scope`, `with_session_clock`,
+`start_with_capacity`, `set_hooks`, `set_hooks_builder`,
+`set_read_only_default`, `set_app_scope`, `set_session_clock`,
 `issue_session`, `revoke_session`, `publish_observation`,
 `consume_observation`, `consume_compact_observation`, `bound_address`,
 `requests_served`,
-`backpressure_rejected`, `auth_rejected`, `poll`, and `poll_budgeted`.
+`backpressure_rejected`, `auth_rejected`, `poll`, and `poll_budgeted`
+(redundant `with_*` builders on `DevAutomationBridge` and `UiE2eReplayer` were
+consolidated onto `set_*` setters in `0.78.8`).
 All methods exist in both implementations. In the stub, constructors ignore
 arguments, `is_enabled() == false`, `bound_address() == None`, and polls
 return `0`.

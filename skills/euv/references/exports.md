@@ -1404,7 +1404,7 @@ To recheck an export or a generated accessor, substitute the owning package in `
 - const: `EVA_LIGHT_INLINE_CODE_FG`, `EVA_LIGHT_KEYWORD`, `EVA_LIGHT_LINE_HL`, `EVA_LIGHT_LINE_NUM`, `EVA_LIGHT_LINE_NUM_ACTIVE`, `EVA_LIGHT_LINK`, `EVA_LIGHT_NUMBER`, `EVA_LIGHT_OPERATOR`, `EVA_LIGHT_PARAM`
 - const: `EVA_LIGHT_PRIMITIVE`, `EVA_LIGHT_PROPERTY`, `EVA_LIGHT_PUNCT`, `EVA_LIGHT_PUNCT_ALPHA`, `EVA_LIGHT_PUNCT_COLON`, `EVA_LIGHT_PUNCT_DOT`, `EVA_LIGHT_PUNCT_DOT_ALPHA`, `EVA_LIGHT_PUNCT_SEMI`, `EVA_LIGHT_QUOTE_BG`
 - const: `EVA_LIGHT_QUOTE_BORDER`, `EVA_LIGHT_SELF`, `EVA_LIGHT_STRING`, `EVA_LIGHT_TYPE`
-- enum: `CodeLang`, `CodeTokenKind`, `EuvCodeBlockSizeMode`, `EuvCodeLanguage`, `EuvMarkdownAlertKind`, `EuvMarkdownAlign`, `EuvMarkdownBlock`, `EuvMarkdownInline`
+- enum: `CodeTokenKind`, `EuvCodeBlockSizeMode`, `EuvCodeLanguage`, `EuvMarkdownAlertKind`, `EuvMarkdownAlign`, `EuvMarkdownBlock`, `EuvMarkdownInline`
 - fn: `format_latex_math`, `markdown_heading_slug`, `parse_code_fence_info`, `parse_markdown_blocks`, `parse_markdown_echart_option`, `parse_markdown_inlines`, `resolve_emoji_shortcode`, `resolve_markdown_asset_url`, `tokenize_code_line`
 - fn: `tokenize_code_line_stateful`, `tokenize_code_line_with_lang`
 - struct: `CodeSpan`, `CodeThemePalette`, `CodeTokenizerState`, `EuvCodeBlock`, `EuvCodeBlockAction`, `EuvMarkdown`, `EuvMarkdownDefItem`, `EuvMarkdownDefList`, `EuvMarkdownDetails`, `EuvMarkdownDivider`

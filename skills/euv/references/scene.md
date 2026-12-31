@@ -1,6 +1,6 @@
 # Scene graph, ambient context, events, and lifecycle
 
-Source baseline: `core/src/scene/` at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`.
+Source baseline: `core/src/scene/` (`NodeTransition` `set_*` setters synced to `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8`; initial scene guide captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
 
 Verification: names/signatures checked against this source tree. Code examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md). Runtime behavior requires target/device verification.
 
@@ -124,7 +124,7 @@ Handlers are attached per node, not delegated from a root. `Context` exposes `on
 
 `NodeTransition` + `Easing` drive animated opacity, translation, and scale changes without rerunning layout. The full curve set is `Linear`, `EaseOutCubic` (default), `EaseInOutCubic`, `EaseOutBack`, `EaseOutQuint`, `EaseInCubic`, `SpringGentle`, and `SpringSnappy`.
 
-Constructors/builders include `NodeTransition::for_node`, `with_delay`, `with_duration`, `with_easing`, `with_opacity`, `with_offset`, `with_scale`, `with_hide_on_complete`, `route_enter`, `route_slide_enter`, `route_slide_exit`, `fade`, `slide_fade`, `modal_enter`, and `modal_exit`. `sample` and `is_complete` inspect a transition.
+Constructors include `NodeTransition::for_node`, `route_enter`, `route_slide_enter`, `route_slide_exit`, `fade`, `slide_fade`, `modal_enter`, and `modal_exit`; configure fields through generated `set_*` setters (`set_delay`, `set_duration`, `set_easing`, `set_from_opacity`, `set_to_opacity`, `set_from_tx`, `set_to_tx`, `set_from_ty`, `set_to_ty`, `set_from_scale`, `set_to_scale`, `set_hide_on_complete`; redundant `with_*` builders were removed in `0.78.8`). `sample` and `is_complete` inspect a transition.
 
 `start_transition`, `tick_transitions(dt_secs)`, and `has_active_transitions()` advance/query transitions. Transform changes invalidate subtree bounds so revealed controls remain hit-testable. `App::has_active_animations()` reports whether the frame loop must keep rendering. For strictly monotonic overlay motion, choose non-overshooting curves such as `EaseOutQuint` or `EaseOutCubic`.
 

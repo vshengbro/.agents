@@ -1,6 +1,6 @@
 # Rendering, adaptive GPU, compute and render graph
 
-Source baseline: `euv` `0.73.13` at `f8131536bac6eff5b69c0d9d7957711681d58506`.
+Source baseline: `euv` `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8` (`RenderConfig` / `RasterizedGlyph` `set_*` consolidations synced to `0.78.8`; GPU catalog originally captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
 
 Public items from `core/src/render/` are root-re-exported by `euv-core` and the
 `euv` facade. Names/signatures were checked against source; examples are
@@ -9,7 +9,7 @@ and cross-device parity were not verified.
 
 ## Render configuration
 
-`RenderConfig::{default,software,hardware,hardware_direct,hybrid,adaptive,adaptive_auto_switch,with_present_mode,with_max_fps,max_fps_limit,with_max_frames_in_flight,preferred_backend_value}`.
+`RenderConfig::{default,software,hardware,hardware_direct,hybrid,adaptive,adaptive_auto_switch,max_fps_limit,preferred_backend_value,present_outcome,record_present_outcome}` plus generated `set_*` setters (`set_present_mode`, `set_max_fps`, `set_max_frames_in_flight`, etc.; redundant `with_*` builders were removed in `0.78.8`).
 
 `PresentMode` defaults to `Immediate`. Use generated accessors such as
 `get_present_mode()` / `set_present_mode(...)`, `get_direct_gpu_present()` /
@@ -188,8 +188,8 @@ Relevant source tests: `core/tests/gpu_compute_render/`,
 
 `RasterizedGlyph::advance_px()` returns the exact fractional physical advance
 from 1/16-pixel storage when populated, otherwise the integer advance.
-`with_subpixel_metrics(advance_px, bearing_x)` and
-`with_advance_q4_and_bearing(advance_q4, bearing_x)` attach renderer metrics.
+`set_subpixel_metrics(advance_px, bearing_x)` and generated
+`set_advance_q4` / `set_bearing_x` setters attach renderer metrics.
 Direct GPU text compilation uses the active font provider's native/deterministic
 mode, applies `bearing_x`, and steps spaces/tabs through
 `measure_effective_glyph_advance_phys`; line advances are not shrunk to fit,

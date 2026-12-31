@@ -1,6 +1,6 @@
 # Platform backends, viewport tiling and host adapters
 
-Source baseline: `euv` `0.73.13` at `f8131536bac6eff5b69c0d9d7957711681d58506`.
+Source baseline: `euv` `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8` (`HeadlessPlatform` `set_*` setters, `WebCanvasContextKind`, `web_runtime`, and `PlatformAudioBridge` synced to `0.78.8`; broader catalog originally captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
 
 Public items from `core/src/platform/` are root-re-exported by `euv-core` and
 `euv`. The `viewport` source module is declared `pub mod` inside the private
@@ -95,7 +95,7 @@ preserved.
 
 `HeadlessPlatform` and `HeadlessWindowRecord` are available on all targets.
 
-`HeadlessPlatform::{default,emulating,with_refresh_rate_hz,push_event,push_system_event,with_capture_last_frame,last_framebuffer}`.
+`HeadlessPlatform::{default,emulating,set_system_dark_mode,push_event,push_system_event,last_framebuffer}` plus generated `set_refresh_rate_hz`, `set_capture_last_frame`, and `set_a11y_preferences` setters (redundant `with_*` builders were removed in `0.78.8`).
 
 `emulating(kind, scale_factor, safe_area)` injects a platform identity and
 metrics; `last_framebuffer(window_id)` returns `None` unless capture was
@@ -194,16 +194,35 @@ behavior and vendor packaging require device verification.
   `LinuxPresentationMode`, Wayland SHM swapchain/transport types, and X11 /
   Wayland presentation helpers.
 - Web: `WebPlatform`, `WebWindowRecord`, `WebPresentTelemetry`,
-  `WebCanvasContextKind`, `WebPresentationMode`, safe-area/DPR/WebGPU probes,
-  demand-RAF scheduling, resize observers, and canvas handoff helpers.
+  `WebCanvasContextKind::{WebGl2, Canvas2d}` (dead `WebGpu` variant and unused
+  `web-sys` GPU features removed in `0.78.8`), `WebPresentationMode`,
+  safe-area/DPR probes, demand-RAF scheduling, resize observers, and canvas
+  handoff helpers. `core/src/platform/web_runtime/` exports target-neutral
+  `WebDeferredEventQueue` (`WEB_DEFERRED_EVENT_CAP = 256`), `WebDeferredEvent`,
+  `WebFrameErrorTracker` (`WEB_FRAME_ERROR_BACKOFF_CAP = 16`), and
+  `WebSpeechBridge::{web_speech_start_continuous_stt_with_error, web_speech_stop}`
+  (exposing browser `SpeechRecognition` / `webkitSpeechRecognition` with
+  explicit `onerror` forwarding).
   One-time listeners cache dark-mode preference and invalidate safe-area insets
   on window/`visualViewport` resize or scroll and on standard/WebKit
   `fullscreenchange`. Visibility, online/offline, and
   locale changes update cached state and wake demand-driven rendering. Capture-
   phase pointer/mouse/touch/key listeners unlock Web Audio on the first user
   gesture. The active cursor is preserved across canvas resize and context
-  handoff. Evidence: `core/src/platform/web/fn.rs` and
-  `core/src/platform/web/impl.rs`.
+  handoff. Evidence: `core/src/platform/web/{enum,fn,impl}.rs` and
+  `core/src/platform/web_runtime/{const,enum,impl,struct}.rs`.
+- Audio bridge (`core/src/platform/audio/`): `PlatformAudioBridge`,
+  `AudioInputConfig`, `AudioCaptureFrame`, `AudioRouteKind`, and
+  `AudioCaptureError::{NotStarted, Disconnected, DeviceError(String)}`.
+  `audio_capture_start(config) -> bool` returns `false` honestly when no OS
+  capture hook is registered unless
+  `audio_capture_enable_fallback_loopback(true)` is explicitly enabled;
+  `audio_capture_read_pcm(max_samples) -> Result<Option<AudioCaptureFrame>, AudioCaptureError>`
+  distinguishes queued frames (`Ok(Some(_))`), active empty reads (`Ok(None)`),
+  and session/hardware errors (`Err(_)` via `audio_capture_report_error`).
+  `audio_route_current`, `audio_route_respects_external_headset`,
+  `audio_route_set`, and `audio_route_set_force` enforce external-headset
+  priority unless explicitly overridden.
 
 ## Live system appearance
 

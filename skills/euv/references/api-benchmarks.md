@@ -1,7 +1,7 @@
 # `euv-benchmarks` public API and gates
 
 Source: `benchmarks/src/` and `benchmarks/observability/` (crate names, paths,
-and suite counts synced to `f73950e31b376cf6d046ee197d734cdd2f6c5d33` / `0.78.7`;
+baselines, and suite counts synced to `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8`;
 symbol inventory originally captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
 Curated public API, not an exhaustive rustdoc dump. Code examples were not
 compiled or executed; API names and signatures were checked only against source.
@@ -136,6 +136,11 @@ snapshots. Enums distinguish `measured`, `proxy`, `unobservable`, `unmeasured`,
 `euv-verify-baseline/v1` document. It was recorded at commit
 `23ee6046a5587883b2db6706d18bf5c187fc2bbe`, platform `macos-aarch64`, profile
 `opt3-lto`; it is not a baseline measured at the current HEAD.
+`benchmarks/observability/baselines/ci-perf-baseline.json` (`ci-perf-baseline/v2`)
+provides CI performance baseline parity across both `macos-aarch64` and
+`linux-x86_64` (`35` benchmarks, `27` stress scenarios), and
+`scripts/test/test-ui-stress-coverage.py` enforces `180/180` renderable `Euv*`
+UI component coverage inside `benchmarks/src/`.
 
 Current tolerances are latency regression `5%`, steady-state allocations `0`,
 WCAG contrast `4.5`, HiDPI sharpness floor `10.0`, sharpness drop `5%`, 3D

@@ -38,7 +38,7 @@ Evidence: `ui/src/lib.rs`, `ui/src/theme/token/struct.rs`, `core/src/style/layou
 | `fullscreen_btn` | `EuvFullscreenButton`, `EuvFullscreenButtonMode`, icon/surface/style/corner helpers, toolbar parity helpers, portal animations, `schedule_copy_feedback_reset`, `COPY_FEEDBACK_RESET_MS` |
 | `layout` | `EuvAppShell`, `EuvShellLayoutMode`, `EuvDivider`, `EuvPage`, `EuvActionRow`, `EuvStatGrid`, public shell layout constants |
 | `layout_kit` | `EuvPageScaffold`, `EuvSection`, `EuvSettingRow`, `EuvGameViewportFrame`, `EuvStack`, `EuvResponsiveGrid`, `EuvMasonry`, `EuvSplitPane`, `EuvToolbar`, `EuvActionBar`, `EuvBackToTop`, `EuvAnchorNav`, `EuvAffix`, `EuvWatermark` |
-| `markdown` | `EuvMarkdown`, `EuvCodeBlock`, `EuvCodeBlockAction`, `CodeBlockActionCallback`, `EuvCodeLanguage`, `CodeThemePalette`, `CodeLang`, `CodeTokenKind`, `EuvCodeBlockSizeMode`, Markdown AST/block/inline models and parser helpers |
+| `markdown` | `EuvMarkdown`, `EuvCodeBlock`, `EuvCodeBlockAction`, `CodeBlockActionCallback`, `EuvCodeLanguage`, `CodeThemePalette`, `CodeTokenKind`, `EuvCodeBlockSizeMode`, Markdown AST/block/inline models and parser helpers (`CodeLang` is `pub(crate)` as of `0.78.8`) |
 | `media` | `EuvImage`, `EuvSvgView`, `EuvGifPlayer`, `EuvLivePhoto`, `EuvVideoPlayer`, `EuvAudioPlayer`, `EuvPdfViewer`, `EuvHtmlView`, `HtmlLinkCallback` |
 | `mermaid` | `EuvMermaid`, `MermaidDiagram` and its 11 diagram payload families, parser/measure/draw helpers |
 | `nav_extra` | `EuvBreadcrumb`, `EuvPagination`, `EuvSteps`, `EuvAccordionItem`, `EuvAccordion`, `EuvToc` |

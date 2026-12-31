@@ -1,6 +1,6 @@
 # Media and system services
 
-Source baseline: `euv` `0.73.13` at `f8131536bac6eff5b69c0d9d7957711681d58506`.
+Source baseline: `euv` `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8` (`HttpFetchClient` synced to `0.78.8`; media/system catalog originally captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
 
 `core/src/media/` publicly re-exports `gif`, `image`, `types`, and `video`;
 `codec` is crate-private, while `player` contributes inherent methods to public
@@ -164,6 +164,13 @@ subscription is scope-cleaned. `DeviceMotionSample` provides
   `ProtocolManifestEntry`, and `DeepLinkEvent`; helpers include
   `is_valid_scheme`, `platform_descriptor`, `parse`, `register`,
   `is_registered`, `push_raw_url`, and `drain_links`.
+- Cross-platform HTTP fetch (`core/src/system/http_fetch/`): `HttpFetchClient`,
+  `HttpFetchRequest`, and `HttpFetchResponse` (`HTTP_FETCH_DEFAULT_TIMEOUT_MS =
+  15_000`, `HTTP_FETCH_MAX_BODY_BYTES = 4 MiB`). `is_supported_method` validates
+  `GET`/`POST`/`PUT`/`PATCH`/`DELETE`/`HEAD`; `execute_sync` runs synchronously
+  on native targets (returning an error on `wasm32`); `fetch_async(request,
+  on_done)` runs on a native worker thread with UI-thread completion delivery or
+  via browser `window.fetch` on `wasm32` (non-`guest-wasm`).
 
 ## Text editing and IME
 
