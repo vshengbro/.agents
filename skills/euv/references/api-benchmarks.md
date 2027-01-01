@@ -1,7 +1,7 @@
 # `euv-benchmarks` public API and gates
 
 Source: `benchmarks/src/` and `benchmarks/observability/` (crate names, paths,
-baselines, and suite counts synced to `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8`;
+baselines, and suite counts synced to `73d6b67714cd1b8228062b6bc36296fa080f40f0` / `0.79.0`;
 symbol inventory originally captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
 Curated public API, not an exhaustive rustdoc dump. Code examples were not
 compiled or executed; API names and signatures were checked only against source.

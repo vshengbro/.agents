@@ -1,6 +1,6 @@
 # Fonts, glyph metrics, and native text measurement
 
-Source baseline: `euv` `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8` (`RasterizedGlyph::set_subpixel_metrics` synced to `0.78.8`; font pipeline catalog originally captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
+Source baseline: `euv` `73d6b67714cd1b8228062b6bc36296fa080f40f0` / `0.79.0` (`RasterizedGlyph::set_subpixel_metrics` synced to `0.79.0`; font pipeline catalog originally captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
 
 This reference covers the public font APIs exported from `core/src/font/` and
 re-exported by `euv-core` and `euv`. There are no font-specific Cargo features.

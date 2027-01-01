@@ -1,6 +1,6 @@
 # `euv` pitfalls (symptom → cause)
 
-Source baseline: `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8` (crate paths and benchmark counts synced to `0.78.8`; initial catalog captured at `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`).
+Source baseline: `73d6b67714cd1b8228062b6bc36296fa080f40f0` / `0.79.0` (crate paths and benchmark counts synced to `0.79.0`; initial catalog captured at `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`).
 Names/paths checked against this source tree; runtime behavior requires
 target/device verification unless an executed result is explicitly noted.
 

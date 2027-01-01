@@ -1,6 +1,6 @@
 # Media and system services
 
-Source baseline: `euv` `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8` (`HttpFetchClient` synced to `0.78.8`; media/system catalog originally captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
+Source baseline: `euv` `73d6b67714cd1b8228062b6bc36296fa080f40f0` / `0.79.0` (`HttpFetchClient` and boxed `NodeKind::Input(Box<InputNodeState>)` synced to `0.79.0`; media/system catalog originally captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
 
 `core/src/media/` publicly re-exports `gif`, `image`, `types`, and `video`;
 `codec` is crate-private, while `player` contributes inherent methods to public
@@ -187,7 +187,7 @@ IME composition cancellation explicitly.
 
 ### `InputNodeState` editing
 
-`InputNodeState` is the scene input payload stored in `NodeKind::Input`. Its public
+`InputNodeState` is the scene input payload stored in `NodeKind::Input(Box<InputNodeState>)`. Its public
 editing methods include:
 
 - `undo(&mut self) -> bool` and `redo(&mut self) -> bool`;

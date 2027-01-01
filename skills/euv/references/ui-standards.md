@@ -1,6 +1,6 @@
 # EUV UI Design, Interaction, and Production Quality Standards
 
-Source baseline: `euv` `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8` (crate names and 19-rule anomaly gate synced to `0.78.8`; initial standard captured at `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`).
+Source baseline: `euv` `73d6b67714cd1b8228062b6bc36296fa080f40f0` / `0.79.0` (crate names and 19-rule anomaly gate synced to `0.79.0`; initial standard captured at `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`).
 
 This standard defines the mandatory UI, interaction, overlay, cross-platform consistency, and performance rules for building high-craft applications with `euv` and `euv-ui` (including `euv-showcase`, `euv-docs`, and downstream apps). Following this document lets engineers assemble polished, flicker-free, cross-platform interfaces rapidly without layout regressions.
 

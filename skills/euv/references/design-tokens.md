@@ -33,7 +33,7 @@ Evidence: `ui/src/theme/token/struct.rs`, `ui/src/theme/token/static.rs`, `ui/sr
 
 Each variant has a lowercase `as_str()` identifier in `ui/src/theme/scheme/const.rs`. There are 17 schemes × 2 modes = 34 token combinations. All schemes share canonical geometry; schemes differ in palette colors.
 
-`euv-ui` has **no `theme-*` Cargo features** (only `default = []` and `guest-wasm = ["euv/guest-wasm"]` at `0.78.8`). Do not document or invoke `theme-*` feature flags for this crate. Scheme selection is runtime through `DesignScheme`; `ThemeMode::{Light, Dark}` is defined in `euv-core` and imported from `euv`.
+`euv-ui` has **no `theme-*` Cargo features** (only `default = []` and `guest-wasm = ["euv/guest-wasm"]` at `0.79.0`). Do not document or invoke `theme-*` feature flags for this crate. Scheme selection is runtime through `DesignScheme`; `ThemeMode::{Light, Dark}` is defined in `euv-core` and imported from `euv`.
 
 Evidence: `ui/src/theme/scheme/enum.rs`, `ui/src/theme/scheme/impl.rs`, `ui/src/theme/scheme/const.rs`, `ui/Cargo.toml`, `core/src/style/sheet/enum.rs`.
 

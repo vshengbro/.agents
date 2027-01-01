@@ -1,6 +1,6 @@
 # Scene graph, ambient context, events, and lifecycle
 
-Source baseline: `core/src/scene/` (`NodeTransition` `set_*` setters synced to `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8`; initial scene guide captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
+Source baseline: `core/src/scene/` (boxed `NodeKind::{Input,Image}`, slice-based `replace_children(&[NodeId])` / `replace_children_safe(&[NodeId])`, `with_mount_batch`, `bind_text_into`, and `NodeTransition` `set_*` setters synced to `73d6b67714cd1b8228062b6bc36296fa080f40f0` / `0.79.0`; initial scene guide captured at `f8131536bac6eff5b69c0d9d7957711681d58506` / `0.73.13`).
 
 Verification: names/signatures checked against this source tree. Code examples are illustrative and were not compiled as standalone crates. Focused regression commands are listed in [verification.md](verification.md). Runtime behavior requires target/device verification.
 
@@ -8,7 +8,7 @@ There is **no virtual DOM**. `view!` emits mount helpers around the ambient `Con
 
 ## `NodeKind` and node data
 
-`NodeKind` variants are `View`, `Text(String)`, `Image(ImageBuffer)`, `Canvas(CanvasCaching)`, `Input(InputNodeState)`, `ScrollView`, `Portal`, and `Fragment`. `CanvasCaching::{DynamicPerFrame, RetainedStatic}` controls whether canvas commands are rebuilt every frame or retained.
+`NodeKind` variants are `View`, `Text(String)`, `Image(Box<ImageBuffer>)`, `Canvas(CanvasCaching)`, `Input(Box<InputNodeState>)`, `ScrollView`, `Portal`, and `Fragment`. `CanvasCaching::{DynamicPerFrame, RetainedStatic}` controls whether canvas commands are rebuilt every frame or retained.
 
 Public node-related types include:
 
@@ -61,7 +61,7 @@ Access the tree through `SceneHandle::with_read`/`with_write` or a bound `Contex
 ### Creation and topology
 
 - Constructors: `get_root`, `create_node`, `create_view`, `create_text`, `create_input`, `create_image`, `create_scroll_view`, `create_canvas`, `create_canvas_with_caching`, `create_portal`, and `create_fragment`.
-- Topology mutation: `append_child`, `append_children`, `replace_children`, `replace_child`, and `set_children_detached`.
+- Topology mutation: `append_child`, `append_children`, `replace_children(&[NodeId])`, `replace_child`, and `set_children_detached`.
 - Traversal/query: `get_node`, `get_node_mut`, `live_node_count`, `children_iter`, `for_each_child`, `for_each_child_rev`, `child_count`, `has_children`, `first_child`, `last_child`, `next_sibling`, `prev_sibling`, `children_vec`, and `is_in_subtree`.
 
 ### Content, style, and lifetime
@@ -70,7 +70,7 @@ Access the tree through `SceneHandle::with_read`/`with_write` or a bound `Contex
 - `mark_dirty`, `dispose_subtree`, and `dispose_subtree_collect`;
 - `attach_scope`, `attach_lifecycle`, `collect_subtree_scope_ids`, `collect_subtree_lifecycles`, and `collect_visible_lifecycles`.
 
-`dispose_subtree_collect` returns `DisposedSubtreePayload = (Vec<Scope>, Vec<(NodeId, Rc<dyn Lifecycle>)>)` so the caller can finalize scopes/lifecycles after releasing the tree borrow.
+`dispose_subtree_collect` returns `DisposedSubtreePayload` (owner tags, fallback scope cleanups, and `(NodeId, Rc<dyn Lifecycle>)` entries) so the caller can finalize scopes/lifecycles after releasing the tree borrow.
 
 ### Queries, damage, and effects
 
@@ -97,8 +97,8 @@ Public damage types include `DamageRegion` (from `render`), `DirtyRectSet`, `Dir
 A cloneable handle to the tree shared with the `App`:
 
 - `new_tree`, `with_read(op, fallback)`, and `with_write(op, fallback)`;
-- `mutate`, `mutate_style`, `replace_children_safe`, `remove_and_dispose_child`, and `dismiss_portal_immediate`;
-- `bind_text` and `bind_style` → `Effect`;
+- `mutate`, `mutate_style`, `with_mount_batch`, `replace_children_safe(&[NodeId])`, `remove_and_dispose_child`, and `dismiss_portal_immediate`;
+- `bind_text`, `bind_text_into`, and `bind_style` → `Effect`;
 - `node_screen_bounds`, `set_virtual_scroll`, `start_transition`, `mark_dirty`, and `has_active_transitions`;
 - `freeze_subtree`, `freeze_subtree_animated`, `resume_subtree`, `activate_subtree`, `update_subtree`, `emit_subtree_appear`, and `emit_subtree_disappear`;
 - `get_selected_text`, `get_selected_text_within`, and `clear_text_selection`;

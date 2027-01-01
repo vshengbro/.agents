@@ -1,6 +1,6 @@
 # `euv-ui` public API
 
-Source: `ui/src/` at `313a8420fd492b6f8ded6ea708192f53ad5b3fd9` / `0.78.8` (overrides, `Custom(...)` enums, `contain_scroll`, `AiDynamicOp::HttpFetch`, and `pub(crate) CodeLang` synced to `0.78.8`; detailed symbol catalog originally captured at `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`).
+Source: `ui/src/` at `73d6b67714cd1b8228062b6bc36296fa080f40f0` / `0.79.0` (overrides, `Custom(...)` enums, `contain_scroll`, `AiDynamicOp::HttpFetch`, `UiI18nStrings` `Cow<'static, str>`, and `pub(crate) CodeLang` synced to `0.79.0`; detailed symbol catalog originally captured at `20c2fc9169a8c323ad95b8e59e37413ae94c8b3f` / `0.73.27`).
 Curated public API, not an exhaustive rustdoc dump. Names/signatures were
 checked in source; examples are **not compiled** as standalone crates.
 
@@ -264,6 +264,10 @@ arguments or use the named setters.
   `ChartToolboxIcon`, `EuvDateRangePreset`, `MermaidNodeShape`,
   `MermaidEdgeStyle`, `EuvRaytracePreset`, `EuvChartKind`, `VscodeGitStatus`),
   and internal tokenizer `CodeLang` is narrowed to `pub(crate)`.
+  In `0.79.0`, `UiI18nStrings` stores all 52 chrome string fields as
+  `Cow<'static, str>` with `const fn default_english()` for zero-allocation
+  default and borrowed locale tables, and `EuvPartStyles` uses a 64-bit
+  presence bitmask for O(1) part lookup.
   Source: `ui/src/component/ai_dynamic/{mod,struct,enum,type,fn}.rs`.
 - Data kit: `EuvKanbanBoard`, `EuvKanbanColumn`, `EuvKanbanCard`,
   `EuvDataGrid`, `EuvDataGridColumn`, `EuvDataGridSort`, `EuvDescriptions`,
